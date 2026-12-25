@@ -248,7 +248,7 @@ for tz in America/Toronto UTC America/Los_Angeles Asia/Kolkata Australia/Sydney 
 tools/e2e.sh             # UI checks (incl. every theme's contrast and starred colours, and German, French from the system locale, Japanese picked in Settings, Arabic right to left, and the continuous alarm sound in the alarm window): every line shows the value and the expected one; no WRONG/ERROR lines
 thunderbird/test/e2e.sh  # the add-on's UI checks in Chromium with a mock Thunderbird: last line 0 problem(s)
 tools/test-setup.sh      # 22 checks (optional argument: the pwsh binary)
-tools/test-linux-install.sh dist/release-linux/ReminderFoxAgain-0.9.6-linux-x64.tar.gz   # 19 checks in a fake home
+tools/test-linux-install.sh dist/release-linux/ReminderFoxAgain-0.9.6-linux-x64.tar.gz   # 18 checks in a fake home
 tools/shots.sh shots/    # every screen, to compare with reference/screenshots/
 tools/screenshot.sh <dataDir> <out.png> [script.js]
 node tools/sounds.js <outDir>   # the built-in alarm sounds as .wav files (for platforms that need sound files)

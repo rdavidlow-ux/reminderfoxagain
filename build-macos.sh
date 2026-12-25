@@ -38,7 +38,9 @@ chmod -R u+w,go-w "$U"
 
 echo "== ad-hoc signature"
 "$RCODESIGN" sign --entitlements-xml-file build/macos/entitlements.plist "$U" >/dev/null 2>"$OUT/sign.log" || { cat "$OUT/sign.log"; exit 1; }
-"$RCODESIGN" verify "$U/Contents/MacOS/ReminderFoxAgain" >/dev/null 2>&1 && echo "   signature verifies"
+# (rcodesign's own "verify" calls itself buggy and fails on every ad-hoc signature)
+python3 tools/check-macos-app.py "$U" "$VER" > "$OUT/check.log" || { grep '^FAIL' "$OUT/check.log"; exit 1; }
+echo "   $(grep -c '^OK' "$OUT/check.log") checks passed: every signature, page hash and seal"
 
 echo "== zip (deterministic)"
 cp LICENSE "$OUT/universal/LICENSE.txt"

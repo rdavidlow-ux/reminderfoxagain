@@ -67,7 +67,8 @@ pinned. Nothing else at runtime.
   hook that makes the host take its macOS branches where that's possible without macOS: the menu template, labels,
   ⇧⌘A, data-path logic via a fake HOME, close-hides). Print the menu template and check every accelerator. Package the
   universal `.app`, check `Info.plist` keys, the icon, both architectures (`lipo -info` or `file`), the locales, and
-  verify the ad-hoc signature with `rcodesign verify`.
+  verify the ad-hoc signature with `tools/check-macos-app.py` (rcodesign's own `verify` fails on every ad-hoc
+  signature).
 - On a Mac (if available, otherwise a manual checklist in the README): launch, menu bar icon tinted in light and dark
   mode, Dock badge, ⌘C/⌘V in the editor, close hides and Dock click shows, alarm window over a full-screen app, login
   item, notification permission, screenshots match the reference.
