@@ -1442,7 +1442,8 @@ class Store {
   }
 
   // The alarms that fire in [from, to), each a row with its fire time (at) and its key (see alarmlist.js).
-  // opts.uids: a Set of the only items to look at.
+  // opts.uids: a Set of the only items to look at. opts.instead: every reminder rings that many minutes before it, instead
+  // of what it says itself (calendars you subscribe to).
   alarms(from, to, opts = {}) {
     const a = ms(from); const b = ms(to);
     const now = opts.now == null ? this._now() : ms(opts.now);
@@ -1466,10 +1467,11 @@ class Store {
       }
       if (!startT) continue;
       // a date changed on its own has alarms of its own, for it alone; without any it rings as the series does
-      const defs = alarmDefs(m);
-      const own = new Map(it.exceptions.filter(hasOwnAlarms).map((ex) => [ex, alarmDefs(ex)]));
+      const same = opts.instead == null ? null : [opts.instead, allDayMinutes(opts.instead)].map((n) => ({ dur: ICAL.Duration.fromSeconds(-n * 60), offset: -n * 60000, related: 'START' }));
+      const defs = same || alarmDefs(m);
+      const own = new Map(same ? [] : it.exceptions.filter(hasOwnAlarms).map((ex) => [ex, alarmDefs(ex)]));
       if (!defs.length && !own.size) continue;
-      const defsOf = (o) => own.get(o.item) || defs;
+      const defsOf = (o) => (same ? [same[o.allDay ? 1 : 0]] : own.get(o.item) || defs);
       // what an alarm counts from: the start or the end; for a list item the day it starts or the one it is due
       const apart = startAndDue(m);
       const base = (d, o) => (d.related === 'END' ? (apart ? o.startT : o.endT) : apart ? movedAlong(apart.start, apart.due, o.startT) : o.startT);
@@ -2225,6 +2227,8 @@ function readOneAlarm(c, a) {
   if (v && v.toJSDate) { const d = v.toJSDate(); return { keep: true, text: `At ${dayKey(d)} ${timeKey(d)}`, trigger, at: d.getTime() }; }
   return { keep: true, text: 'Custom alarm', trigger };
 }
+// so many minutes before, for something that lasts all day: at nine, on the day or as many whole days before
+const allDayMinutes = (minutes) => Math.floor(minutes / 1440) * 1440 - 540;
 const alarmId = (a) => (a.keep ? `keep ${a.trigger == null ? '' : a.trigger}` : `min ${Math.round(Number(a.minutes))}`);
 // all alarms of c, two at the same time as one
 function readAlarms(c) {
@@ -2345,4 +2349,4 @@ function collectZones(c, set) {
   for (const s of c.getAllSubcomponents()) collectZones(s, set);
 }
 
-module.exports = { setPhrases, Store, DEFAULT_LIST, describeRecur, dayKey, timeKey, parseCalendars, expandAges, normRemind, remindFirst, remindAt, REMIND_STEPS };
+module.exports = { allDayMinutes, setPhrases, Store, DEFAULT_LIST, describeRecur, dayKey, timeKey, parseCalendars, expandAges, normRemind, remindFirst, remindAt, REMIND_STEPS };

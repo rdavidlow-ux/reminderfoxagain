@@ -67,7 +67,7 @@ function createUndo({ getStore, getState, titleOf }) {
   }
   // what is different now, as it was; null when nothing is
   function difference(was, uids) {
-    const now = look(uids ? [...was.items.keys()] : null);
+    const now = look(uids);
     const store = getStore();
     const items = new Map();
     for (const [u, json] of was.items) if (!store.items.has(u) || bare(now.items.get(u)) !== bare(json)) items.set(u, json);

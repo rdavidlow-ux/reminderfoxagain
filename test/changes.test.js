@@ -567,3 +567,99 @@ test('undo 6. one certain step, when nothing later touched the same; the last tw
   await tb.call('data:order', []);
   assert.equal(await last(), null);
 });
+
+// ---------------------------------------------------------------- alarms for calendars you subscribe to
+const CLUB = cal('X-WR-CALNAME:Chess club',
+  event('evening', 'DTSTART:20261006T190000', 'DTEND:20261006T210000', 'RRULE:FREQ=WEEKLY', alarm('TRIGGER:-PT30M')),
+  event('open day', 'DTSTART;VALUE=DATE:20261025'),
+  event('match', 'DTSTART:20261022T180000'));
+async function club(alarmOf, start = T(2026, 10, 20, 9)) {
+  const tb = fakeThunderbird(new Map(), start, { ticking: 60000 });
+  await tb.host.start();
+  tb.log.web.set('https://cal.example.com/club.ics', CLUB);
+  const sub = await tb.call('subs:add', { url: 'https://cal.example.com/club.ics' });
+  if (alarmOf !== undefined) await tb.call('subs:update', sub.id, { alarm: alarmOf });
+  const on = async () => (await tb.call('alarm:state')).alarms.map((a) => `${a.summary} ${when(a.at)}`);
+  const coming = async (days = 7) => (await tb.call('alarms:list', days)).alarms.map((a) => `${a.status} ${a.summary} ${when(a.at)}`);
+  return { tb, sub, on, coming, id: (uid) => `sub:${sub.id}:${uid}` };
+}
+test('subscribed alarms 1. none at first; then the calendar\'s own, or the same time before every event', async () => {
+  const { tb, sub, coming } = await club();
+  assert.equal(sub.alarm, null);
+  assert.deepEqual(await coming(), []);
+  const bells = async () => (await tb.call('subs:range', T(2026, 10, 20), T(2026, 10, 27), 'month')).map((r) => `${r.summary} ${r.hasAlarm}`);
+  assert.deepEqual(await bells(), ['evening false', 'match false', 'open day false']);
+  await tb.call('subs:update', sub.id, { alarm: 'own' });
+  assert.deepEqual([await coming(), await bells()], [['upcoming evening 2026-10-20 18:30'], ['evening true', 'match false', 'open day false']]);
+  // an all-day event rings at nine, on the day or as many days before
+  await tb.call('subs:update', sub.id, { alarm: 15 });
+  assert.deepEqual([await coming(), await bells()], [['upcoming evening 2026-10-20 18:45', 'upcoming match 2026-10-22 17:45', 'upcoming open day 2026-10-25 09:00'], ['evening true', 'match true', 'open day true']]);
+  await tb.call('subs:update', sub.id, { alarm: 1440 });
+  assert.deepEqual(await coming(), ['upcoming match 2026-10-21 18:00', 'upcoming open day 2026-10-24 09:00', 'upcoming evening 2026-10-26 19:00']);
+  for (const bad of ['x', -5, 1.5, 1e9, {}]) { await tb.call('subs:update', sub.id, { alarm: bad }); assert.equal((await tb.call('subs:list'))[0].alarm, 1440); }
+  // shown for the event, to look at, not part of your own copy of it
+  assert.deepEqual((await tb.call('data:get', `sub:${sub.id}:match`)).alarms, [{ minutes: 1440 }]);
+  assert.deepEqual((await tb.call('data:get', `sub:${sub.id}:open day`)).alarms, [{ minutes: 900 }]);
+  assert.deepEqual((await tb.call('data:get', await tb.call('data:duplicate', `sub:${sub.id}:match`, {}))).alarms, []);
+  await tb.call('subs:update', sub.id, { alarm: null });
+  assert.deepEqual(await coming(), []);
+});
+
+test('subscribed alarms 2. they ring, can be snoozed, dismissed, opened, skipped and done', async () => {
+  const { tb, on, id, coming } = await club(15);
+  await tb.advance(9 * 3600000 + 46 * 60000);
+  assert.deepEqual(await on(), ['evening 2026-10-20 18:45']);
+  const [a] = (await tb.call('alarm:state')).alarms;
+  assert.deepEqual([a.subName, a.uid, a.readOnly], ['Chess club', id('evening'), true]);
+  await tb.call('alarm:snooze', a.key, 600);
+  assert.deepEqual([await on(), (await coming(1))[0]], [[], 'snoozed evening 2026-10-20 18:45']);
+  await tb.advance(11 * 60000);
+  assert.deepEqual(await on(), ['evening 2026-10-20 18:45']);
+  await tb.call('alarm:open', a.key);
+  assert.deepEqual(tb.log.emits.filter((e) => e.ch === 'ui:edit').map((e) => [e.payload.uid, when(e.payload.start)]), [[id('evening'), '2026-10-20 19:00']]);
+  // Done ticks it in the calendar
+  await tb.call('alarm:complete', a.key);
+  assert.deepEqual([await on(), (await tb.call('subs:range', T(2026, 10, 20), T(2026, 10, 21), 'month')).map((r) => r.completed)], [[], [true]]);
+  await tb.call('undo:run');
+  assert.deepEqual(await on(), ['evening 2026-10-20 18:45']);
+  await tb.call('alarm:dismiss', a.key);
+  // skipped ahead of time, and one that is ticked, don't ring
+  const next = (await tb.call('alarms:list', 7)).alarms.find((x) => x.summary === 'match');
+  await tb.call('alarm:dismiss', next.key);
+  await tb.call('data:complete', id('open day'), true, T(2026, 10, 25));
+  await tb.advance(6 * DAY - 12 * 3600000);
+  assert.deepEqual(await on(), []);
+});
+
+test('subscribed alarms 3. switched on, only what is still to come rings; switched off or removed, nothing is left', async () => {
+  const { tb, sub, on } = await club(undefined, T(2026, 10, 20, 19, 30)); // the evening has begun, its alarm time was 18:45
+  await tb.call('subs:update', sub.id, { alarm: 15 });
+  await tb.advance(60000);
+  assert.deepEqual(await on(), []);
+  await tb.advance(2 * DAY); // the match, 22 Oct, 17:45
+  assert.deepEqual(await on(), ['match 2026-10-22 17:45']);
+  // another choice of time doesn't bring the old ones back; a new event that is close does ring
+  await tb.call('subs:update', sub.id, { name: 'Chess' });
+  assert.deepEqual(await on(), ['match 2026-10-22 17:45']);
+  tb.log.web.set('https://cal.example.com/club.ics', CLUB.replace('END:VCALENDAR', `${event('extra', 'DTSTART:20261022T193500').join('\r\n')}\r\nEND:VCALENDAR`));
+  await tb.call('subs:refresh', sub.id); await tb.advance(60000);
+  assert.deepEqual((await on()).sort(), ['extra 2026-10-22 19:20', 'match 2026-10-22 17:45']);
+  await tb.call('alarm:snooze', (await tb.call('alarm:state')).alarms[0].key, 60);
+  await tb.call('subs:update', sub.id, { alarm: null }); await tb.advance(10 * 60000);
+  assert.deepEqual([await on(), Object.keys(tb.host._state().snoozed)], [[], []]);
+  await tb.call('subs:update', sub.id, { alarm: 15 }); await tb.advance(60000);
+  assert.deepEqual(await on(), []);
+  await tb.advance(DAY * 3); // the open day, 25 Oct, 9:00
+  assert.deepEqual(await on(), ['open day 2026-10-25 09:00']);
+  await tb.call('subs:remove', sub.id); await tb.advance(60000);
+  assert.deepEqual(await on(), []);
+});
+
+test('subscribed alarms 4. missed while the app was closed; over events of a calendar that marks them completed', async () => {
+  const { tb, sub } = await club(15);
+  await tb.host.flush();
+  const later = async (files) => { const t = fakeThunderbird(files, T(2026, 10, 23, 8)); t.log.web.set('https://cal.example.com/club.ics', CLUB); await t.host.start(); return (await t.call('alarm:state')).alarms.map((a) => a.summary).sort(); };
+  assert.deepEqual(await later(new Map(tb.files)), ['evening', 'match']);
+  await tb.call('subs:update', sub.id, { autoDone: true }); await tb.host.flush();
+  assert.deepEqual(await later(new Map(tb.files)), []);
+});

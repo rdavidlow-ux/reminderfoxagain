@@ -8,7 +8,7 @@ const { execFileSync } = require('child_process');
 const { Store, dayKey, timeKey, setPhrases } = require('./core/store');
 const { listAlarms, dueAlarms, dismissAlarm, snoozeAlarm, upgradeKeys, keyParts } = require('./core/alarmlist');
 const { openFiles, noteTexts } = require('./core/startup');
-const { createSubscriptions, subscriptionChannels, guardReadOnly, isSubUid } = require('./core/subscriptions');
+const { alarmSource, createSubscriptions, subscriptionChannels, guardReadOnly, isSubUid } = require('./core/subscriptions');
 const { addSettings, readSettings } = require('./core/settingsfile');
 const { createUndo } = require('./core/undo');
 const { writeAtomic, folderFiles } = require('./host/diskfiles');
@@ -643,7 +643,7 @@ function checkAlarms() {
   try { if (store.syncUntilDone(now)) { saveData(); broadcast('data:changed'); } } catch (e) { console.error('until-done', e.message); }
   let stateChanged = false;
   // (quick alarms are kept in state.json, like the add-on kept them in its preferences)
-  try { const r = dueAlarms({ store, state, at: now, quickRow }); currentAlarms = r.due; stateChanged = r.changed; } catch (e) { console.error('alarms', e.message); }
+  try { const r = dueAlarms({ store: ringing, state, at: now, quickRow }); currentAlarms = r.due; stateChanged = r.changed; } catch (e) { console.error('alarms', e.message); }
   const due = currentAlarms;
   const seen = new Set(due.map((a) => a.key));
   const sus = suspendedUntil(now);
@@ -1065,6 +1065,7 @@ const subs = createSubscriptions({
   setTimer: (fn, ms) => setTimeout(fn, ms), clearTimer: (id) => clearTimeout(id),
   onChange: () => broadcast('data:changed'),
 });
+const ringing = alarmSource(() => store, subs);
 function setupIpc() {
   handle('data:range', (e, from, to, opts) => store.occurrences(from, to, opts || {}));
   handle('data:next', (e, from, opts) => store.nextOccurrences(from, opts || {}));
@@ -1148,8 +1149,9 @@ function setupIpc() {
   });
   handle('alarm:complete', (e, key) => {
     const { uid, start } = keyParts(key);
-    if (uid === 'quick' || !store.has(uid)) return dismiss(key);
+    if (uid === 'quick' || !(isSubUid(uid) ? subs.get(uid) : store.has(uid))) return dismiss(key);
     dismissAlarm(state, key, findAlarm(key), Date.now());
+    if (isSubUid(uid)) { subs.markDone(uid, true, start); saveState(true); checkAlarms(); return true; }
     store.setCompleted(uid, true, start);
     saveState(true);
     changed();
@@ -1165,7 +1167,7 @@ function setupIpc() {
   handle('alarm:hide', () => { if (alarmWin && !alarmWin.isDestroyed()) alarmWin.hide(); return true; });
   handle('alarm:state', () => ({ alarms: suspendedUntil() ? [] : currentAlarms, settings: state.settings }));
   // the Alarms view: ringing, snoozed and coming alarms; skipping one that is to come, and undoing that
-  handle('alarms:list', (e, days) => ({ ...listAlarms({ store, state, current: currentAlarms, quickRow, at: Date.now(), days }), suspended: suspendedUntil() }));
+  handle('alarms:list', (e, days) => ({ ...listAlarms({ store: ringing, state, current: currentAlarms, quickRow, at: Date.now(), days }), suspended: suspendedUntil() }));
   handle('alarm:unskip', (e, key) => { delete state.dismissed[String(key)]; saveState(true); checkAlarms(); return true; });
   // quick alarms
   handle('quick:list', () => state.quickAlarms.slice().sort((a, b) => a.at - b.at));

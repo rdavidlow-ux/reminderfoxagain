@@ -29,7 +29,7 @@ const I18N = require('../ui/i18n.js');
 const { reminderFromEmail } = require('./maildate');
 const { listAlarms, dueAlarms, dismissAlarm, snoozeAlarm, upgradeKeys, keyParts } = require('../core/alarmlist');
 const { openFiles, noteTexts } = require('../core/startup');
-const { createSubscriptions, subscriptionChannels, guardReadOnly, isSubUid } = require('../core/subscriptions');
+const { alarmSource, createSubscriptions, subscriptionChannels, guardReadOnly, isSubUid } = require('../core/subscriptions');
 const { addSettings, readSettings } = require('../core/settingsfile');
 const { createUndo } = require('../core/undo');
 
@@ -105,6 +105,7 @@ function createHost(ad) {
     onChange: () => broadcast('data:changed'),
   });
 
+  const ringing = alarmSource(() => store, subs);
   // the last changes, to be taken back (src/core/undo.js)
   const history = createUndo({ getStore: () => store, getState: () => state, titleOf: (uid) => { const d = isSubUid(uid) ? subs.get(uid) : store.get(uid); return d && (d.display || d.summary); } });
 
@@ -352,7 +353,7 @@ function createHost(ad) {
     if ([store.checkZone(), subs.checkZone()].includes(true)) broadcast('data:changed'); // travelled to another time zone
     try { if (store.syncUntilDone(at)) { saveData(); broadcast('data:changed'); } } catch (e) { console.error('until-done', e.message); }
     let stateChanged = false;
-    try { const r = dueAlarms({ store, state, at, quickRow }); currentAlarms = r.due; stateChanged = r.changed; } catch (e) { console.error('alarms', e.message); }
+    try { const r = dueAlarms({ store: ringing, state, at, quickRow }); currentAlarms = r.due; stateChanged = r.changed; } catch (e) { console.error('alarms', e.message); }
     const due = currentAlarms;
     const seen = new Set(due.map((a) => a.key));
     const sus = suspendedUntil(at);
@@ -715,9 +716,9 @@ function createHost(ad) {
     },
     'alarm:complete': (key) => {
       const { uid, start } = keyParts(key);
-      if (uid === 'quick') return dismiss(key);
-      if (!store.has(uid)) return dismiss(key);
+      if (uid === 'quick' || !(isSubUid(uid) ? subs.get(uid) : store.has(uid))) return dismiss(key);
       dismissAlarm(state, key, findAlarm(key), now());
+      if (isSubUid(uid)) { subs.markDone(uid, true, start); saveState(true); checkAlarms(); return true; }
       store.setCompleted(uid, true, start);
       saveState(true);
       changed();
@@ -733,7 +734,7 @@ function createHost(ad) {
     'alarm:closed': () => { alarmClosed(); return true; },
     'alarm:state': () => ({ alarms: suspendedUntil() ? [] : currentAlarms, settings: state.settings }),
     // the Alarms view: ringing, snoozed and coming alarms; skipping one that is to come, and undoing that
-    'alarms:list': (days) => ({ ...listAlarms({ store, state, current: currentAlarms, quickRow, at: now(), days }), suspended: suspendedUntil() }),
+    'alarms:list': (days) => ({ ...listAlarms({ store: ringing, state, current: currentAlarms, quickRow, at: now(), days }), suspended: suspendedUntil() }),
     'alarm:unskip': (key) => { delete state.dismissed[String(key)]; saveState(true); checkAlarms(); return true; },
     'quick:list': () => state.quickAlarms.slice().sort((a, b) => a.at - b.at),
     'quick:add': (q) => {
