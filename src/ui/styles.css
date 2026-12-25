@@ -141,12 +141,14 @@ table.list { width: 100%; border-collapse: separate; border-spacing: 0; backgrou
 /* Item colours: open items in the text colour, past ones too; a theme of your own can colour them by when (past, today,
    coming), by starred or not and by completed or not. The most particular colour wins: completed, then starred / not
    starred, then past / today / coming, then not completed. A colour the theme leaves out falls through to the next. */
-.list tbody tr, .ev, .agenda .item { --it-t: var(--it-future, var(--it-open, var(--ink))); }
-.list tbody tr.today, .ev.today, .agenda .item.today { --it-t: var(--it-today, var(--it-open, var(--ink))); }
-.list tbody tr.past, .ev.past, .agenda .item.past { --it-t: var(--it-past, var(--it-open, var(--ink))); }
-.list tbody tr, .ev, .agenda .item { --it-i: var(--it-plain, var(--it-t)); --it-c: var(--it-i); }
-.list tbody tr.important, .ev.important, .agenda .item.important { --it-i: var(--it-imp, var(--it-t)); }
-.list tbody tr.done, .ev.done, .agenda .item.done { --it-c: var(--it-done, var(--it-i)); }
+.list tbody tr, .ev, .agenda .item, .th-item { --it-t: var(--it-future, var(--it-open, var(--ink))); }
+.list tbody tr.today, .ev.today, .agenda .item.today, .th-item.today { --it-t: var(--it-today, var(--it-open, var(--ink))); }
+.list tbody tr.past, .ev.past, .agenda .item.past, .th-item.past { --it-t: var(--it-past, var(--it-open, var(--ink))); }
+.list tbody tr, .ev, .agenda .item, .th-item { --it-i: var(--it-plain, var(--it-t)); --it-c: var(--it-i); }
+.list tbody tr.important, .ev.important, .agenda .item.important, .th-item.important { --it-i: var(--it-imp, var(--it-t)); }
+.list tbody tr.done, .ev.done, .agenda .item.done, .th-item.done { --it-c: var(--it-done, var(--it-i)); }
+.th-item { color: var(--it-c); }
+.th-item.done { text-decoration: line-through; }
 .list tbody tr:not(.sep) td { color: var(--it-t); }
 .list tbody tr td.c-desc .t { color: var(--it-c); }
 .list tr.done td.c-desc .t { text-decoration: line-through; }
@@ -263,7 +265,10 @@ table.list { width: 100%; border-collapse: separate; border-spacing: 0; backgrou
 /* ---------- status bar */
 footer.status { display: flex; gap: 14px; align-items: center; padding: 4px 14px; font-size: 12px; color: var(--ink-3); border-top: 1px solid var(--line); background: var(--surface); }
 footer.status .spacer { flex: 1; }
-footer.status a { color: var(--ink-3); cursor: pointer; text-decoration: underline dotted; }
+footer.status a, footer.status .link { color: var(--ink-3); cursor: pointer; text-decoration: underline dotted; }
+.link { background: transparent; border: 0; padding: 0; font: inherit; }
+/* for screen readers only: words that are said, not shown (app.js, say) */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 /* ---------- dialogs */
 dialog { border: 0; padding: 0; border-radius: 14px; box-shadow: var(--shadow); background: var(--surface); color: var(--ink); max-width: calc(100vw - 40px); }
@@ -292,9 +297,11 @@ dialog::backdrop { background: rgba(40, 20, 8, .32); }
 .daypick button[aria-pressed="true"] { background: var(--fox); border-color: var(--fox); color: #fff; }
 .box { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: var(--fox-softer); }
 .box .summary { font-size: 12.5px; color: var(--fox-ink); font-weight: 600; }
+.box .summary:empty { margin-top: -10px; } /* (there, so that what is put in it is said, but it takes no room) */
 .inline-chk { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 .note { font-size: 12.5px; color: var(--ink-3); }
 .title-inp { font-size: 16px; height: 40px; font-weight: 550; }
+.alarms { display: flex; flex-direction: column; gap: 6px; }
 .star-btn { width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); font-size: 20px; color: var(--ink-3); cursor: pointer; }
 .star-btn[aria-pressed="true"] { color: var(--fox); border-color: var(--fox); background: var(--fox-softer); }
 .hidden { display: none !important; }

@@ -10,5 +10,6 @@
   "export": { "key": "Alt+Shift+X", "letter": "X", "description": "Export to .ics" },
   "alarms": { "key": "Alt+Shift+L", "letter": "L", "description": "Alarms" },
   "duplicate": { "key": "Alt+Shift+D", "letter": "D", "description": "Duplicate the selected item" },
+  "undo": { "key": "Alt+Shift+Z", "letter": "Z", "description": "Undo the last change" },
   "save": { "key": "Alt+Shift+S", "letter": "S", "description": "Save the reminder being edited" }
 }

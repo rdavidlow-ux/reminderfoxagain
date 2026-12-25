@@ -26,7 +26,8 @@
       d.id = id;
       document.body.appendChild(d);
     }
-    RF.setHTML(d, `<form class="dlg ${cls}" method="dialog" autocomplete="off"><div class="dlg-head"><h2>${esc(title)}</h2></div>` +
+    d.setAttribute('aria-labelledby', `${id}Title`); // what it is, for a screen reader
+    RF.setHTML(d, `<form class="dlg ${cls}" method="dialog" autocomplete="off"><div class="dlg-head"><h2 id="${id}Title">${esc(title)}</h2></div>` +
       `<div class="dlg-body">${body}</div><div class="dlg-foot">${foot}</div></form>`);
     d.querySelector('form').addEventListener('submit', (e) => e.preventDefault());
     for (const b of d.querySelectorAll('[data-x]')) b.addEventListener('click', () => d.close());
@@ -55,6 +56,9 @@
   // Subscribe by web address (https://, http:// or webcal://); each subscription has a name, a colour, how often it is
   // fetched again, and the views it shows in. Its items are read-only (open one to see it, or copy it to your reminders).
   const REFRESH_TEXT = [[1, 'Every hour'], [6, 'Every 6 hours'], [12, 'Every 12 hours'], [24, 'Every day'], [168, 'Every week']];
+  // the alarms of a calendar's events: none, the ones it has itself, or the same time before every event
+  const SUB_ALARMS = [['', 'None'], ['own', 'As in the calendar'], ...A.TIMED_ALARMS.slice(1)];
+  const subAlarm = (x) => (x.alarm == null ? '' : String(x.alarm));
   let subsTimer = null;
   function openSubscriptions(opts = {}) {
     const d = dlg('subsDlg', {
@@ -78,9 +82,10 @@
         `<div class="row"><label class="inline-chk"><input type="checkbox" class="chk" data-f="showList"${x.showList !== false ? ' checked' : ''}> Reminders view</label>` +
         `<label class="inline-chk"><input type="checkbox" class="chk" data-f="showMonth"${x.showMonth !== false ? ' checked' : ''}> Month view</label><span class="spacer"></span>` +
         '<button type="button" class="btn ghost sm" data-sa="refresh">Refresh now</button><button type="button" class="btn ghost sm danger" data-sa="remove">Remove</button></div>' +
-        `<div class="row"><label class="inline-chk" title="${esc(RF.T('Events count as completed once they are over; you can still untick one'))}"><input type="checkbox" class="chk" data-f="autoDone"${x.autoDone ? ' checked' : ''}> Mark past events completed</label></div>` +
+        `<div class="row"><label class="inline-chk" title="${esc(RF.T('Events count as completed once they are over; you can still untick one'))}"><input type="checkbox" class="chk" data-f="autoDone"${x.autoDone ? ' checked' : ''}> Mark past events completed</label><span class="spacer"></span>` +
+        `<label class="inline-chk" title="${esc(RF.T('Events that last all day ring at {time}', { time: fmt.time(new Date(2026, 0, 1, 9)) }))}">Alarm <select class="sel" data-f="alarm">${SUB_ALARMS.map(([v, l]) => `<option value="${v}"${v === subAlarm(x) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label></div>` +
         `<div class="note${x.error ? ' warn' : ''}">${esc(x.error ? RF.T('Could not be updated: {why}', { why: RF.T(x.error) }) + (x.updated ? ` ${RF.T('Showing the copy from {time}.', { time: `${fmt.date(x.updated)}, ${fmt.time(x.updated)}` })}` : '')
-          : RF.T('Updated {time} · {events}', { time: `${fmt.date(x.updated)}, ${fmt.time(x.updated)}`, events: plural(x.count || 0, 'event', 'events') }))}</div></div>`).join('')
+          : !x.updated ? RF.T('Subscribing…') : RF.T('Updated {time} · {events}', { time: `${fmt.date(x.updated)}, ${fmt.time(x.updated)}`, events: plural(x.count || 0, 'event', 'events') }))}</div></div>`).join('')
         : '<div class="note">No calendar subscriptions yet.</div>');
     }
     q(d, '#subAdd').addEventListener('click', async () => {
@@ -97,7 +102,8 @@
     q(d, '#subList').addEventListener('change', async (e) => {
       const row = e.target.closest('[data-id]'); const f = e.target.dataset.f;
       if (!row || !f) return;
-      const v = e.target.type === 'checkbox' ? e.target.checked : f === 'refreshHours' ? Number(e.target.value) : e.target.value;
+      const t = e.target.value;
+      const v = e.target.type === 'checkbox' ? e.target.checked : f === 'refreshHours' ? Number(t) : f === 'alarm' ? (t === '' ? null : t === 'own' ? t : Number(t)) : t;
       if (f === 'name' && !String(v).trim()) { render(); return; }
       await A.guard(window.rf.subsUpdate(row.dataset.id, { [f]: v }));
     });
@@ -178,7 +184,7 @@
       q(d, '#alCount').textContent = `${plural(rows.filter((a) => a.status !== 'skipped').length, 'alarm', 'alarms')}${ringing ? ` · ${RF.T('{n} ringing', { n: ringing })}` : ''}`;
       RF.setHTML(q(d, '#alList'), rows.length ? rows.map((a, i) => `<div class="mini-row al-row al-${a.status}" role="listitem" data-i="${i}">` +
         `<span class="al-icon" aria-hidden="true">${a.status === 'ringing' ? '🔔' : a.status === 'snoozed' ? '💤' : a.status === 'skipped' ? '⏭' : a.quick ? '⏰' : a.kind === 'todo' ? '☑' : '📅'}</span>` +
-        `<span class="grow"><b>${esc(a.summary || RF.T(kindText(a)))}</b> <span class="note">${esc(RF.T(kindText(a)))}${a.repeat ? ` · ${esc(RF.T('repeats'))}` : ''}</span><br>` +
+        `<span class="grow"><b>${esc(a.summary || RF.T(kindText(a)))}</b> <span class="note" translate="no">${esc(a.subName || RF.T(kindText(a)))}${a.repeat ? ` · ${esc(RF.T('repeats'))}` : ''}</span><br>` +
         `<span class="al-when">${esc(stateText(a))}</span></span><span class="al-acts">${actions(a)}</span></div>`).join('') +
         (r.more ? `<div class="note">${esc(RF.T('Showing the first {n}.', { n: rows.length }))}</div>` : '')
         : '<div class="note">No alarms in this period.</div>');
@@ -224,7 +230,7 @@
         '<div class="row"><label class="inline-chk"><input type="radio" name="qaMode" value="at"> At</label>' +
         '<input class="inp" id="qaTime" type="time" aria-label="Time"><input class="inp" id="qaDate" type="date" aria-label="Date"></div>' +
         '<div class="field"><label for="qaNotes">Notes</label><textarea class="inp" id="qaNotes" rows="2"></textarea></div>' +
-        '<div class="summary-line" id="qaWhen"></div>' +
+        '<div class="summary-line" id="qaWhen" role="status"></div>' +
         '<h3 class="st-h">Waiting to go off</h3><div id="qaList" class="mini-list"></div>',
       foot: '<span class="spacer"></span><button type="button" class="btn" data-x>Close</button><button type="submit" class="btn primary" id="qaSet">Set alarm</button>',
       ask: true,
@@ -296,7 +302,7 @@
         '<select class="sel" id="spUnit" aria-label="Unit"><option value="minutes">minutes</option><option value="hours" selected>hours</option><option value="days">days</option></select></div>' +
         '<div class="row"><label class="inline-chk"><input type="radio" name="spMode" value="until"> Until</label>' +
         '<input class="inp" id="spTime" type="time" aria-label="Time"><input class="inp" id="spDate" type="date" aria-label="Date"></div>' +
-        '<div class="summary-line" id="spWhen"></div>',
+        '<div class="summary-line" id="spWhen" role="status"></div>',
       foot: (cur ? '<button type="button" class="btn" id="spResume">Resume alarms now</button>' : '') +
         '<span class="spacer"></span><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary" id="spGo">Suspend</button>',
     });
@@ -388,7 +394,7 @@
       const views = S.settings.views || [];
       RF.setHTML(q(d, '#vwList'), views.length ? views.map((v, i) => `<div class="mini-row" data-i="${i}"><span class="grow"><b>${esc(v.name)}</b><br><span class="note">${esc(describeView(v))}</span></span>` +
         `<button type="button" class="btn ghost" data-a="show" title="Show it in the Reminders tab">Show</button>` +
-        `<button type="button" class="nav" data-a="up" title="Move up"${i ? '' : ' disabled'}>↑</button><button type="button" class="nav" data-a="down" title="Move down"${i < views.length - 1 ? '' : ' disabled'}>↓</button>` +
+        `<button type="button" class="nav" data-a="up" title="Move up" aria-label="Move up"${i ? '' : ' disabled'}>↑</button><button type="button" class="nav" data-a="down" title="Move down" aria-label="Move down"${i < views.length - 1 ? '' : ' disabled'}>↓</button>` +
         '<button type="button" class="btn ghost" data-a="edit">Edit…</button><button type="button" class="btn ghost danger" data-a="del">Delete</button></div>').join('')
         : '<div class="note">No saved filters yet. Click “New saved filter…” to make one — for example every reminder with the category “Birthday” in the coming year.</div>');
     }
@@ -426,28 +432,28 @@
     return new Promise((resolve) => {
       const views = S.settings.views || [];
       const v = i >= 0 ? JSON.parse(JSON.stringify(views[i])) : { name: '', criteria: [{ field: 'categories', value: '' }], date: null, includeTodos: false };
-      const unitSel = (id, val) => `<select class="sel" id="${id}">${UNITS.map(([k, l]) => `<option value="${k}"${k === val ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+      const unitSel = (id, val) => `<select class="sel" id="${id}" aria-label="Unit">${UNITS.map(([k, l]) => `<option value="${k}"${k === val ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
       const dt = v.date || { from: { n: 0, unit: 'D' }, to: { n: 1, unit: 'Y' } };
       const d = dlg('viewEdDlg', {
         title: i >= 0 ? 'Edit saved filter' : 'New saved filter',
         body: '<div class="field"><label for="veName">Name</label><input class="inp" id="veName" maxlength="60" placeholder="e.g. Birthdays"></div>' +
-          '<div class="lbl">Show reminders where</div><div id="veCrit" class="crit"></div>' +
+          '<div class="lbl" id="veWhere">Show reminders where</div><div id="veCrit" class="crit" role="group" aria-labelledby="veWhere"></div>' +
           '<div><button type="button" class="btn ghost" id="veAdd">＋ Add a condition</button></div>' +
           `<div class="row"><label class="inline-chk"><input type="checkbox" class="chk" id="veDated"${v.date ? ' checked' : ''}> Only dates from</label>` +
-          `<input class="inp" id="veFromN" type="number" min="-999" max="999" value="${Number(dt.from.n) || 0}" style="width:62px">${unitSel('veFromU', dt.from.unit)}` +
-          `<span>to</span><input class="inp" id="veToN" type="number" min="-999" max="999" value="${Number(dt.to.n) || 0}" style="width:62px">${unitSel('veToU', dt.to.unit)}<span class="nw">from today</span></div>` +
+          `<input class="inp" id="veFromN" type="number" min="-999" max="999" value="${Number(dt.from.n) || 0}" style="width:62px" aria-label="How many">${unitSel('veFromU', dt.from.unit)}` +
+          `<span>to</span><input class="inp" id="veToN" type="number" min="-999" max="999" value="${Number(dt.to.n) || 0}" style="width:62px" aria-label="How many">${unitSel('veToU', dt.to.unit)}<span class="nw">from today</span></div>` +
           '<div class="note">Negative numbers go back in time: −1 month to 0 days means “the past month”.</div>' +
           `<label class="inline-chk"><input type="checkbox" class="chk" id="veTodos"${v.includeTodos ? ' checked' : ''}> Include dated to-dos</label>` +
-          '<div class="summary-line" id="vePreview"></div>',
+          '<div class="summary-line" id="vePreview" role="status"></div>',
         foot: '<span class="spacer"></span><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary" id="veSave">Save</button>',
         cls: '', ask: true,
       });
       q(d, '#veName').value = v.name;
       let saved = false;
       function critRows() {
-        RF.setHTML(q(d, '#veCrit'), v.criteria.map((c, k) => `<div class="row" data-k="${k}"><select class="sel" data-f>${FIELDS.map(([f, l]) => `<option value="${f}"${f === c.field ? ' selected' : ''}>${l}</option>`).join('')}</select>` +
-          `<span class="note" style="width:56px">${c.field === 'categories' ? 'is' : 'contains'}</span><input class="inp grow" data-v value="${esc(c.value || '')}" placeholder="${c.field === 'categories' ? 'Birthday, Anniversary' : 'words, separated by commas'}"${c.field === 'categories' ? ' list="catList"' : ''}>` +
-          `<button type="button" class="nav" data-rm title="Remove this condition"${v.criteria.length > 1 ? '' : ' disabled'}>✕</button></div>`).join(''));
+        RF.setHTML(q(d, '#veCrit'), v.criteria.map((c, k) => `<div class="row" data-k="${k}"><select class="sel" data-f aria-labelledby="veWhere">${FIELDS.map(([f, l]) => `<option value="${f}"${f === c.field ? ' selected' : ''}>${l}</option>`).join('')}</select>` +
+          `<span class="note" id="veOp${k}" style="width:56px">${c.field === 'categories' ? 'is' : 'contains'}</span><input class="inp grow" data-v aria-labelledby="veOp${k}" value="${esc(c.value || '')}" placeholder="${c.field === 'categories' ? 'Birthday, Anniversary' : 'words, separated by commas'}"${c.field === 'categories' ? ' list="catList"' : ''}>` +
+          `<button type="button" class="nav" data-rm title="Remove this condition" aria-label="Remove this condition"${v.criteria.length > 1 ? '' : ' disabled'}>✕</button></div>`).join(''));
       }
       function read() {
         v.name = q(d, '#veName').value.trim();
@@ -510,8 +516,8 @@
           '<h3 class="st-h">Duplicates</h3>' +
           '<label class="inline-chk"><input type="radio" name="imDup" value="skip" checked> Skip items with the same title and date as one I have</label>' +
           '<label class="inline-chk"><input type="radio" name="imDup" value="import"> Import them anyway</label>' +
-          '<h3 class="st-h">Category</h3>' +
-          `<div class="row"><input class="inp grow" id="imCat" maxlength="60" list="imCats" placeholder="None"><datalist id="imCats">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div>` +
+          '<h3 class="st-h" id="imCatLbl">Category</h3>' +
+          `<div class="row"><input class="inp grow" id="imCat" aria-labelledby="imCatLbl" maxlength="60" list="imCats" placeholder="None"><datalist id="imCats">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div>` +
           '<div class="note">Optional: added to every imported item, for example “Holidays” for a list of holidays, so you can filter by it.</div>',
         foot: '<span class="spacer"></span><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary" id="imGo">Import</button>',
       });
@@ -561,14 +567,14 @@
       title: 'Lists',
       body: `<div class="note">“${esc(DEFAULT_LIST)}” is the main list and can't be renamed or removed (as in the add-on). When you remove a list you choose whether its to-dos move to “${esc(DEFAULT_LIST)}” or are deleted.</div>` +
         '<div id="lsList" class="mini-list"></div>' +
-        '<div class="row"><input class="inp grow" id="lsNew" maxlength="60" placeholder="New list name"><button type="button" class="btn" id="lsAdd">Add list</button></div>',
+        '<div class="row"><input class="inp grow" id="lsNew" maxlength="60" placeholder="New list name" aria-label="New list name"><button type="button" class="btn" id="lsAdd">Add list</button></div>',
       foot: '<span class="spacer"></span><button type="button" class="btn primary" data-x>Done</button>',
     });
     function render() {
       const counts = S.meta.listCounts || {};
       const lists = S.meta.todoLists;
       RF.setHTML(q(d, '#lsList'), lists.map((l, i) => `<div class="mini-row" data-l="${esc(l)}"><span class="grow"><b>${esc(l)}</b> <span class="note">${plural(counts[l] || 0, 'to-do', 'to-dos')}</span></span>` +
-        (i ? `<button type="button" class="nav" data-a="up" title="Move up"${i > 1 ? '' : ' disabled'}>↑</button><button type="button" class="nav" data-a="down" title="Move down"${i < lists.length - 1 ? '' : ' disabled'}>↓</button>` +
+        (i ? `<button type="button" class="nav" data-a="up" title="Move up" aria-label="Move up"${i > 1 ? '' : ' disabled'}>↑</button><button type="button" class="nav" data-a="down" title="Move down" aria-label="Move down"${i < lists.length - 1 ? '' : ' disabled'}>↓</button>` +
           (l === ARCHIVE_LIST ? '<span class="note" title="This list keeps archived items: it can\'t be renamed or removed, and its items stay out of the Reminders and calendar views">archive</span>'
             : '<button type="button" class="btn ghost" data-a="ren">Rename…</button><button type="button" class="btn ghost danger" data-a="del">Remove…</button>') : '<span class="note">main list</span>') + '</div>').join(''));
     }
@@ -629,7 +635,7 @@
     return new Promise((resolve) => {
       const d = dlg('askTextDlg', {
         title,
-        body: `<div>${html}</div><input class="inp" id="atVal" maxlength="80">`,
+        body: `<label for="atVal">${html}</label><input class="inp" id="atVal" maxlength="80">`,
         foot: '<span class="spacer"></span><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary" id="atOk">OK</button>',
       });
       let out = null;
@@ -652,8 +658,8 @@
       body: `<div><b translate="no">${esc(dto.summary || RF.T('(no description)'))}</b>${here ? ` <span class="note">is in “${esc(here)}”</span>` : ''}</div>` +
         (isTodo ? '' : `<div class="note">${copy ? 'The reminder stays; a to-do copy' : 'The reminder becomes a to-do'} on the same date, keeping its repeat, alarm and notes${copy ? ', goes on the list' : ''}.</div>`) +
         (copy && isTodo ? '<div class="note">An exact copy goes on the list you choose; this one stays where it is.</div>' : '') +
-        `<div class="row"><span class="lbl" style="width:60px">List</span><select class="sel" id="mlSel">${lists.map((l) => `<option value="${esc(l)}" translate="no">${esc(l === here ? RF.T('{s} (this list)', { s: A.listName(l) }) : A.listName(l))}</option>`).join('')}<option value="__new">New list…</option></select>` +
-        '<input class="inp grow hidden" id="mlNew" maxlength="60" placeholder="New list name"></div>',
+        `<div class="row"><label class="lbl" for="mlSel" style="width:60px">List</label><select class="sel" id="mlSel">${lists.map((l) => `<option value="${esc(l)}" translate="no">${esc(l === here ? RF.T('{s} (this list)', { s: A.listName(l) }) : A.listName(l))}</option>`).join('')}<option value="__new">New list…</option></select>` +
+        '<input class="inp grow hidden" id="mlNew" maxlength="60" placeholder="New list name" aria-label="New list name"></div>',
       foot: `<span class="spacer"></span><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary" id="mlGo">${copy ? 'Copy' : 'Move'}</button>`,
     });
     // start on another list than the item's own (the current list for a reminder)
@@ -668,13 +674,13 @@
         const uid = await A.guard(window.rf.duplicate(dto.uid, { list: l }));
         if (!uid) return;
         d.close();
-        A.toast(`Copied to “${l}”`, 4500, { label: 'Show', fn: () => A.showList(l) });
+        await A.toastUndo(`Copied to “${l}”`, { label: 'Show', fn: () => A.showList(l) });
         return;
       }
       if (isTodo && l === here) { d.close(); return; }
       if (await A.guard(window.rf.moveToList(dto.uid, l)) == null) return;
       d.close();
-      A.toast(isTodo ? `Moved to “${l}”` : `Now a to-do in “${l}”`, 4500, { label: 'Show', fn: () => A.showList(l) });
+      await A.toastUndo(isTodo ? `Moved to “${l}”` : `Now a to-do in “${l}”`, { label: 'Show', fn: () => A.showList(l) });
     });
     d.showModal();
   }
@@ -695,9 +701,9 @@
           '<div class="row"><div class="field"><label for="scDate">Date</label><input class="inp" type="date" id="scDate"></div>' +
           '<div class="field" id="scTimeWrap"><label for="scTime">Time</label><input class="inp" type="time" id="scTime"></div>' +
           '<div class="field" style="justify-content:flex-end;padding-bottom:7px"><label class="inline-chk"><input type="checkbox" class="chk" id="scAllDay"> All day</label></div></div>' +
-          '<div class="row"><span class="lbl" style="width:60px">Alarm</span><select class="sel" id="scAlarm"></select></div>' +
+          '<div class="row"><label class="lbl" for="scAlarm" style="width:60px">Alarm</label><select class="sel" id="scAlarm"></select></div>' +
           (dto.repeat ? `<label class="inline-chk"><input type="checkbox" class="chk" id="scRepeat"> Keep repeating (${esc(dto.repeatText || 'as before')})</label>` : '') +
-          '<div class="summary-line" id="scWhen"></div>',
+          '<div class="summary-line" id="scWhen" role="status"></div>',
         foot: '<span class="spacer"></span><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary" id="scGo">Make it a reminder</button>',
       });
       let done = false;
@@ -732,13 +738,13 @@
         const av = q(d, '#scAlarm').value;
         const keepRepeat = dto.repeat && q(d, '#scRepeat') && q(d, '#scRepeat').checked;
         const ev = { ...dto, kind: 'event', date: day, time, allDay: all, endDate: null, endTime: null,
-          alarm: av === '' ? null : { minutes: Number(av) }, remind: null, list: null, completed: false, untilDone: false, showInTooltip: false,
+          alarms: av === '' ? [] : [{ minutes: Number(av) }], alarm: undefined, remind: null, list: null, completed: false, untilDone: false, showInTooltip: false,
           repeat: keepRepeat ? dto.repeat : null };
         const uid = await A.guard(window.rf.save(ev));
         if (!uid) return;
         done = true;
         d.close();
-        A.toast(`Now a reminder on ${fmt.long(parseKey(day))}`, 5000, { label: 'Show', fn: () => A.goToDate(day) });
+        await A.toastUndo(`Now a reminder on ${fmt.long(parseKey(day))}`, { label: 'Show', fn: () => A.goToDate(day) });
       });
       d.addEventListener('close', () => resolve(done), { once: true });
       alarms();
@@ -754,7 +760,7 @@
       title: 'Categories',
       body: '<div class="note">Renaming changes every reminder and to-do that has the category; renaming to an existing one merges them. Deleting removes it from its items (the items stay).</div>' +
         '<div id="ctList" class="mini-list tall"></div>' +
-        '<div class="row"><input class="inp grow" id="ctNew" maxlength="60" placeholder="New category"><button type="button" class="btn" id="ctAdd">Add</button><button type="button" class="btn ghost" id="ctCommon" title="Anniversary, Appointment, Birthday, Business, Call…">Add common ones</button></div>',
+        '<div class="row"><input class="inp grow" id="ctNew" maxlength="60" placeholder="New category" aria-label="New category"><button type="button" class="btn" id="ctAdd">Add</button><button type="button" class="btn ghost" id="ctCommon" title="Anniversary, Appointment, Birthday, Business, Call…">Add common ones</button></div>',
       foot: '<span class="spacer"></span><button type="button" class="btn primary" data-x>Done</button>',
     });
     function render() {
@@ -810,7 +816,7 @@
       const d = dlg('catPickDlg', {
         title: 'Categories',
         body: `<div class="pick-grid" id="cpList">${all.map((c) => `<label class="inline-chk"><input type="checkbox" class="chk" value="${esc(c)}"${cur.includes(c) ? ' checked' : ''}> <span translate="no">${esc(c)}</span></label>`).join('') || '<div class="note">No categories yet.</div>'}</div>` +
-          '<div class="row"><input class="inp grow" id="cpNew" maxlength="60" placeholder="Another category"></div>',
+          '<div class="row"><input class="inp grow" id="cpNew" maxlength="60" placeholder="Another category" aria-label="Another category"></div>',
         foot: '<span class="spacer"></span><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary" id="cpOk">OK</button>',
       });
       let out = null;
@@ -960,12 +966,14 @@
       const d = dlg('themeDlg', {
         title: old ? 'Edit theme' : 'New theme',
         body: '<div class="field"><label for="thName">Name</label><input class="inp" id="thName" maxlength="40" placeholder="e.g. Forest"></div>' +
-          `<div class="row"><span class="lbl st-l">Start from</span><select class="sel" id="thBase">${bases.map((b) => `<option value="${esc(b.id)}"${b.custom ? ' translate="no"' : ''}>${esc(b.custom ? b.label : RF.T(b.label))}</option>`).join('')}</select></div>` +
+          `<div class="row"><label class="lbl st-l" for="thBase">Start from</label><select class="sel" id="thBase">${bases.map((b) => `<option value="${esc(b.id)}"${b.custom ? ' translate="no"' : ''}>${esc(b.custom ? b.label : RF.T(b.label))}</option>`).join('')}</select></div>` +
           THEME_FIELDS.map(([k, label, hint]) => `<div class="row"><label class="lbl st-l" for="th-${k}">${esc(RF.T(label))}</label><input type="color" class="th-color" id="th-${k}" data-k="${k}"><input class="inp th-hex" data-hex="${k}" maxlength="7" spellcheck="false" aria-label="${esc(RF.T(label))}">${hint ? `<span class="note">${esc(RF.T(hint))}</span>` : ''}</div>`).join('') +
           '<h3 class="st-h">Item text colours</h3>' +
           '<div class="note">Tick a colour to use it. The most particular one wins: Completed, then Starred or Not starred, then Past, Today or Coming, then Not completed. Unticked ones follow the theme (past items look like the others).</div>' +
-          ITEM_FIELDS.map(([k, label]) => `<div class="row"><label class="inline-chk st-l"><input type="checkbox" class="chk" data-use="${k}"> ${esc(RF.T(label))}</label><input type="color" class="th-color" id="th-${k}" data-k="${k}"><input class="inp th-hex" data-hex="${k}" maxlength="7" spellcheck="false" aria-label="${esc(RF.T(label))}"></div>`).join('') +
-          '<div class="th-preview" id="thPreview" aria-hidden="true"><div class="th-card" translate="no"><span class="th-star">★ <span translate="no">Sarah\'s birthday</span></span><span class="th-text" translate="no">Team stand-up</span><span class="th-mute">9:30 AM</span></div><span class="th-btn">＋ Reminder</span><span class="th-today">25</span></div>' +
+          ITEM_FIELDS.map(([k, label]) => `<div class="row"><label class="inline-chk st-l"><input type="checkbox" class="chk" data-use="${k}"> ${esc(RF.T(label))}</label><input type="color" class="th-color" id="th-${k}" data-k="${k}" aria-label="${esc(RF.T(label))}"><input class="inp th-hex" data-hex="${k}" maxlength="7" spellcheck="false" aria-label="${esc(RF.T(label))}"></div>`).join('') +
+          '<div class="th-preview" id="thPreview" aria-hidden="true"><div class="th-card" translate="no"><span class="th-star">★ <span translate="no">Sarah\'s birthday</span></span><span class="th-text" translate="no">Team stand-up</span><span class="th-mute">9:30 AM</span></div>' +
+          `<div class="th-card th-items">${[['past', 'itPast'], ['today', 'itToday'], ['', 'itFuture'], ['important', 'itImp'], ['done', 'itDone']].map(([c, k]) => `<span class="th-item ${c}">${c === 'important' ? '★ ' : ''}${esc(RF.T(ITEM_FIELDS.find(([f]) => f === k)[1]))}</span>`).join('')}</div>` +
+          '<div class="th-side"><span class="th-btn">＋ Reminder</span><span class="th-today">25</span></div></div>' +
           '<div class="note" id="thWarn" role="status"></div>' +
           '<div class="note">The whole window shows the theme while you choose. Cancel puts the old one back.</div>',
         foot: '<span class="spacer"></span><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary" id="thSave">Save</button>',
@@ -992,6 +1000,7 @@
       function show() {
         RF.applyTheme('', null, t);
         const pv = q(d, '#thPreview');
+        for (const [, v] of RF.ITEM_COLORS) pv.style.removeProperty(v); // (one that was unticked)
         for (const [k, v] of Object.entries(RF.themeVars(t))) pv.style.setProperty(k, v);
         const w = themeWarnings(t);
         q(d, '#thWarn').textContent = w.join(' ');

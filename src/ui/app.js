@@ -69,9 +69,11 @@
   toastEl.className = 'toast hidden';
   document.body.appendChild(toastEl);
   let toastTimer = null;
-  function toast(msg, ms = 3200, action) {
+  // actions: {label, fn}, a button each
+  function toast(msg, ms = 3200, ...actions) {
     toastEl.textContent = msg;
-    if (action) {
+    for (const action of actions) {
+      if (!action) continue;
       const b = document.createElement('button');
       b.className = 'toast-act';
       b.textContent = action.label;
@@ -81,7 +83,41 @@
     toastEl.classList.remove('hidden');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.add('hidden'), ms);
+    say(msg);
   }
+  // Said aloud by a screen reader (0.9.8): messages, and what changes without the cursor going there. While a window is
+  // open only what is inside it is read, so the words are put there; a moment later, so they count as a change.
+  const live = document.createElement('div');
+  live.className = 'sr-only';
+  live.setAttribute('role', 'status');
+  document.body.appendChild(live);
+  let sayTimer = null;
+  function say(msg, own) { // own: the person's words, which are never translated
+    const at = document.activeElement && document.activeElement.closest('dialog[open]');
+    const host = at || [...document.querySelectorAll('dialog[open]')].pop() || document.body;
+    if (live.parentNode !== host) host.appendChild(live);
+    live.textContent = '';
+    live.translate = !own;
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(() => { live.textContent = msg; }, 120);
+  }
+  // Undo (0.9.8): a message about something that was done has it beside it; so has the status bar, as long as there is
+  // something to take back, and Alt+Shift+Z does it too. Each time it goes one step further back.
+  async function undo(id) {
+    const r = await guard(window.rf.undo(id));
+    if (r !== undefined) toast(r ? T(r.title ? 'Undone: {what} “{s}”' : 'Undone: {what}', { what: T(r.what), s: r.title }) : 'Nothing to undo.');
+  }
+  async function undoButton() {
+    const u = await window.rf.undoable().catch(() => null);
+    return u && { label: 'Undo', fn: () => undo(u.id) };
+  }
+  async function toastUndo(msg, ...actions) { toast(msg, 8000, ...actions, await undoButton()); }
+  function renderUndo() {
+    const u = S.meta.undo;
+    $('undoLink').classList.toggle('hidden', !u);
+    $('undoLink').title = u ? RF.platformKeys(T(u.title ? 'Undo: {what} “{s}” (Alt+Shift+Z)' : 'Undo: {what} (Alt+Shift+Z)', { what: T(u.what), s: u.title })) : '';
+  }
+  $('undoLink').addEventListener('click', () => undo());
   async function guard(p) {
     try { return await p; } catch (e) { await message('Something went wrong', esc(e.message || e)); return undefined; }
   }
@@ -208,6 +244,7 @@
     $('statusVersion').textContent = `ReminderFoxAgain ${S.meta.version}`;
     $('openFolder').title = S.meta.dataFile;
     renderSaveState();
+    renderUndo();
     fillSelect($('remCat'), [['', T('All')], ...S.meta.categories.map((c) => [c, c])], S.cat);
     fillSelect($('todoCat'), [['', T('All')], ...S.meta.categories.map((c) => [c, c])], S.todoCat);
     renderListPicker();
@@ -368,8 +405,8 @@
   }
 
   // ---------------------------------------------------------------- reminders list
-  const HEAD_REM = '<thead><tr><th class="c-chk" title="Completed">✓</th><th class="c-imp" title="Important">★</th><th class="c-date">Date</th><th class="c-day">Day</th><th class="c-time">Time</th><th class="c-desc">Description</th><th class="c-repeat">Repeat</th><th class="c-cat">Category</th><th class="c-alarm" title="Alarm">🔔</th></tr></thead>';
-  const HEAD_TODO = '<thead><tr><th class="c-chk" title="Completed">✓</th><th class="c-imp" title="Important">★</th><th class="c-date">Due by</th><th class="c-time">Time</th><th class="c-desc">Description</th><th class="c-repeat">Repeat</th><th class="c-cat">Category</th><th class="c-alarm" title="Alarm">🔔</th></tr></thead>';
+  const HEAD_REM = '<thead><tr><th class="c-chk" title="Completed" aria-label="Completed">✓</th><th class="c-imp" title="Important" aria-label="Important">★</th><th class="c-date">Date</th><th class="c-day">Day</th><th class="c-time">Time</th><th class="c-desc">Description</th><th class="c-repeat">Repeat</th><th class="c-cat">Category</th><th class="c-alarm" title="Alarm" aria-label="Alarm">🔔</th></tr></thead>';
+  const HEAD_TODO = '<thead><tr><th class="c-chk" title="Completed" aria-label="Completed">✓</th><th class="c-imp" title="Important" aria-label="Important">★</th><th class="c-date">Due by</th><th class="c-time">Time</th><th class="c-desc">Description</th><th class="c-repeat">Repeat</th><th class="c-cat">Category</th><th class="c-alarm" title="Alarm" aria-label="Alarm">🔔</th></tr></thead>';
 
   // ---------------------------------------------------------------- views (saved filters, like the add-on's)
   // A view: { name, criteria: [{ field: 'summary'|'categories'|'notes'|'location'|'any', value: 'a, b' }],
@@ -559,12 +596,12 @@
     }
     if (r.carried) cls.push('carried');
     return `<tr class="${cls.join(' ')}" data-key="${esc(key)}" data-uid="${esc(r.uid)}" data-start="${occOf(r) == null ? '' : occOf(r)}" data-sort="${r.start == null ? '' : r.start}"${subAttrs(r)}>` +
-      `<td class="c-chk"><input type="checkbox" class="chk" data-act="done"${r.completed ? ' checked' : ''} aria-label="Completed"></td>` +
-      `<td class="c-imp">${r.important ? '<span class="imp" title="Important">★</span>' : ''}</td>` +
+      `<td class="c-chk"><input type="checkbox" class="chk" data-act="done"${r.completed ? ' checked' : ''} data-own aria-label="${esc(`${T('Completed')}: ${r.summary || T('(no description)')}`)}"></td>` +
+      `<td class="c-imp">${r.important ? '<span class="imp" title="Important" role="img" aria-label="Important">★</span>' : ''}</td>` +
       dateCells +
       `<td class="c-desc"><span class="t">${esc(r.summary || T('(no description)'))}</span>${sub}${listSub}${flags}${doneAt}</td>` +
       `<td class="c-repeat">${rep}</td><td class="c-cat">${cats}</td>` +
-      `<td class="c-alarm">${r.hasAlarm ? '<span class="bell" title="Alarm">🔔</span>' : ''}</td></tr>`;
+      `<td class="c-alarm">${r.hasAlarm ? '<span class="bell" title="Alarm" role="img" aria-label="Alarm">🔔</span>' : ''}</td></tr>`;
   }
   const toMin = (t) => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
   // a to-do's reminder plan in a few words, for the list
@@ -847,6 +884,9 @@
     for (const list of map.values()) list.sort((a, b) => (b.allDay - a.allDay) || (a.start - b.start) || String(a.summary).localeCompare(String(b.summary)));
     return map;
   }
+  // an item of a calendar in words: what its look and place say to the eye
+  const spoken = (r) => [r.kind === 'todo' ? T('To-do') : r.allDay ? T('All day') : fmt.time(r.start), r.summary || T('(no description)'), r.location, r.important ? T('Important') : '', r.completed ? T('Completed') : '',
+    r.carried ? T('Overdue since {date}', { date: fmt.date(r.overdueSince) }) : '', r.sub ? r.subName : ''].filter(Boolean).join(', ');
   function chipHtml(r) {
     const cls = ['ev'];
     if (r.allDay) cls.push('allday');
@@ -858,7 +898,7 @@
     if (r.sub) cls.push('subcal');
     const pre = (r.kind === 'todo' ? '☐ ' : '') + (r.important ? '★ ' : '');
     const tm = r.allDay ? '' : `<span class="tm">${esc(fmt.time(r.start))}</span>`;
-    return `<div class="${cls.join(' ')}" translate="no"${subAttrs(r)} data-uid="${esc(r.uid)}" data-start="${occOf(r)}" title="${esc((r.allDay ? '' : fmt.time(r.start) + ' ') + r.summary + (r.carried ? ` (${T('overdue since {date}', { date: fmt.date(r.overdueSince) })})` : ''))}">${tm}${esc(pre + r.summary)}</div>`;
+    return `<div class="${cls.join(' ')}" translate="no" role="button" aria-label="${esc(spoken(r))}"${subAttrs(r)} data-uid="${esc(r.uid)}" data-start="${occOf(r)}" title="${esc((r.allDay ? '' : fmt.time(r.start) + ' ') + r.summary + (r.carried ? ` (${T('overdue since {date}', { date: fmt.date(r.overdueSince) })})` : ''))}">${tm}${esc(pre + r.summary)}</div>`;
   }
   // The Month view scrolls: weeks run on above and below the month in focus, so past and coming months are a scroll
   // away. A month's worth of weeks fills the view, the month in focus is the one in the title (the others are dimmed),
@@ -911,7 +951,7 @@
       let shown = list; let more = 0;
       if (list.length > fit) { shown = list.slice(0, Math.max(0, fit - 1)); more = list.length - shown.length; }
       const num = d.getDate() === 1 ? `${esc(mon.format(d).replace(/\.$/, ''))} 1` : d.getDate();
-      html += `<div class="${cls.join(' ')}" data-day="${k}"><span class="num">${num}</span>${shown.map(chipHtml).join('')}${more ? `<div class="more" data-day="${k}">${esc(T('+{n} more', { n: more }))}</div>` : ''}</div>`;
+      html += `<div class="${cls.join(' ')}" data-day="${k}"><span class="num" aria-label="${esc(fmt.long(d))}" role="heading" aria-level="3">${num}</span>${shown.map(chipHtml).join('')}${more ? `<div class="more" role="button" data-day="${k}">${esc(T('+{n} more', { n: more }))}</div>` : ''}</div>`;
     }
     grid.style.setProperty('--wk-h', `${rowH}px`);
     RF.setHTML(grid, html);
@@ -966,8 +1006,7 @@
     $('monthHead').classList.toggle('hidden', m !== 'month');
     $('monthGrid').classList.toggle('hidden', m !== 'month');
     $('calDays').classList.toggle('hidden', m === 'month');
-    $('mPrev').title = CAL_TITLES[m][0];
-    $('mNext').title = CAL_TITLES[m][1];
+    for (const [id, name] of [['mPrev', CAL_TITLES[m][0]], ['mNext', CAL_TITLES[m][1]]]) { $(id).title = name; $(id).setAttribute('aria-label', name); }
     const tab = document.querySelector('.tab[data-tab="month"]');
     if (tab) tab.textContent = viewName(m);
     for (const b of document.querySelectorAll('#calMode [data-cmode]')) b.textContent = viewName(b.dataset.cmode);
@@ -1023,7 +1062,7 @@
     const end = r.end != null && r.end > r.start ? ` – ${fmt.time(r.end)}` : '';
     const small = wk ? '' : [r.location, r.repeatText ? `↻ ${r.repeatText}` : '', r.sub ? r.subName : ''].filter(Boolean).map(esc).join(' · ');
     const style = `top:${top.toFixed(1)}px;height:${h.toFixed(1)}px;left:calc(${(it.lane * w).toFixed(3)}% + 2px);width:calc(${w.toFixed(3)}% - 4px);${r.sub ? `--sub-c:${esc(r.subColor || '#888888')}` : ''}`;
-    return `<div class="${cls.join(' ')}" translate="no" style="${style}" data-uid="${esc(r.uid)}" data-start="${occOf(r)}" title="${esc(`${fmt.time(r.start)}${end} ${r.summary}${r.location ? ` · ${r.location}` : ''}`)}"><span class="tm">${esc(fmt.time(r.start))}</span><b>${esc(pre + r.summary)}</b>${small ? `<small>${small}</small>` : ''}</div>`;
+    return `<div class="${cls.join(' ')}" translate="no" role="button" aria-label="${esc(spoken(r))}" style="${style}" data-uid="${esc(r.uid)}" data-start="${occOf(r)}" title="${esc(`${fmt.time(r.start)}${end} ${r.summary}${r.location ? ` · ${r.location}` : ''}`)}"><span class="tm">${esc(fmt.time(r.start))}</span><b>${esc(pre + r.summary)}</b>${small ? `<small>${small}</small>` : ''}</div>`;
   }
   function nowTop() { const n = new Date(); return (n.getHours() * 60 + n.getMinutes()) / 60 * HOUR_PX; }
   async function renderDays() {
@@ -1048,7 +1087,7 @@
       const allDay = []; const timed = [];
       for (const r of map.get(k) || []) { const m = minutesOn(r, k); if (m) timed.push({ r, ...m }); else allDay.push(r); }
       for (const t of timed) first = Math.min(first, t.from);
-      head += `<div class="dh col${c}" data-day="${k}"><span class="wd">${esc(wk ? fmt.weekday(d) : fmt.weekdayLong(d))}</span><span class="num">${d.getDate()}</span></div>`;
+      head += `<div class="dh col${c}" data-day="${k}" role="heading" aria-level="3" aria-label="${esc(fmt.long(d))}"><span class="wd">${esc(wk ? fmt.weekday(d) : fmt.weekdayLong(d))}</span><span class="num">${d.getDate()}</span></div>`;
       all += `<div class="tg-ac col${c}" data-day="${k}">${allDay.map(chipHtml).join('')}</div>`;
       cols += `<div class="tg-col col${c}" data-day="${k}">${k === S.today ? `<div class="tg-now" style="top:${nowTop().toFixed(1)}px"></div>` : ''}${layoutDay(timed).map((t) => timedHtml(t, k, wk)).join('')}</div>`;
     }
@@ -1083,7 +1122,7 @@
   // ---------------------------------------------------------------- side panel
   function monthHtml(m, rowsMap, first, last) {
     const gs = gridStart(m);
-    const nav = (a, t, ch) => `<button class="nav" data-cal="${a}" title="${t}">${ch}</button>`;
+    const nav = (a, t, ch) => `<button class="nav" data-cal="${a}" title="${t}" aria-label="${t}">${ch}</button>`;
     let html = `<div class="mcal-head">${first ? nav('prev', 'Previous month', '‹') : '<span class="nav-sp"></span>'}<span class="ttl" data-cal="today" title="Go to today">${esc(fmt.month(m))}</span>${last ? nav('next', 'Next month', '›') : '<span class="nav-sp"></span>'}</div><div class="mgrid">`;
     for (let i = 0; i < 7; i++) html += `<div class="wd">${esc(fmt.narrow(addDays(gs, i)))}</div>`;
     for (let i = 0; i < 42; i++) {
@@ -1102,7 +1141,8 @@
       if (k === S.today) cls.push('today');
       if (k === S.selDay) cls.push('picked');
       const tip = (overdue ? `${T('Not done yet')}\n` : '') + list.slice(0, 6).map((r) => (r.allDay ? T(r.kind === 'todo' ? 'To-do {s}' : 'All day {s}', { s: r.summary }) : `${fmt.time(r.start)} ${r.summary}`)).join('\n');
-      html += `<button class="${cls.join(' ')}" translate="no" data-day="${k}"${tip.trim() ? ` title="${esc(tip.trim())}"` : ''}>${d.getDate()}</button>`;
+      const said = [fmt.long(d), openItems.length ? plural(openItems.length, 'item', 'items') : '', overdue ? T('Not done yet') : ''].filter(Boolean).join(', ');
+      html += `<button class="${cls.join(' ')}" translate="no" data-day="${k}" aria-label="${esc(said)}" aria-pressed="${k === S.selDay}"${k === S.today ? ' aria-current="date"' : ''}${tip.trim() ? ` title="${esc(tip.trim())}"` : ''}>${d.getDate()}</button>`;
     }
     return `${html}</div>`;
   }
@@ -1124,12 +1164,12 @@
     const rows = (await rangeWithSubs(d.getTime(), addDays(d, 1).getTime(), { includeTodos: true }, 'month')).filter(notDoneItem)
       .sort((a, b) => (b.allDay - a.allDay) || (a.start - b.start));
     const head = S.selDay === S.today ? `Today · ${fmt.date(d)}` : fmt.long(d);
-    let html = `<h3><span>${esc(head)}</span><button class="btn ghost" data-ag="add" title="Add a reminder on this day">＋</button></h3>`;
+    let html = `<h3><span>${esc(head)}</span><button class="btn ghost" data-ag="add" title="Add a reminder on this day" aria-label="Add a reminder on this day">＋</button></h3>`;
     if (!rows.length) html += '<div class="none">Nothing on this day.</div>';
     for (const r of rows) {
-      const tm = r.kind === 'todo' ? 'To-do' : r.allDay ? 'All day' : fmt.time(r.start);
+      const tm = r.kind === 'todo' ? T('To-do') : r.allDay ? T('All day') : fmt.time(r.start);
       const small = [r.carried ? T('Overdue since {date}', { date: fmt.date(r.overdueSince) }) : '', r.location, r.repeatText ? `↻ ${r.repeatText}` : ''].filter(Boolean).map(esc).join(' · ');
-      html += `<div class="item${r.completed ? ' done' : ''}${r.important ? ' important' : ''}${r.carried ? ' carried' : ''}${S.selDay === S.today ? ' today' : S.selDay < S.today ? ' past' : ''}${r.sub ? ' subcal' : ''}"${subAttrs(r)} data-uid="${esc(r.uid)}" data-start="${occOf(r)}"><div class="tm">${esc(tm)}</div><div class="tx"><b>${r.important ? '★ ' : ''}${esc(r.summary)}</b>${small ? `<small translate="no">${small}</small>` : ''}</div></div>`;
+      html += `<div role="button" tabindex="0" translate="no" aria-label="${esc(spoken(r))}" class="item${r.completed ? ' done' : ''}${r.important ? ' important' : ''}${r.carried ? ' carried' : ''}${S.selDay === S.today ? ' today' : S.selDay < S.today ? ' past' : ''}${r.sub ? ' subcal' : ''}"${subAttrs(r)} data-uid="${esc(r.uid)}" data-start="${occOf(r)}"><div class="tm">${esc(tm)}</div><div class="tx"><b>${r.important ? '★ ' : ''}${esc(r.summary)}</b>${small ? `<small>${small}</small>` : ''}</div></div>`;
     }
     RF.setHTML($('agenda'), html);
   }
@@ -1227,7 +1267,11 @@
     if (!tr) { S.selKey = null; updateTodoActs(); return; }
     tr.classList.add('selected');
     S.selKey = tr.dataset.key;
-    if (scroll) tr.scrollIntoView({ block: 'nearest' });
+    if (scroll) { // (with the keyboard: the cursor doesn't go there, so it is said)
+      tr.scrollIntoView({ block: 'nearest' });
+      const r = rowFromTr(tr);
+      if (r) say([r.summary || T('(no description)'), r.start == null ? '' : fmt.long(r.start), r.start == null || r.allDay ? '' : fmt.time(r.start), r.important ? T('Important') : '', r.completed ? T('Completed') : ''].filter(Boolean).join(', '), true);
+    }
     updateTodoActs();
   }
   // the Lists toolbar shows Duplicate / Move / Copy / Delete while an item is selected
@@ -1256,8 +1300,7 @@
     if (e.target.matches('input[data-act=done]')) {
       const done = e.target.checked;
       const start = tr.dataset.start ? Number(tr.dataset.start) : undefined;
-      const res = await guard(window.rf.complete(tr.dataset.uid, done, start));
-      if (res === 'advanced') toast('Done — moved to the next date');
+      await tick(tr.dataset.uid, done, start);
       return;
     }
     selectTr(tr);
@@ -1278,6 +1321,11 @@
     showCtx(tr, e.clientX, e.clientY);
   });
 
+  async function tick(uid, done, start) {
+    const r = await guard(window.rf.complete(uid, done, start));
+    if (r !== undefined) await toastUndo(r === 'advanced' ? 'Done — moved to the next date' : done ? 'Completed' : 'Not completed');
+  }
+
   // ---------------------------------------------------------------- context menu
   const ctx = $('ctx');
   let ctxRow = null;
@@ -1287,7 +1335,7 @@
     const start = tr.dataset.start ? Number(tr.dataset.start) : null;
     const checked = tr.querySelector('input[data-act=done]').checked;
     ctxRow = { uid: dto.uid, start, dto, checked };
-    const repeatingEvent = dto.kind === 'event' && dto.repeat;
+    const repeatingEvent = dto.kind === 'event' && dto.repeating;
     if (dto.readOnly) { // from a calendar subscription: look, copy, map
       RF.setHTML(ctx, '<button data-ctx="edit">Open…</button>' +
         `<button data-ctx="toggle">${checked ? 'Mark not completed' : 'Mark completed'}</button>` +
@@ -1319,7 +1367,7 @@
     const { uid, start, dto, checked } = ctxRow;
     const a = b.dataset.ctx;
     if (a === 'edit') openEditor({ uid, start });
-    else if (a === 'toggle') { const r = await guard(window.rf.complete(uid, !checked, start == null ? undefined : start)); if (r === 'advanced') toast('Done — moved to the next date'); }
+    else if (a === 'toggle') await tick(uid, !checked, start == null ? undefined : start);
     else if (a === 'dup') await duplicate(dto);
     else if (a === 'mine') await copyToMine(dto);
     else if (a === 'list') await FX('askMoveToList', dto);
@@ -1330,12 +1378,12 @@
     else if (a === 'mail') await guard(window.rf.openEmail(dto.messageId));
     else if (a === 'send') await guard(window.rf.sendByEmail(uid));
     else if (a === 'invite') await guard(window.rf.invite(uid));
-    else if (a === 'ruc') { if (await guard(window.rf.save({ ...dto, untilDone: !dto.untilDone }))) toast(dto.untilDone ? 'No longer reminds daily' : 'Reminds daily until completed'); }
-    else if (a === 'tip') { if (await guard(window.rf.save({ ...dto, showInTooltip: !dto.showInTooltip }))) toast(dto.showInTooltip ? 'Removed from the tray tooltip' : 'Shown in the tray tooltip'); }
-    else if (a === 'delOne') { if (await guard(window.rf.remove(uid, start))) toast('Occurrence deleted'); }
+    else if (a === 'ruc') { if (await guard(window.rf.save({ ...dto, untilDone: !dto.untilDone }))) await toastUndo(dto.untilDone ? 'No longer reminds daily' : 'Reminds daily until completed'); }
+    else if (a === 'tip') { if (await guard(window.rf.save({ ...dto, showInTooltip: !dto.showInTooltip }))) await toastUndo(dto.showInTooltip ? 'Removed from the tray tooltip' : 'Shown in the tray tooltip'); }
+    else if (a === 'delOne') { if (await guard(window.rf.remove(uid, start))) await toastUndo('Occurrence deleted'); }
     else if (a === 'delAll') {
       const ok = await confirmDlg('Delete all occurrences?', `<div>${esc(T('“{s}” and all its repeats will be deleted.', { s: dto.summary || T('(no description)') }))}</div>`, [{ label: 'Cancel', value: false }, { label: 'Delete all', cls: 'danger', value: true }]);
-      if (ok && await guard(window.rf.remove(uid))) toast('Deleted');
+      if (ok && await guard(window.rf.remove(uid))) await toastUndo('Deleted');
     } else if (a === 'del') await confirmDelete(dto, null);
   });
   const tr0Key = () => S.selKey || '';
@@ -1354,33 +1402,34 @@
   // an item from a calendar subscription, as your own reminder (Alt+Shift+D does the same)
   async function copyToMine(dto) {
     const uid = await guard(window.rf.subsCopy(dto.uid));
-    if (uid) toast(T('“{s}” copied to your reminders', { s: dto.summary }), 4500, { label: 'Edit the copy', fn: () => openEditor({ uid }) });
+    if (uid) await toastUndo(T('“{s}” copied to your reminders', { s: dto.summary }), { label: 'Edit the copy', fn: () => openEditor({ uid }) });
     return uid;
   }
   async function duplicate(dto) {
     if (dto.readOnly) return copyToMine(dto);
     const uid = await guard(window.rf.duplicate(dto.uid, { suffix: ' (copy)' }));
-    if (uid) toast(`Duplicated “${dto.summary}”`, 4500, { label: 'Edit the copy', fn: () => openEditor({ uid }) });
+    if (uid) await toastUndo(`Duplicated “${dto.summary}”`, { label: 'Edit the copy', fn: () => openEditor({ uid }) });
     return uid;
   }
   async function confirmDelete(dto, occStart) {
-    if (dto.kind === 'event' && dto.repeat && occStart != null) {
+    if (dto.kind === 'event' && dto.repeating && occStart != null) {
       const v = await confirmDlg('Delete repeating reminder',
-        `<div>${esc(T('“{s}” repeats ({rule}).', { s: dto.summary || T('(no description)'), rule: dto.repeatText }))}</div><div>${esc(T('Delete just the one on {date}, or every occurrence?', { date: fmt.long(occStart) }))}</div>`,
+        `<div>${esc(T('“{s}” repeats ({rule}).', { s: dto.summary || T('(no description)'), rule: dto.repeatText || T('Custom') }))}</div><div>${esc(T('Delete just the one on {date}, or every occurrence?', { date: fmt.long(occStart) }))}</div>`,
         [{ label: 'Cancel', value: null }, { label: 'Only this one', value: 'one' }, { label: 'All occurrences', cls: 'danger', value: 'all' }]);
-      if (v === 'one') { if (await guard(window.rf.remove(dto.uid, occStart))) { toast('Occurrence deleted'); return true; } }
-      if (v === 'all') { if (await guard(window.rf.remove(dto.uid))) { toast('Deleted'); return true; } }
+      if (v === 'one') { if (await guard(window.rf.remove(dto.uid, occStart))) { await toastUndo('Occurrence deleted'); return true; } }
+      if (v === 'all') { if (await guard(window.rf.remove(dto.uid))) { await toastUndo('Deleted'); return true; } }
       return false;
     }
     const ok = await confirmDlg(dto.kind === 'todo' ? 'Delete to-do?' : 'Delete reminder?', `<div>${esc(T('“{s}” will be deleted.', { s: dto.summary || T('(no description)') }))}</div>`, [{ label: 'Cancel', value: false }, { label: 'Delete', cls: 'danger', value: true }]);
-    if (ok && await guard(window.rf.remove(dto.uid))) { toast('Deleted'); return true; }
+    if (ok && await guard(window.rf.remove(dto.uid))) { await toastUndo('Deleted'); return true; }
     return false;
   }
 
 
   // ---------------------------------------------------------------- editor
   const ed = $('editor');
-  const E = { dto: null, isNew: true, kind: 'event', occStart: null, prevDate: null, origRepeat: null, origAlarm: null };
+  // E.occ: the date of a repeating reminder that is shown, by its start; null: the whole item (0.9.8)
+  const E = { dto: null, isNew: true, kind: 'event', occ: null, occStart: null, prevDate: null, origRepeat: null };
   const TIMED_ALARMS = [['', 'None'], ['0', 'At the time'], ['5', '5 minutes before'], ['10', '10 minutes before'], ['15', '15 minutes before'], ['30', '30 minutes before'],
     ['60', '1 hour before'], ['120', '2 hours before'], ['1440', '1 day before'], ['2880', '2 days before'], ['10080', '1 week before']];
 
@@ -1394,7 +1443,7 @@
     for (const id of ['catPickDlg', 'scheduleDlg']) { const c = $(id); if (c && c.open) c.close(); }
     let dto;
     if (opts.uid) {
-      dto = await guard(window.rf.get(opts.uid));
+      dto = await guard(window.rf.get(opts.uid, opts.start != null && Number.isFinite(Number(opts.start)) ? Number(opts.start) : undefined));
       if (!dto) return;
       E.isNew = false;
     } else {
@@ -1405,7 +1454,7 @@
       dto = {
         kind, summary: '', notes: '', location: '', url: '', categories: cat ? [cat] : [], important: false,
         allDay: true, date, time: null, endDate: null, endTime: null, repeat: null, repeatText: '',
-        alarm: da != null && da !== '' ? { minutes: -540 } : null, timezone: null, completed: false,
+        alarms: da != null && da !== '' ? [{ minutes: -540 }] : [], timezone: null, completed: false,
         list: kind === 'todo' ? (curList() || DEFAULT_LIST) : null,
       };
       // filled in by the host, e.g. the Thunderbird add-on's "Add reminder…" on an email: its subject, the time and the place found in it
@@ -1420,7 +1469,7 @@
     E.kind = dto.kind;
     E.occStart = opts.start != null && !Number.isNaN(Number(opts.start)) ? Number(opts.start) : null;
     E.origRepeat = dto.repeat;
-    E.origAlarm = dto.alarm;
+    E.occ = dto.occ ? dto.occ.start : null;
     fillEditor(dto);
     // from a calendar subscription: shown, not changed (Copy to my reminders makes it yours)
     const ro = !!dto.readOnly;
@@ -1428,8 +1477,8 @@
     ed.classList.toggle('readonly', ro);
     $('edReadOnly').classList.toggle('hidden', !ro);
     if (ro) $('edReadOnly').querySelector('span').textContent = T('From “{name}”, a calendar you subscribe to. It can\'t be changed here.', { name: dto.subName || '' });
-    for (const id of ['edSave', 'edDelete', 'edSchedule', 'edMail']) if (ro) $(id).classList.add('hidden');
-    if (!ro) $('edSave').classList.remove('hidden');
+    for (const id of ['edSave', 'edDelete', 'edSchedule', 'edMail', 'edRepeatEdit']) if (ro) $(id).classList.add('hidden');
+    if (!ro) for (const id of ['edSave', 'edRepeatEdit']) $(id).classList.remove('hidden');
     $('edCopyMine').classList.toggle('hidden', !ro);
     if (!ed.open) ed.showModal();
     ed.querySelector('.dlg-body').scrollTop = 0;
@@ -1464,9 +1513,11 @@
     $('edCount').value = rp && rp.count ? rp.count : 10;
     E.days = rp && rp.byday && rp.byday.length ? [...rp.byday] : [WD[parseKey($('edDate').value).getDay()]];
     E.rule = rp && rp.mode === 'weekday' ? { nth: rp.nth, wd: rp.wd } : null;
-    E.mode = rp && rp.mode === 'weekday' ? 'rule' : 'date';
-    // alarm
-    E.alarmState = d.alarm;
+    E.mode = rp && rp.mode === 'weekday' ? 'rule' : rp && rp.mode === 'lastday' ? 'lastday' : 'date';
+    // one date of a repeating reminder: how it repeats is said, not changed here
+    $('edRepeatOne').classList.toggle('hidden', E.occ == null);
+    $('edFreqRow').classList.toggle('hidden', E.occ != null);
+    $('edRepeatRule').textContent = E.occ == null ? '' : `↻ ${d.repeatText || T('Custom')}`;
     // fields
     $('edCats').value = (d.categories || []).join(', ');
     $('edList').value = d.list || DEFAULT_LIST;
@@ -1487,9 +1538,20 @@
     updateAgeNote();
     if (rp && rp.mode === 'weekday') E.mode = modeForRule(rp);
     renderRepeat();
-    renderAlarm(d.alarm);
+    renderAlarms(d.alarms || (d.alarm ? [d.alarm] : []));
     renderRemind();
   }
+  // from one date to the whole reminder, with what was typed; to change how it repeats, or all of it (0.9.8)
+  $('edRepeatEdit').addEventListener('click', async () => {
+    const typed = typedInEditor.changed();
+    const dto = buildEditorDto();
+    const all = dto && await guard(window.rf.series(dto, E.occ));
+    if (!all) return;
+    E.dto = all; E.occ = null; E.origRepeat = all.repeat;
+    fillEditor(all);
+    if (!typed) typedInEditor.start();
+    $('edFreq').focus();
+  });
   function modeForRule(rp) {
     const d = parseKey($('edDate').value);
     const nth = Math.ceil(d.getDate() / 7);
@@ -1522,10 +1584,10 @@
     $('edSchedule').classList.toggle('hidden', !todo);
     // the email it came from, where the host can open it (the Thunderbird add-on)
     $('edMail').classList.toggle('hidden', !(E.dto && E.dto.messageId && window.rf.openEmail));
-    if (!initial && todo && !E.remind) E.remind = legacyRemind(currentAlarm(), $('edDate').value, $('edAllDay').checked, $('edTime').value);
+    if (!initial && todo && !E.remind) E.remind = legacyRemind(currentAlarms()[0], $('edDate').value, $('edAllDay').checked, $('edTime').value);
     if (!initial) renderRemind();
     if (!todo) $('edNoDate').checked = false;
-    if (!initial) { renderRepeat(); renderAlarm(currentAlarm()); }
+    if (!initial) { renderRepeat(); renderAlarms(currentAlarms()); }
     updateDateState();
   }
   function updateDateState() {
@@ -1538,8 +1600,8 @@
     $('edEndTimeWrap').classList.toggle('hidden', allDay);
     for (const el of $('edRepeatBox').querySelectorAll('select,input,button')) el.disabled = noDate;
     $('edRepeatBox').style.opacity = noDate ? '.55' : '';
-    for (const id of ['edAlarm', 'edAlarmN', 'edAlarmUnit', 'edAlarmDay', 'edAlarmAt']) $(id).disabled = noDate;
-    const repeating = !E.isNew && !!E.origRepeat && $('edFreq').value !== '';
+    for (const el of $('edAlarmRow').querySelectorAll('select,input,button')) el.disabled = noDate;
+    const repeating = !E.isNew && E.occ == null && !!E.origRepeat && $('edFreq').value !== '';
     $('edSeriesNote').classList.toggle('hidden', !repeating);
   }
 
@@ -1547,7 +1609,9 @@
   // The Repeat menu has the original ReminderFox's choices: Yearly, Yearly by day, Monthly, Monthly by day, Weekly,
   // Biweekly and Daily, each on the item's date (the 2nd Tuesday, Wednesday…), and More repeat options… for the rest:
   // every n days, weeks, months or years, on chosen week days, by date or by week day, and until a date or n times.
-  const PRESETS = { YEARLY: 'YEARLY', YEARLY_DAY: 'YEARLY', MONTHLY: 'MONTHLY', MONTHLY_DAY: 'MONTHLY', WEEKLY: 'WEEKLY', BIWEEKLY: 'WEEKLY', DAILY: 'DAILY' };
+  // Monthly on the last day (0.9.8) is there when the item's date is the last day of its month.
+  const PRESETS = { YEARLY: 'YEARLY', YEARLY_DAY: 'YEARLY', MONTHLY: 'MONTHLY', MONTHLY_DAY: 'MONTHLY', MONTHLY_LAST: 'MONTHLY', WEEKLY: 'WEEKLY', BIWEEKLY: 'WEEKLY', DAILY: 'DAILY' };
+  const isLastDay = (d) => addDays(d, 1).getDate() === 1;
   // the week of the month a "by day" choice uses: the 1st to 4th, or the last for a 5th
   const dayNth = (d) => { const n = Math.ceil(d.getDate() / 7); return n <= 4 ? n : -1; };
   // the frequency now chosen: DAILY, WEEKLY, MONTHLY or YEARLY ('' = none, 'CUSTOM' = an imported rule kept as it is)
@@ -1567,6 +1631,7 @@
       return n === 1 ? 'WEEKLY' : n === 2 ? 'BIWEEKLY' : 'MORE';
     }
     if (n !== 1) return 'MORE';
+    if (rp.mode === 'lastday') return isLastDay(d) ? 'MONTHLY_LAST' : 'MORE';
     if (rp.mode !== 'weekday') return rp.freq;
     return rp.wd === wd && rp.nth === dayNth(d) ? `${rp.freq}_DAY` : 'MORE';
   }
@@ -1583,17 +1648,26 @@
       YEARLY_DAY: nth > 0 ? T('On the {nth} {weekday} of {month}', { nth: ORD(nth), weekday, month }) : T('On the last {weekday} of {month}', { weekday, month }),
       MONTHLY: T('On day {day}', { day: d.getDate() }),
       MONTHLY_DAY: nth > 0 ? T('On the {nth} {weekday}', { nth: ORD(nth), weekday }) : T('On the last {weekday}', { weekday }),
+      MONTHLY_LAST: T('On the last day'),
       WEEKLY: weekday,
       BIWEEKLY: T('Every {n} weeks on {days}', { n: 2, days: weekday }),
     };
-    const NAME = { YEARLY: 'Yearly', YEARLY_DAY: 'Yearly by day', MONTHLY: 'Monthly', MONTHLY_DAY: 'Monthly by day', WEEKLY: 'Weekly', BIWEEKLY: 'Biweekly' };
+    const NAME = { YEARLY: 'Yearly', YEARLY_DAY: 'Yearly by day', MONTHLY: 'Monthly', MONTHLY_DAY: 'Monthly by day', MONTHLY_LAST: 'Monthly', WEEKLY: 'Weekly', BIWEEKLY: 'Biweekly' };
     for (const [v, name] of Object.entries(NAME)) {
       const o = $('edFreq').querySelector(`option[value="${v}"]`);
       if (o) o.textContent = T('{name}: {detail}', { name: T(name), detail: detail[v] });
     }
+    const last = $('edFreq').querySelector('option[value=MONTHLY_LAST]');
+    last.hidden = last.disabled = !isLastDay(d);
   }
   function renderRepeat() {
     presetLabels();
+    if (E.occ != null) { // one date: how it repeats isn't changed here
+      for (const id of ['edEveryRow', 'edWeekRow', 'edMonthRow', 'edEndsRow', 'edRepeatSkips']) $(id).classList.add('hidden');
+      $('edRepeatSummary').textContent = '';
+      updateDateState();
+      return;
+    }
     const more = $('edFreq').value === 'MORE';
     const f = repFreq();
     const custom = f === 'CUSTOM';
@@ -1627,6 +1701,7 @@
       const opts = [['date', yr ? T('On {date}', { date: monthDay(d) }) : T('On day {day}', { day: d.getDate() })]];
       if (nth <= 4) opts.push(['nth', onNth(nth, weekday)]);
       if (last) opts.push(['last', T(yr ? 'On the last {weekday} of {month}' : 'On the last {weekday}', { weekday, month })]);
+      if (!yr && isLastDay(d)) opts.push(['lastday', T('On the last day')]);
       if (E.rule && modeForRule({ nth: E.rule.nth, wd: E.rule.wd }) === 'rule') {
         opts.push(['rule', onNth(E.rule.nth, WD_LONG[WD.indexOf(E.rule.wd)])]);
       }
@@ -1636,9 +1711,13 @@
       E.mode = sel.value;
     }
     $('edRepeatSummary').textContent = f ? `↻ ${editorSummary()}` : '';
+    // the 29th, 30th or 31st of every month: not every month has one
+    const rep = f === 'MONTHLY' ? readRepeat() : null;
+    $('edRepeatSkips').classList.toggle('hidden', !(rep && rep.mode === 'date' && parseKey($('edDate').value || S.today).getDate() > 28));
     updateDateState();
   }
   function readRepeat() {
+    if (E.occ != null) return E.dto.repeat;
     const v = $('edFreq').value;
     const f = repFreq();
     if (!f) return null;
@@ -1648,6 +1727,7 @@
       const p = { freq: f, interval: v === 'BIWEEKLY' ? 2 : 1, end: 'never' };
       if (f === 'WEEKLY') p.byday = [WD[d.getDay()]];
       if (v === 'YEARLY' || v === 'MONTHLY') p.mode = 'date';
+      if (v === 'MONTHLY_LAST') p.mode = 'lastday';
       if (v === 'YEARLY_DAY' || v === 'MONTHLY_DAY') { p.mode = 'weekday'; p.nth = dayNth(d); p.wd = WD[d.getDay()]; }
       return p;
     }
@@ -1659,7 +1739,7 @@
     if (f === 'WEEKLY') rep.byday = E.days.length ? [...E.days] : [WD[d.getDay()]];
     if (f === 'MONTHLY' || f === 'YEARLY') {
       const m = $('edMode').value;
-      if (m === 'date') rep.mode = 'date';
+      if (m === 'date' || m === 'lastday') rep.mode = m;
       else if (m === 'nth') { rep.mode = 'weekday'; rep.nth = Math.ceil(d.getDate() / 7); rep.wd = WD[d.getDay()]; }
       else if (m === 'last') { rep.mode = 'weekday'; rep.nth = -1; rep.wd = WD[d.getDay()]; }
       else if (m === 'rule' && E.rule) { rep.mode = 'weekday'; rep.nth = E.rule.nth; rep.wd = E.rule.wd; }
@@ -1683,7 +1763,8 @@
     } else {
       const yr = rep.freq === 'YEARLY';
       const vars = { n, month: fmt.monthName(d), day: d.getDate(), date: monthDay(d) };
-      if (rep.mode === 'weekday') {
+      if (rep.mode === 'lastday') s = T(k('Every month on the last day', 'Every {n} months on the last day'), vars);
+      else if (rep.mode === 'weekday') {
         Object.assign(vars, { nth: ORD(rep.nth), weekday: WD_LONG[WD.indexOf(rep.wd)] });
         s = T(yr ? k('Every year on the {nth} {weekday} of {month}', 'Every {n} years on the {nth} {weekday} of {month}') : k('Every month on the {nth} {weekday}', 'Every {n} months on the {nth} {weekday}'), vars);
       } else s = T(yr ? k('Every year on {date}', 'Every {n} years on {date}') : k('Every month on day {day}', 'Every {n} months on day {day}'), vars);
@@ -1693,61 +1774,107 @@
     return s;
   }
 
-  // alarm UI
-  function renderAlarm(alarm) {
+  // alarm UI: a row for each alarm (0.9.8). The first one is in the page and says None when there is none; the others are
+  // copies of it, with a button that takes them away.
+  const alarmBox = $('edAlarmRow');
+  const firstAlarm = alarmBox.querySelector('.alarm');
+  const alarmRows = () => [...alarmBox.querySelectorAll('.alarm')];
+  const part = (row, name) => row.querySelector(`[data-a="${name}"]`);
+  const MAX_ALARMS = 10;
+  function renderAlarms(list) {
+    const all = list.filter(Boolean);
+    RF.setHTML($('edMoreAlarms'), '');
+    fillAlarm(firstAlarm, all[0] || null);
+    for (const a of all.slice(1)) addAlarm(a);
+    showAlarmParts();
+  }
+  function addAlarm(alarm) {
+    const row = firstAlarm.cloneNode(true);
+    for (const el of row.querySelectorAll('[id]')) el.removeAttribute('id');
+    const lbl = document.createElement('span'); lbl.className = 'lbl'; lbl.style.width = '60px';
+    row.querySelector('label').replaceWith(lbl);
+    part(row, 'kind').setAttribute('aria-label', T('Alarm'));
+    RF.addHTML(row, 'beforeend', '<button type="button" class="nav" data-a="less" title="Remove this alarm" aria-label="Remove this alarm">✕</button>');
+    $('edMoreAlarms').appendChild(row);
+    fillAlarm(row, alarm);
+    return row;
+  }
+  function fillAlarm(row, alarm) {
     const allDay = $('edAllDay').checked;
-    const sel = $('edAlarm');
-    let opts;
-    if (allDay) opts = [['', 'None'], ['remind', 'Remind me…']];
-    else opts = [...TIMED_ALARMS, ['custom', 'Custom…']];
-    if (alarm && alarm.keep) opts.push(['keep', `Keep imported: ${alarm.text || 'Custom alarm'}`]);
+    const sel = part(row, 'kind');
+    const none = row === firstAlarm ? [['', 'None']] : [];
+    const opts = allDay ? [...none, ['remind', 'Remind me…']] : [...TIMED_ALARMS.filter(([x]) => x !== '' || none.length), ['custom', 'Custom…']];
+    row.imported = alarm && alarm.keep ? alarm : null;
+    if (row.imported) opts.push(['keep', `Keep imported: ${alarm.text || 'Custom alarm'}`]);
     RF.setHTML(sel, opts.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join(''));
     let v = '';
-    if (alarm && alarm.keep) v = 'keep';
+    if (row.imported) v = 'keep';
     else if (alarm && alarm.minutes != null) {
       const m = Number(alarm.minutes);
       if (allDay) {
         v = 'remind';
         const days = m > 0 ? Math.ceil(m / 1440) : 0;
         const at = days * 1440 - m;
-        const daySel = $('edAlarmDay');
+        const daySel = part(row, 'day');
         if (![...daySel.options].some((o) => Number(o.value) === days)) RF.addHTML(daySel, 'beforeend', `<option value="${days}">${days} days before</option>`);
         daySel.value = String(days);
-        $('edAlarmAt').value = `${RF.pad(Math.floor(at / 60) % 24)}:${RF.pad(at % 60)}`;
+        part(row, 'at').value = `${RF.pad(Math.floor(at / 60) % 24)}:${RF.pad(at % 60)}`;
       } else if (TIMED_ALARMS.some(([x]) => x !== '' && Number(x) === m)) v = String(m);
       else {
         v = 'custom';
         const unit = [10080, 1440, 60].find((u) => m > 0 && m % u === 0) || 1;
-        $('edAlarmUnit').value = String(unit);
-        $('edAlarmN').value = String(Math.max(0, m / unit));
+        part(row, 'unit').value = String(unit);
+        part(row, 'n').value = String(Math.max(0, m / unit));
       }
-    } else if (allDay) { $('edAlarmDay').value = '0'; $('edAlarmAt').value = '09:00'; }
+    } else if (allDay) { part(row, 'day').value = '0'; part(row, 'at').value = '09:00'; }
     sel.value = v;
-    showAlarmParts();
   }
   function showAlarmParts() {
-    const v = $('edAlarm').value;
-    $('edAlarmCustom').classList.toggle('hidden', v !== 'custom');
-    $('edAlarmAllDay').classList.toggle('hidden', v !== 'remind');
-  }
-  function currentAlarm() {
-    const v = $('edAlarm').value;
-    if (v === '') return null;
-    if (v === 'keep') return { keep: true, text: E.origAlarm && E.origAlarm.text };
-    if (v === 'remind') {
-      const days = Number($('edAlarmDay').value) || 0;
-      const at = toMin($('edAlarmAt').value || '09:00');
-      return { minutes: days * 1440 - at };
+    const rows = alarmRows();
+    for (const row of rows) {
+      const v = part(row, 'kind').value;
+      part(row, 'custom').classList.toggle('hidden', v !== 'custom');
+      part(row, 'allday').classList.toggle('hidden', v !== 'remind');
     }
-    if (v === 'custom') return { minutes: Math.max(0, Math.round(Number($('edAlarmN').value) || 0)) * Number($('edAlarmUnit').value) };
+    $('edMoreAlarms').classList.toggle('hidden', rows.length < 2);
+    $('edAlarmAddRow').classList.toggle('hidden', part(firstAlarm, 'kind').value === '' || rows.length >= MAX_ALARMS);
+  }
+  function alarmOf(row) {
+    const v = part(row, 'kind').value;
+    if (v === '') return null;
+    if (v === 'keep') return row.imported;
+    if (v === 'remind') return { minutes: (Number(part(row, 'day').value) || 0) * 1440 - toMin(part(row, 'at').value || '09:00') };
+    if (v === 'custom') return { minutes: Math.max(0, Math.round(Number(part(row, 'n').value) || 0)) * Number(part(row, 'unit').value) };
     return { minutes: Number(v) };
   }
+  const currentAlarms = () => alarmRows().map(alarmOf).filter(Boolean);
+  // another one starts at a time there is no alarm for yet
+  $('edAlarmAdd').addEventListener('click', () => {
+    const have = new Set(currentAlarms().map((a) => a.minutes));
+    const next = ($('edAllDay').checked ? [900, 9540, -540, 2340] : [1440, 60, 15, 10080, 5, 0]).find((m) => !have.has(m));
+    const row = addAlarm({ minutes: next == null ? 30 : next });
+    showAlarmParts();
+    part(row, 'kind').focus();
+  });
+  alarmBox.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-a=less]');
+    if (!b) return;
+    b.closest('.alarm').remove();
+    showAlarmParts();
+    part(alarmRows().pop(), 'kind').focus();
+  });
+  alarmBox.addEventListener('change', (e) => {
+    if (!e.target.matches('[data-a=kind]')) return;
+    const n = part(e.target.closest('.alarm'), 'n');
+    if (e.target.value === 'custom' && !n.value) n.value = '15';
+    showAlarmParts();
+  });
 
   // "<1960>" in a title shows as an age; preview it under the title
   function updateAgeNote() {
     const raw = $('edSummary').value;
-    // a repeating item (a birthday from 1960) shows this year's age; a one-off uses its own date
-    const year = ($('edDate').value && !$('edFreq').value ? parseKey($('edDate').value) : new Date()).getFullYear();
+    // a repeating item (a birthday from 1960) shows this year's age; a one-off, or one of its dates, uses its own date
+    const year = ($('edDate').value && (!$('edFreq').value || E.occ != null) ? parseKey($('edDate').value) : new Date()).getFullYear();
     const shown = RF.expandAges(raw, year);
     const on = shown !== raw;
     $('edAgeNote').textContent = on ? `Shows as: ${shown} (in ${year}). <year> counts the years since then; <year#> shows just the number.` : '';
@@ -1760,18 +1887,20 @@
   // editor events
   ed.querySelector('.seg').addEventListener('click', (e) => { const b = e.target.closest('button[data-kind]'); if (b) setKind(b.dataset.kind); });
   $('edImportant').addEventListener('click', () => setImportant($('edImportant').getAttribute('aria-pressed') !== 'true'));
+  // all day or at a time: an alarm on the day itself is at nine or the usual time before; one so many days before stays that
   $('edAllDay').addEventListener('change', () => {
-    const before = currentAlarmFor(!$('edAllDay').checked);
-    let next = before;
-    if (before && !before.keep) {
-      const da = S.settings.defaultAlarm;
-      next = $('edAllDay').checked ? { minutes: -540 } : { minutes: da != null && da !== '' ? Number(da) : 15 };
-    }
-    if (!$('edAllDay').checked && !$('edTime').value) $('edTime').value = $('edDate').value === S.today ? nextHour() : '09:00';
-    renderAlarm(next);
+    const allDay = $('edAllDay').checked;
+    const da = S.settings.defaultAlarm;
+    const usual = da != null && da !== '' ? Number(da) : 15;
+    const next = currentAlarms().map((a) => {
+      if (a.keep) return a;
+      const days = allDay ? Math.floor(a.minutes / 1440) : a.minutes > 0 ? Math.ceil(a.minutes / 1440) : 0;
+      return { minutes: allDay ? days * 1440 - 540 : days ? days * 1440 : usual };
+    });
+    if (!allDay && !$('edTime').value) $('edTime').value = $('edDate').value === S.today ? nextHour() : '09:00';
+    renderAlarms(next.filter((a, i) => a.keep || next.findIndex((b) => b.minutes === a.minutes) === i));
     updateDateState();
   });
-  function currentAlarmFor() { return currentAlarm(); }
   $('edNoDate').addEventListener('change', () => { updateDateState(); E.remind = readRemindUI(); renderRemind(); });
 
   // ---------------------------------------------------------------- a to-do's reminders
@@ -1862,6 +1991,11 @@
       if (E.mode === 'last' && !last) E.mode = 'nth';
       if (E.mode === 'nth' && Math.ceil(d.getDate() / 7) > 4) E.mode = last ? 'last' : 'date';
     }
+    // the last day of the month, until another day is chosen
+    if (nd && !isLastDay(parseKey(nd))) {
+      if (E.mode === 'lastday') E.mode = 'date';
+      if ($('edFreq').value === 'MONTHLY_LAST') $('edFreq').value = 'MONTHLY';
+    }
     renderRepeat();
   });
   // More repeat options… starts from the choice it replaces (Biweekly: every 2 weeks; by day: that week day)
@@ -1874,7 +2008,7 @@
       $('edUnitSel').value = PRESETS[lastPreset];
       $('edInterval').value = lastPreset === 'BIWEEKLY' ? 2 : 1;
       if (PRESETS[lastPreset] === 'WEEKLY') E.days = [WD[d.getDay()]];
-      E.mode = /_DAY$/.test(lastPreset) ? (dayNth(d) > 0 ? 'nth' : 'last') : 'date';
+      E.mode = lastPreset === 'MONTHLY_LAST' ? 'lastday' : /_DAY$/.test(lastPreset) ? (dayNth(d) > 0 ? 'nth' : 'last') : 'date';
       $('edEnds').value = 'never';
     }
     if (repFreq() === 'WEEKLY' && !E.days.length) E.days = [WD[d.getDay()]];
@@ -1896,10 +2030,6 @@
     const w = b.dataset.wd;
     E.days = E.days.includes(w) ? E.days.filter((x) => x !== w) : [...E.days, w];
     renderRepeat();
-  });
-  $('edAlarm').addEventListener('change', () => {
-    if ($('edAlarm').value === 'custom' && !$('edAlarmN').value) $('edAlarmN').value = '15';
-    showAlarmParts();
   });
   $('edOpenUrl').addEventListener('click', () => {
     let u = $('edUrl').value.trim();
@@ -1926,11 +2056,23 @@
     const dto = buildEditorDto();
     if (!dto) return false;
     const kind = dto.kind;
-    const uid = await guard(window.rf.save(dto));
+    const which = await askWhich(dto);
+    if (!which) return false;
+    const uid = await guard(window.rf.save(dto, E.occ == null ? undefined : { occ: E.occ, only: which === 'one' }));
     if (!uid) return false;
     ed.close();
-    toast(E.isNew ? (kind === 'todo' ? 'To-do added' : 'Reminder added') : 'Saved');
+    await toastUndo(E.isNew ? (kind === 'todo' ? 'To-do added' : 'Reminder added') : 'Saved');
     return true;
+  }
+  // One date of a repeating reminder was changed: only this one, or all of them (0.9.8)? Asked when there is something
+  // to ask: what belongs to the whole reminder is always for all of them.
+  const OF_ONE_DATE = ['summary', 'notes', 'location', 'url', 'categories', 'important', 'allDay', 'date', 'time', 'endDate', 'endTime', 'alarms'];
+  async function askWhich(dto) {
+    const same = (k) => JSON.stringify(dto[k] == null ? null : dto[k]) === JSON.stringify(E.dto[k] == null ? null : E.dto[k]);
+    if (E.occ == null || dto.kind !== E.dto.kind || OF_ONE_DATE.every(same)) return 'all';
+    return confirmDlg('Change repeating reminder',
+      `<div>${esc(T('“{s}” repeats ({rule}).', { s: E.dto.summary || T('(no description)'), rule: E.dto.repeatText || T('Custom') }))}</div><div>${esc(T('Change just the one on {date}, or every occurrence?', { date: fmt.long(E.occ) }))}</div>`,
+      [{ label: 'Cancel', value: null }, { label: 'Only this one', cls: 'primary', value: 'one' }, { label: 'All occurrences', value: 'all' }]);
   }
   // the item as the editor shows it now, or null (with a message) when something is missing
   function buildEditorDto() {
@@ -1953,6 +2095,7 @@
       if (!allDay && endTime && (!endDate || endDate === date) && toMin(endTime) < toMin(time)) { toast('The end time is before the start time.'); $('edEndTime').focus(); return null; }
       if (endDate === date) endDate = null;
     }
+    const alarms = kind === 'event' ? currentAlarms() : [];
     const dto = {
       ...E.dto,
       kind, summary,
@@ -1963,8 +2106,8 @@
       important: $('edImportant').getAttribute('aria-pressed') === 'true',
       allDay: !noDate && allDay, date, time, endDate, endTime,
       repeat: noDate ? null : readRepeat(),
-      alarm: kind === 'todo' ? (remind ? null : (E.keepAlarm ? { keep: true } : null))
-        : noDate ? (E.origAlarm && E.origAlarm.keep ? { keep: true } : null) : currentAlarm(),
+      // (a list item has its plan, or the alarm it came with)
+      ...(kind === 'event' ? { alarms, alarm: undefined } : { alarms: undefined, alarm: !remind && E.keepAlarm ? { keep: true } : null }),
       remind,
       list: kind === 'todo' ? ($('edList').value.trim() || DEFAULT_LIST) : null,
       completed: kind === 'todo' ? $('edDone').checked : false,
@@ -1980,10 +2123,10 @@
   async function renderWelcome() {
     $('remHint').textContent = plural(0, 'reminder', 'reminders');
     S.oldFiles = (await guard(window.rf.findOld())) || [];
-    const olds = S.oldFiles.map((f, i) => `<div class="opt" data-w="old" data-i="${i}"><span style="font-size:22px">🦊</span><div><b>Import from your ReminderFox add-on</b><small>${esc(T('{path} — last changed {date}', { path: f.path, date: fmt.date(f.modified) }))}</small></div></div>`).join('');
+    const olds = S.oldFiles.map((f, i) => `<div class="opt" role="button" tabindex="0" data-w="old" data-i="${i}"><span style="font-size:22px">🦊</span><div><b>Import from your ReminderFox add-on</b><small>${esc(T('{path} — last changed {date}', { path: f.path, date: fmt.date(f.modified) }))}</small></div></div>`).join('');
     RF.setHTML(listView, `<div class="welcome"><img src="../../assets/icon.png" alt=""><h2>Welcome to ReminderFoxAgain</h2><div>Your reminders, to-dos and alarms as a Windows app — a tribute to the original ReminderFox add-on.</div><div class="opts">${olds}` +
-      '<div class="opt" data-w="pick"><span style="font-size:22px">📂</span><div><b>Import a reminderfox.ics or other calendar file…</b><small>From the ReminderFox add-on (in your Firefox/Thunderbird profile\'s "reminderfox" folder), Outlook, Google Calendar…</small></div></div>' +
-      '<div class="opt" data-w="fresh"><span style="font-size:22px">✨</span><div><b>Start with an empty list</b><small>You can import later from Settings → Data.</small></div></div></div></div>');
+      '<div class="opt" role="button" tabindex="0" data-w="pick"><span style="font-size:22px">📂</span><div><b>Import a reminderfox.ics or other calendar file…</b><small>From the ReminderFox add-on (in your Firefox/Thunderbird profile\'s "reminderfox" folder), Outlook, Google Calendar…</small></div></div>' +
+      '<div class="opt" role="button" tabindex="0" data-w="fresh"><span style="font-size:22px">✨</span><div><b>Start with an empty list</b><small>You can import later from Settings → Data.</small></div></div></div></div>');
   }
   async function welcomeChoice(opt) {
     const w = opt.dataset.w;
@@ -2006,10 +2149,15 @@
     if (r.lists && r.lists.length) parts.push(T('{lists} added ({names})', { lists: plural(r.lists.length, 'list', 'lists'), names: r.lists.join(', ') }));
     return `${parts.join(', ')}.`;
   }
+  async function tellImport(r) {
+    const u = r.added || r.updated || r.replaced ? await undoButton() : null;
+    const back = await confirmDlg('Import complete', esc(importSummary(r)), [...(u ? [{ label: u.label, value: 'undo' }] : []), { label: 'OK', cls: 'primary', value: true }]);
+    if (back === 'undo') await u.fn();
+  }
   async function doImport() {
     const files = await guard(window.rf.pickIcs('any'));
     const r = files && await FX('askImport', files);
-    if (r) await message('Import complete', esc(importSummary(r)));
+    if (r) await tellImport(r);
   }
   function doExport() { $('exportDlg').showModal(); $('expGo').focus(); }
   $('expGo').addEventListener('click', async () => {
@@ -2102,7 +2250,7 @@
       else if (v === 'pick') r = await FX('askImport', await guard(window.rf.pickIcs('old')));
       else return;
     } else r = await FX('askImport', await guard(window.rf.pickIcs('old')));
-    if (r) await message('Import complete', esc(importSummary(r)));
+    if (r) await tellImport(r);
   });
 
   // ---------------------------------------------------------------- header + toolbar wiring
@@ -2228,6 +2376,7 @@
       else if (k === 'b') { e.preventDefault(); toggleSide(); }
       else if (k === 'q') { e.preventDefault(); FX('openQuick'); }
       else if (k === 'l') { e.preventDefault(); FX('openAlarms'); }
+      else if (k === 'z') { e.preventDefault(); undo(); }
       else if (k === 'd' && !typing(e.target) && S.selKey && (S.tab === 'reminders' || todoTab())) {
         e.preventDefault();
         const tr = listView.querySelector(`tbody tr[data-key="${CSS.escape(S.selKey)}"]`);
@@ -2235,6 +2384,13 @@
         if (dto) await duplicate(dto);
       }
       return;
+    }
+    // Ctrl+Z (⌘Z on a Mac) too, where it doesn't take back typing
+    if (ctrl && !e.altKey && !e.shiftKey && String(e.key).toLowerCase() === 'z' && !anyDialogOpen() && !typing(e.target)) { e.preventDefault(); undo(); return; }
+    // on a button, a link or an item of the calendar panel, Enter and Space press it (and do nothing in the list)
+    if ((e.key === 'Enter' || e.key === ' ') && !anyDialogOpen() && e.target.closest) {
+      if (e.target.matches('[role=button][tabindex]')) { e.preventDefault(); e.target.click(); return; }
+      if (e.target.closest('button,a')) return;
     }
     if (e.altKey && !ctrl && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && todoTab() && !anyDialogOpen() && !typing(e.target) && !S.search.trim()) {
       e.preventDefault();
@@ -2290,7 +2446,7 @@
   window.rf.on('ui:importFiles', async (p) => {
     if (anyDialogOpen() || !p || !p.tokens) return;
     const r = await FX('askImport', p.tokens);
-    if (r) await message('Import complete', esc(importSummary(r)));
+    if (r) await tellImport(r);
   });
   window.rf.on('ui:export', () => { if (!anyDialogOpen()) doExport(); });
   window.rf.on('ui:settings', (p) => { if (anyDialogOpen()) return; openSettings(); if (p && p.panel) FX('showPanel', p.panel); });
@@ -2315,7 +2471,7 @@
   // ---------------------------------------------------------------- start
   window.__rf = {
     S, openEditor, setTab, selectDay, refresh, renderMain, renderSide, applyColumns, toast, confirmDlg, message, guard, setSetting, goToDate,
-    curList, showList, listName, keepTyped, closes, unsaved, scrollToDay, fillThemes, applyTheme, anchorOf, duplicate, reorder, moveSelected, mapUrl, openMap, renderAlarmState, updateBadge, DEFAULT_LIST, plural, todoTab, TIMED_ALARMS,
+    curList, showList, listName, keepTyped, closes, unsaved, say, undo, toastUndo, scrollToDay, fillThemes, applyTheme, anchorOf, duplicate, reorder, moveSelected, mapUrl, openMap, renderAlarmState, updateBadge, DEFAULT_LIST, plural, todoTab, TIMED_ALARMS,
   };
   (async () => {
     await guard(refresh());

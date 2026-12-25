@@ -97,7 +97,7 @@
 :root[data-theme="contrast"] .ev { border: 1px solid #ffffff; }
 :root[data-theme="contrast"] .tab[aria-selected="true"]::after { height: 4px; }
 :root[data-theme="contrast"] .chip { border: 1px solid #ffffff; color: #ffffff; }
-:root[data-theme="contrast"] footer.status a { color: #ffffff; text-decoration: underline; }
+:root[data-theme="contrast"] footer.status a, :root[data-theme="contrast"] footer.status .link { color: #ffffff; text-decoration: underline; }
 :root[data-theme="contrast"] dialog { border: 2px solid #ffffff; }
 :root[data-theme="contrast"] dialog::backdrop { background: rgba(0, 0, 0, .75); }
 :root[data-theme="contrast"] .toast { background: #ffffff; color: #000000; border: 2px solid #000; }
@@ -250,6 +250,10 @@ footer.status #alarmState.off { color: var(--danger); font-weight: 600; text-dec
 .th-star { color: var(--imp-ink); font-weight: 650; }
 .th-text { font-weight: 550; }
 .th-mute { color: var(--ink-3); font-size: 12px; }
+/* the item text colours, by the same rules as the lists (styles.css); the preview stays in sight while colours are chosen */
+.th-preview { position: sticky; bottom: -16px; z-index: 1; }
+.th-items { display: grid; grid-template-columns: auto auto; gap: 2px 14px; align-content: center; font-weight: 550; }
+.th-side { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .th-btn { background: var(--fox); color: var(--on-accent); border-radius: 8px; padding: 6px 12px; font-weight: 600; }
 .th-today { background: var(--fox); color: var(--on-accent); border-radius: 50%; width: 30px; height: 30px; display: grid; place-items: center; font-weight: 700; }
 .note.warn { color: var(--danger); }

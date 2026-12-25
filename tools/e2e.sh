@@ -53,6 +53,12 @@ run view-options basic view-options.js
 run place-themes bills place-themes.js
 run long-events basic long-events.js
 run typed-text basic typed-text.js
+run names basic names.js
+run one-date basic one-date.js
+run several-alarms basic several-alarms.js
+run undo basic undo.js
+run restore-settings basic restore-settings.js
+run sub-alarms basic sub-alarms.js alarm-sub.js
 RF_LANG=de run own-names basic own-names.js
 run quit-typed basic quit-typed.js
 [ -d "$TMP/quit-typed" ] && echo "E2E quitting: what was typed is saved: $(grep -c 'DESCRIPTION:Bring the referral' "$TMP/quit-typed/reminders.ics") (expected 1)$(grep -q 'DESCRIPTION:Bring the referral' "$TMP/quit-typed/reminders.ics" || echo '  WRONG')" | tee "$TMP/quit-saved.log"

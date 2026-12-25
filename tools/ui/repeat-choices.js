@@ -43,6 +43,29 @@ try {
   const last = (await window.rf.all()).find((d) => d.summary === 'Repeat last Sunday');
   check('5th week: saved as the last Sunday', last ? rule(last.repeat) : 'missing', 'MONTHLY 1 weekday -1SU - never');
 
+  // the last day of the month (0.9.8): there when the date is one, and gone when another day is chosen
+  const choices = () => [...$('edFreq').options].filter((o) => !o.hidden).map((o) => o.value).filter((v) => /^MONTHLY/.test(v)).join(',');
+  if ($('edFreq').querySelector('option[value=MONTHLY_LAST]')) {
+    await R.openEditor({ kind: 'event', date: '2027-01-31' }); await sleep(400);
+    check('the 31st: monthly, also on the last day', `${choices()} | ${label('MONTHLY')} | ${label('MONTHLY_LAST')}`, 'MONTHLY,MONTHLY_DAY,MONTHLY_LAST | Monthly: On day 31 | Monthly: On the last day');
+    set('edFreq', 'MONTHLY');
+    check('the 31st skips months, and says so', `${$('edRepeatSummary').textContent} ${shown('edRepeatSkips') ? $('edRepeatSkips').textContent : ''}`, '↻ Every month on day 31 Months without that day are skipped.');
+    set('edFreq', 'MONTHLY_LAST');
+    check('the last day does not', `${$('edRepeatSummary').textContent} ${shown('edRepeatSkips')}`, '↻ Every month on the last day false');
+    set('edDate', '2027-02-28');
+    check('28 February: still the last day', $('edFreq').value, 'MONTHLY_LAST');
+    set('edSummary', 'Repeat last day', 'input'); $('edSave').click(); await sleep(700);
+    const ld = (await window.rf.all()).find((d) => d.summary === 'Repeat last day');
+    check('saved', ld ? `${rule(ld.repeat)} | ${ld.repeatText}` : 'missing', 'MONTHLY 1 lastday - - never | Monthly on the last day');
+    await R.openEditor({ uid: ld.uid }); await sleep(400);
+    check('opens on it again', $('edFreq').value, 'MONTHLY_LAST');
+    $('edFreq').dispatchEvent(new Event('focus')); set('edFreq', 'MORE'); set('edInterval', '2', 'input'); await sleep(150);
+    check('More repeat options…: every 2 months', `${$('edMode').value} ${$('edRepeatSummary').textContent}`, 'lastday ↻ Every 2 months on the last day');
+    set('edDate', '2027-02-10');
+    check('another day: on that day', `${$('edRepeatSummary').textContent} ${choices()}`, '↻ Every 2 months on day 10 MONTHLY,MONTHLY_DAY');
+    $('editor').close(); await sleep(200);
+  }
+
   // More repeat options… starts from the choice it replaces, and shows every n, the days and the end
   await R.openEditor({ kind: 'event', date: DAY }); await sleep(400);
   set('edFreq', 'BIWEEKLY');

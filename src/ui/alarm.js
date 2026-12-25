@@ -34,15 +34,16 @@
   }
   function defaults() { return snooze.fromSettings(settings); }
 
-  function card(a) {
+  function card(a, i) {
     const w = whenHtml(a);
     const t = typed.get(a.key) || defaults();
     const metaLines = [a.location ? `📍 ${a.location}` : '', a.notes || ''].filter(Boolean).join('\n');
     const units = [...Object.keys(snooze.UNITS), 'until'].map((u) => `<option value="${u}"${u === t.unit ? ' selected' : ''}>${u === 'until' ? 'until…' : u}</option>`).join('');
     const until = t.unit === 'until';
-    return `<div class="card${a.important ? ' important' : ''}" data-key="${esc(a.key)}">` +
-      `<h2>${a.important ? '<span class="star">★</span>' : ''}<span translate="no">${esc(a.summary || 'Reminder')}</span></h2>` +
+    return `<div class="card${a.important ? ' important' : ''}" role="group" aria-labelledby="al${i}" data-key="${esc(a.key)}">` +
+      `<h2>${a.important ? '<span class="star" role="img" aria-label="Important">★</span>' : ''}<span id="al${i}" translate="no">${esc(a.summary || RF.T('Reminder'))}</span></h2>` +
       `<div class="when${w.late ? ' late' : ''}">${w.html}</div>` +
+      (a.subName ? `<div class="meta" translate="no">📅 ${esc(a.subName)}</div>` : '') + // a calendar you subscribe to
       (missedText(a) ? `<div class="missed" translate="no">${esc(missedText(a))}</div>` : '') +
       (metaLines ? `<div class="meta" translate="no">${esc(metaLines)}</div>` : '') +
       '<div class="actions"><span class="snooze">' +

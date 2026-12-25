@@ -38,7 +38,7 @@ try {
   const after = (await window.rf.all()).find((d) => d.summary === 'Water the plants');
   check('repeating to-do moved (days)', Math.round((RF.parseKey(after.date) - RF.parseKey(before)) / 86400000), 3);
   check('repeating to-do still open', after.completed, false);
-  check('toast', document.querySelector('.toast').textContent, 'Done — moved to the next date');
+  check('toast', [...document.querySelector('.toast').childNodes].map((n) => n.textContent).join(' + '), 'Done — moved to the next date + Undo');
 
   const st = await window.rf.alarmState();
   // "Call the pharmacy" is always due; after 15:30 the sample's 17:30 dinner (2-hour alarm) is due too

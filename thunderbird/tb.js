@@ -45,7 +45,7 @@
     const addOld = () => {
       const pick = list.querySelector('.welcome .opt[data-w="pick"]:not(.tb-old)');
       if (!pick || list.querySelector('.welcome .tb-old')) return;
-      const opt = pick.cloneNode(false);
+      const opt = pick.cloneNode(false); // (a button to the keyboard too, as the others)
       opt.classList.add('tb-old');
       window.RF.setHTML(opt, '<span style="font-size:22px">🦊</span><div><b>Import from your ReminderFox add-on</b><small>Pick the reminderfox.ics the ReminderFox add-on kept in your Firefox or Thunderbird profile</small></div>');
       pick.before(opt);
@@ -82,8 +82,9 @@
   // the address books), then a new message with the invitation for the person to check and send
   const dlg = document.createElement('dialog');
   dlg.id = 'tbInvite';
+  dlg.setAttribute('aria-labelledby', 'tbInvTitle');
   window.RF.setHTML(dlg, '<form class="dlg small" method="dialog">' +
-    '<div class="dlg-head"><h2>Invite people</h2></div>' +
+    '<div class="dlg-head"><h2 id="tbInvTitle">Invite people</h2></div>' +
     '<div class="dlg-body">' +
     '<div class="field"><label for="tbInvTo">Email addresses, separated by commas</label><input class="inp" id="tbInvTo" autocomplete="off" list="tbInvList"><datalist id="tbInvList"></datalist></div>' +
     '<div class="note">The invitation opens in a new message for you to check and send.</div>' +

@@ -84,6 +84,7 @@
     node.nodeValue = out;
   }
   function attrs(el) {
+    if (el.hasAttribute && el.hasAttribute('data-own')) return; // a box whose name has the person's words in it
     if (skipped(el) && !(el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') ) return;
     for (const a of ATTRS) {
       const v = el.getAttribute && el.getAttribute(a);

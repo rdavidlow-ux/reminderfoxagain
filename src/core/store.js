@@ -794,7 +794,7 @@ class Store {
     } else {
       c.removeAllProperties(REMIND_PROP);
       // (dto.alarm alone, or changed while the list of them wasn't: from something that knows only the first)
-      const first = !Array.isArray(dto.alarms) || (!!was && 'alarm' in dto && sameAlarms(dto.alarms, was.alarms) && !sameAlarms([dto.alarm], [was.alarm]));
+      const first = !Array.isArray(dto.alarms) || (!!was && dto.alarm !== undefined && sameAlarms(dto.alarms, was.alarms) && !sameAlarms([dto.alarm], [was.alarm]));
       if (first) setAlarm(dto.alarm);
       else if (!(sameStart && sameAlarms(dto.alarms, was.alarms))) writeAlarms(c, dto.alarms, dto.summary);
     }
