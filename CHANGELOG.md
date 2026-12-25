@@ -10,7 +10,8 @@ are fixed in the add-on and the desktop app:
 
 - **An alarm stays until you answer it.** Before, one nobody answered went away after 48 hours. What fell due while the
   app was closed or the computer off now rings at the next start, however long that was. Missed dates of one reminder
-  share one card ("Also missed: Dec 24, Dec 23"), and the newest card comes first.
+  share one card ("Also missed: Dec 24, Dec 23"), and the newest card comes first. How long ago a reminder started is
+  now also translated (a card said "started vor 2 Tagen" in German).
 - **Answered alarms stay answered in another time zone.** After travelling, alarms of the last two days could ring again.
   The desktop app also follows a new time zone while it runs; before, it did after a restart.
 - **A damaged reminders file is no longer an empty list.** The newest good backup is used, the damaged file is kept

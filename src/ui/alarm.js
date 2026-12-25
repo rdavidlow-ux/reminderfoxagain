@@ -23,8 +23,7 @@
     }
     if (a.allDay) return { late: !!a.carried, html: `<b>${esc(day)}</b> · all day${overdue(a)}` };
     const late = a.start < now - 60000;
-    const rel = late ? `started ${fmt.rel(a.start, now)}` : fmt.rel(a.start, now);
-    return { late: late || !!a.carried, html: `<b>${esc(day)}, ${esc(fmt.time(a.start))}</b> · ${esc(rel)}${overdue(a)}` };
+    return { late: late || !!a.carried, html: `<b>${esc(day)}, ${esc(fmt.time(a.start))}</b> · ${esc(fmt.rel(a.start, now))}${overdue(a)}` };
   }
   // earlier dates of the same reminder that rang, or were missed, and were not answered: one card stands for all of them
   function missedText(a) {
