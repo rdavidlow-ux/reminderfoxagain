@@ -1014,3 +1014,7 @@
 1013| Üht sinu failidest ei õnnestunud lugeda
 1014| Jäid samuti vahele: {dates}
 1015| Jäid samuti vahele: {dates} ja veel {n}
+1016| Kas salvestada muudatused?
+1017| Siia sisestatu pole veel salvestatud.
+1018| Jätka muutmist
+1019| Ära salvesta

@@ -1014,3 +1014,7 @@
 1013| Een van uw bestanden kon niet worden gelezen
 1014| Ook gemist: {dates}
 1015| Ook gemist: {dates} en nog {n}
+1016| Wijzigingen opslaan?
+1017| Wat u hier hebt ingevoerd, is nog niet opgeslagen.
+1018| Verder bewerken
+1019| Niet opslaan

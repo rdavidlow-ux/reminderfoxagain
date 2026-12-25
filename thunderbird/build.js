@@ -27,7 +27,8 @@ const MODULES = {
   alarmlist: { file: 'src/core/alarmlist.js', req: {} },
   subscriptions: { file: 'src/core/subscriptions.js', req: {} },
   maildate: { file: 'src/host/maildate.js', req: {} },
-  store: { file: 'src/core/store.js', req: { crypto: 'crypto', 'ical.js': 'ical', './alarmlist': 'alarmlist' } },
+  store: { file: 'src/core/store.js', req: { crypto: 'crypto', 'ical.js': 'ical', './alarmlist': 'alarmlist', './zones': 'zones' } },
+  zones: { file: 'src/core/zones.js', req: { 'ical.js': 'ical' } },
   i18n: { file: 'src/ui/i18n.js', req: {} },
   ical: { file: 'node_modules/ical.js/dist/ical.es5.cjs', req: {} },
 };

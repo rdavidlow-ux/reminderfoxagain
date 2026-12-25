@@ -1335,5 +1335,9 @@
  "Save a copy…": "Зберегти копію…",
  "Could not read one of your files": "Не вдалося прочитати один із ваших файлів",
  "Also missed: {dates}": "Також пропущено: {dates}",
- "Also missed: {dates} and {n} more": "Також пропущено: {dates} і ще {n}"
+ "Also missed: {dates} and {n} more": "Також пропущено: {dates} і ще {n}",
+ "Save your changes?": "Зберегти зміни?",
+ "What you entered here isn't saved yet.": "Введене тут ще не збережено.",
+ "Keep editing": "Продовжити редагування",
+ "Don't save": "Не зберігати"
 }

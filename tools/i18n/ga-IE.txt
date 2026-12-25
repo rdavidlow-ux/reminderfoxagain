@@ -1014,3 +1014,7 @@
 1013| Níorbh fhéidir ceann de do chomhaid a léamh
 1014| Caillte freisin: {dates}
 1015| Caillte freisin: {dates} agus {n} eile
+1016| Sábháil do chuid athruithe?
+1017| Níl an méid a chuir tú isteach anseo sábháilte fós.
+1018| Lean den eagarthóireacht
+1019| Ná sábháil

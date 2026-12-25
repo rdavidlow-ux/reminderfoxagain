@@ -1035,5 +1035,9 @@
  "Save a copy…": "Хуулбарыг хадгалах…",
  "Could not read one of your files": "Таны нэг файлыг уншиж чадсангүй",
  "Also missed: {dates}": "Мөн алгассан: {dates}",
- "Also missed: {dates} and {n} more": "Мөн алгассан: {dates} ба өөр {n}"
+ "Also missed: {dates} and {n} more": "Мөн алгассан: {dates} ба өөр {n}",
+ "Save your changes?": "Өөрчлөлтүүдийг хадгалах уу?",
+ "What you entered here isn't saved yet.": "Энд оруулсан зүйл тань хараахан хадгалагдаагүй байна.",
+ "Keep editing": "Үргэлжлүүлэн засах",
+ "Don't save": "Хадгалахгүй"
 }

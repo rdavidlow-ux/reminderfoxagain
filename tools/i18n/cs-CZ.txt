@@ -1014,3 +1014,7 @@
 1013| Jeden z vašich souborů nelze přečíst
 1014| Zmeškáno také: {dates}
 1015| Zmeškáno také: {dates} a ještě {n}
+1016| Uložit změny?
+1017| To, co jste zde zadali, ještě není uložené.
+1018| Pokračovat v úpravách
+1019| Neukládat

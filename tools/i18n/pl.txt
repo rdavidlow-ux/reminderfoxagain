@@ -1014,3 +1014,7 @@
 1013| Nie udało się odczytać jednego z plików
 1014| Pominięto też: {dates}
 1015| Pominięto też: {dates} i jeszcze {n}
+1016| Zapisać zmiany?
+1017| To, co tu wpisano, nie jest jeszcze zapisane.
+1018| Edytuj dalej
+1019| Nie zapisuj

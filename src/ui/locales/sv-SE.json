@@ -1219,5 +1219,9 @@
  "Save a copy…": "Spara en kopia…",
  "Could not read one of your files": "En av dina filer kunde inte läsas",
  "Also missed: {dates}": "Även missade: {dates}",
- "Also missed: {dates} and {n} more": "Även missade: {dates} och {n} till"
+ "Also missed: {dates} and {n} more": "Även missade: {dates} och {n} till",
+ "Save your changes?": "Spara dina ändringar?",
+ "What you entered here isn't saved yet.": "Det du har skrivit in här är inte sparat än.",
+ "Keep editing": "Fortsätt redigera",
+ "Don't save": "Spara inte"
 }

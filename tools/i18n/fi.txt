@@ -1014,3 +1014,7 @@
 1013| Yhtä tiedostoistasi ei voitu lukea
 1014| Jäi myös väliin: {dates}
 1015| Jäi myös väliin: {dates} ja {n} muuta
+1016| Tallennetaanko muutokset?
+1017| Tähän kirjoittamaasi ei ole vielä tallennettu.
+1018| Jatka muokkausta
+1019| Älä tallenna

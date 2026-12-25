@@ -1335,5 +1335,9 @@
  "Save a copy…": "Uložit kopii…",
  "Could not read one of your files": "Jeden z vašich souborů nelze přečíst",
  "Also missed: {dates}": "Zmeškáno také: {dates}",
- "Also missed: {dates} and {n} more": "Zmeškáno také: {dates} a ještě {n}"
+ "Also missed: {dates} and {n} more": "Zmeškáno také: {dates} a ještě {n}",
+ "Save your changes?": "Uložit změny?",
+ "What you entered here isn't saved yet.": "To, co jste zde zadali, ještě není uložené.",
+ "Keep editing": "Pokračovat v úpravách",
+ "Don't save": "Neukládat"
 }

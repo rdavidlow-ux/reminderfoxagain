@@ -1014,3 +1014,7 @@
 1013| En av filene dine kunne ikke leses
 1014| Gikk også glipp av: {dates}
 1015| Gikk også glipp av: {dates} og {n} til
+1016| Vil du lagre endringene?
+1017| Det du har skrevet inn her, er ikke lagret ennå.
+1018| Fortsett å redigere
+1019| Ikke lagre

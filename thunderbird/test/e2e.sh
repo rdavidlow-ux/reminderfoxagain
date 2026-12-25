@@ -2,6 +2,7 @@
 # UI checks for the Thunderbird add-on: the built add-on (dist/thunderbird) in Chromium with a mock of
 # Thunderbird's WebExtension API, running the desktop's tools/ui scripts plus its own (tb-smoke.js).
 # Every line shows the value found and the expected one; WRONG or ERROR is a problem. Build first: ./build-thunderbird.sh
+# RF_FIREFOX=/path/to/firefox runs them in that Firefox instead: it has the engine of Thunderbird (needs puppeteer-core).
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 LOG="$(mktemp)"; trap 'rm -f "$LOG"' EXIT
@@ -36,6 +37,9 @@ run shortcuts.js
 run import-month.js
 run view-options.js
 run --sample bills place-themes.js
+run long-events.js
+run typed-text.js
+run --lang de own-names.js
 run --break damaged files-damaged.js
 run --break lost files-lost.js
 run files-refused.js

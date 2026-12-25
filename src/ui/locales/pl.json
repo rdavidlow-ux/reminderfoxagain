@@ -1335,5 +1335,9 @@
  "Save a copy…": "Zapisz kopię…",
  "Could not read one of your files": "Nie udało się odczytać jednego z plików",
  "Also missed: {dates}": "Pominięto też: {dates}",
- "Also missed: {dates} and {n} more": "Pominięto też: {dates} i jeszcze {n}"
+ "Also missed: {dates} and {n} more": "Pominięto też: {dates} i jeszcze {n}",
+ "Save your changes?": "Zapisać zmiany?",
+ "What you entered here isn't saved yet.": "To, co tu wpisano, nie jest jeszcze zapisane.",
+ "Keep editing": "Edytuj dalej",
+ "Don't save": "Nie zapisuj"
 }

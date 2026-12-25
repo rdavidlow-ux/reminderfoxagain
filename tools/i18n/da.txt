@@ -1014,3 +1014,7 @@
 1013| En af dine filer kunne ikke læses
 1014| Også overset: {dates}
 1015| Også overset: {dates} og {n} mere
+1016| Vil du gemme dine ændringer?
+1017| Det, du har indtastet her, er ikke gemt endnu.
+1018| Fortsæt redigering
+1019| Gem ikke

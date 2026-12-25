@@ -1014,3 +1014,7 @@
 1013| Az egyik fájlja nem olvasható
 1014| Ez is kimaradt: {dates}
 1015| Ez is kimaradt: {dates} és még {n}
+1016| Menti a módosításokat?
+1017| Amit itt megadott, még nincs mentve.
+1018| Szerkesztés folytatása
+1019| Ne mentse

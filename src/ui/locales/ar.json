@@ -1399,5 +1399,9 @@
  "Save a copy…": "حفظ نسخة…",
  "Could not read one of your files": "تعذّرت قراءة أحد ملفاتك",
  "Also missed: {dates}": "فاتك أيضًا: {dates}",
- "Also missed: {dates} and {n} more": "فاتك أيضًا: {dates} و{n} غيرها"
+ "Also missed: {dates} and {n} more": "فاتك أيضًا: {dates} و{n} غيرها",
+ "Save your changes?": "هل تريد حفظ تغييراتك؟",
+ "What you entered here isn't saved yet.": "ما أدخلته هنا لم يُحفظ بعد.",
+ "Keep editing": "متابعة التحرير",
+ "Don't save": "عدم الحفظ"
 }

@@ -1215,5 +1215,9 @@
  "Save a copy…": "Lagre en kopi…",
  "Could not read one of your files": "En av filene dine kunne ikke leses",
  "Also missed: {dates}": "Gikk også glipp av: {dates}",
- "Also missed: {dates} and {n} more": "Gikk også glipp av: {dates} og {n} til"
+ "Also missed: {dates} and {n} more": "Gikk også glipp av: {dates} og {n} til",
+ "Save your changes?": "Vil du lagre endringene?",
+ "What you entered here isn't saved yet.": "Det du har skrevet inn her, er ikke lagret ennå.",
+ "Keep editing": "Fortsett å redigere",
+ "Don't save": "Ikke lagre"
 }

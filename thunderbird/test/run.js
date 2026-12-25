@@ -4,6 +4,8 @@
 //   node thunderbird/test/run.js [--size 1180x760] [--lang de] [--sample basic|bills] [--alarm alarm-script.js]
 //     [--break damaged|lost|missed|closed] main-script.js[,script after the page loaded afresh.js]
 // --break: damaged files (tools/break-files.js), or a storage that can't be read at the start (closed).
+// RF_FIREFOX=/path/to/firefox runs it in that Firefox (through puppeteer-core) instead of Chromium: Thunderbird has the
+// same engine, which treats dialogs, keys and dates its own way.
 // Prints the scripts' "E2E …" lines plus the add-on's own checks ("E2E TB …"). Not a real Thunderbird: see
 // docs/technical-system-design.md (Tried in a real Thunderbird) for what is still to be tried there.
 const fs = require('fs');
@@ -11,7 +13,6 @@ const os = require('os');
 const path = require('path');
 const http = require('http');
 const { execFileSync } = require('child_process');
-const { chromium } = require('playwright');
 
 const ROOT = path.join(__dirname, '..', '..');
 const DIST = path.join(ROOT, 'dist', 'thunderbird');
@@ -53,6 +54,27 @@ function serve() {
   return new Promise((r) => server.listen(0, '127.0.0.1', () => r(server)));
 }
 
+async function openChromium(width, height) {
+  const browser = await require('playwright').chromium.launch();
+  return { browser, ctx: await browser.newContext({ viewport: { width, height } }) };
+}
+// Firefox, with the few calls below that Puppeteer names or orders differently
+async function openFirefox(width, height) {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'rf-firefox-'));
+  const env = Object.fromEntries(Object.entries({ ...process.env, HOME: home }).filter(([k]) => !/_proxy$/i.test(k)));
+  const browser = await require('puppeteer-core').launch({ browser: 'firefox', executablePath: process.env.RF_FIREFOX, headless: true, defaultViewport: { width, height }, env });
+  const first = [];
+  const newPage = async () => {
+    const page = await browser.newPage();
+    for (const text of first) await page.evaluateOnNewDocument(text);
+    const wait = page.waitForFunction.bind(page);
+    page.waitForFunction = (fn, arg, opts) => wait(fn, opts || {}, arg);
+    page.setViewportSize = (size) => page.setViewport(size);
+    return page;
+  };
+  return { browser, ctx: { newPage, addInitScript: async ({ content }) => { first.push(content); } } };
+}
+
 (async () => {
   if (!fs.existsSync(path.join(DIST, 'manifest.json'))) throw new Error('Build the add-on first: ./build-thunderbird.sh');
   // the same made-up sample data as the desktop checks, put into the add-on's storage
@@ -72,8 +94,7 @@ function serve() {
 
   const server = await serve();
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: SIZE[0], height: SIZE[1] } });
+  const { browser, ctx } = await (process.env.RF_FIREFOX ? openFirefox : openChromium)(SIZE[0], SIZE[1]);
   // an email for "Add reminder…": an HTML message whose text names a date ten days ahead at 8:00 am
   const ahead = new Date(Date.now() + 10 * 86400000);
   const aheadKey = `${ahead.getFullYear()}-${String(ahead.getMonth() + 1).padStart(2, '0')}-${String(ahead.getDate()).padStart(2, '0')}`;
@@ -94,7 +115,7 @@ function serve() {
   let refused = BREAK === 'closed'; // the storage was made to refuse something: its errors in the log are expected
   const REFUSAL = /QuotaExceededError|An unexpected error occurred/;
   const watch = (page, label) => {
-    page.on('console', (m) => { const t = m.text(); if (t.startsWith('E2E')) console.log(expected(t)); else if (t.startsWith('FILES ')) refuse(t === 'FILES block' ? 'set' : ''); else if (m.type() === 'error' && !/favicon|Failed to load resource/.test(t) && !(refused && REFUSAL.test(t))) errors.push(`${label}: ${t}`); });
+    page.on('console', (m) => { const t = m.text(); if (t.startsWith('E2E')) console.log(expected(t)); else if (t.startsWith('FILES ')) refuse(t === 'FILES block' ? 'set' : ''); else if (t.startsWith('KEY ')) page.keyboard.press(t.slice(4)).catch(() => {}); else if (m.type() === 'error' && !/favicon|Failed to load resource/.test(t) && !(refused && REFUSAL.test(t))) errors.push(`${label}: ${t}`); });
     page.on('pageerror', (e) => errors.push(`${label}: ${e.message}`));
   };
   const bg = await ctx.newPage();
@@ -274,22 +295,21 @@ function serve() {
     const closeAll = () => main.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); });
     const editor = () => main.evaluate(() => ({ open: document.getElementById('edSummary').offsetParent !== null, summary: document.getElementById('edSummary').value, date: document.getElementById('edDate').value, time: document.getElementById('edTime').value, allDay: document.getElementById('edAllDay').checked, mail: !document.getElementById('edMail').classList.contains('hidden') }));
     // 2. the email the list item came from has the ReminderFoxAgain tag (its own tags kept); done, the tag goes
-    await sleep(2200);
+    // (the tags follow 1.5 seconds after the last change: wait until they have)
+    const tags = async (want) => { let v = ''; for (let i = 0; i < 40 && v !== want; i++) { await sleep(250); v = (await st()).library['car-service.42@dealer.example.com'].tags.join(','); } return v; };
+    const [WITH, WITHOUT] = ['$label1,reminderfoxagain', '$label1'];
+    line('tags: the email has it', await tags(WITH), WITH);
     let s = await st();
     line('tags: the ReminderFoxAgain tag exists', s.tags.map((x) => `${x.key}/${x.tag}/${x.color}`).join(','), 'reminderfoxagain/ReminderFoxAgain/#E26E26');
-    line('tags: the email has it', s.library['car-service.42@dealer.example.com'].tags.join(','), '$label1,reminderfoxagain');
     await main.evaluate((uid) => window.rf.complete(uid, true), saved.uid);
-    await sleep(2200);
-    s = await st();
-    line('tags: done, the tag goes', s.library['car-service.42@dealer.example.com'].tags.join(','), '$label1');
+    line('tags: done, the tag goes', await tags(WITHOUT), WITHOUT);
     await main.evaluate((uid) => window.rf.complete(uid, false), saved.uid);
+    line('tags: open again, it is back', await tags(WITH), WITH);
     await main.evaluate(() => window.rf.setSettings({ tbTagEmails: false }));
-    await sleep(2200);
-    line('tags: turned off in Settings, no tags', (await st()).library['car-service.42@dealer.example.com'].tags.join(','), '$label1');
+    line('tags: turned off in Settings, no tags', await tags(WITHOUT), WITHOUT);
     line('tags: the setting is in Settings → General', await main.evaluate(() => { const c = document.getElementById('stTbTags'); return !!c && c.checked === false; }), true);
     await main.evaluate(() => window.rf.setSettings({ tbTagEmails: true }));
-    await sleep(2200);
-    line('tags: turned on again', (await st()).library['car-service.42@dealer.example.com'].tags.join(','), '$label1,reminderfoxagain');
+    line('tags: turned on again', await tags(WITH), WITH);
 
     // 3. an item as an email: a new message with the item as text and as an .ics
     const sendMenu = await main.evaluate(async (uid) => {

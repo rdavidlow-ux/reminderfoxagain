@@ -68,7 +68,7 @@ try {
   $('settingsBtn').click(); await sleep(300); X.showPanel('general');
   check('Edit and Delete off for a built-in theme', `${$('stThemeEdit').disabled} ${$('stThemeDel').disabled}`, 'true true');
   $('stThemeNew').click(); await sleep(400);
-  const d = $('themeDlg');
+  let d = $('themeDlg');
   check('New theme opens', `${d.open} ${d.querySelector('h2').textContent}`, 'true New theme');
   check('five colours, then the seven item colours', `${d.querySelectorAll('input[type=color]:not([data-k^=it])').length} ${d.querySelectorAll('input[type=color][data-k^=it]').length}`, '5 7');
   const setHex = async (k, v) => { const el = d.querySelector(`[data-hex=${k}]`); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100); };
@@ -96,6 +96,7 @@ try {
   check('Edit and Delete on for your theme', `${$('stThemeEdit').disabled} ${$('stThemeDel').disabled}`, 'false false');
   // edit, then cancel: the theme comes back as it was
   $('stThemeEdit').click(); await sleep(400);
+  d = $('themeDlg'); // each window is made anew
   check('Edit shows its colours', d.querySelector('[data-hex=accent]').value, '#43a047');
   await setHex('accent', '#ff0000');
   check('preview while editing', css('--fox'), '#ff0000');

@@ -1215,5 +1215,9 @@
  "Save a copy…": "Salvesta koopia…",
  "Could not read one of your files": "Üht sinu failidest ei õnnestunud lugeda",
  "Also missed: {dates}": "Jäid samuti vahele: {dates}",
- "Also missed: {dates} and {n} more": "Jäid samuti vahele: {dates} ja veel {n}"
+ "Also missed: {dates} and {n} more": "Jäid samuti vahele: {dates} ja veel {n}",
+ "Save your changes?": "Kas salvestada muudatused?",
+ "What you entered here isn't saved yet.": "Siia sisestatu pole veel salvestatud.",
+ "Keep editing": "Jätka muutmist",
+ "Don't save": "Ära salvesta"
 }

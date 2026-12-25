@@ -1335,5 +1335,9 @@
  "Save a copy…": "Сохранить копию…",
  "Could not read one of your files": "Не удалось прочитать один из ваших файлов",
  "Also missed: {dates}": "Также пропущено: {dates}",
- "Also missed: {dates} and {n} more": "Также пропущено: {dates} и ещё {n}"
+ "Also missed: {dates} and {n} more": "Также пропущено: {dates} и ещё {n}",
+ "Save your changes?": "Сохранить изменения?",
+ "What you entered here isn't saved yet.": "Введённое здесь ещё не сохранено.",
+ "Keep editing": "Продолжить редактирование",
+ "Don't save": "Не сохранять"
 }

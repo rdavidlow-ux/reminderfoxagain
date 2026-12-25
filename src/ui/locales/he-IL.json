@@ -1275,5 +1275,9 @@
  "Save a copy…": "שמירת עותק…",
  "Could not read one of your files": "לא ניתן היה לקרוא אחד מהקבצים שלך",
  "Also missed: {dates}": "הוחמצו גם: {dates}",
- "Also missed: {dates} and {n} more": "הוחמצו גם: {dates} ועוד {n}"
+ "Also missed: {dates} and {n} more": "הוחמצו גם: {dates} ועוד {n}",
+ "Save your changes?": "לשמור את השינויים?",
+ "What you entered here isn't saved yet.": "מה שהוזן כאן עדיין לא נשמר.",
+ "Keep editing": "המשך עריכה",
+ "Don't save": "ללא שמירה"
 }

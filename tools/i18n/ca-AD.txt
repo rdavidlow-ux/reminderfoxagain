@@ -1014,3 +1014,7 @@
 1013| No s'ha pogut llegir un dels vostres fitxers
 1014| També perduts: {dates}
 1015| També perduts: {dates} i {n} més
+1016| Voleu desar els canvis?
+1017| El que heu introduït aquí encara no s'ha desat.
+1018| Continua editant
+1019| No desis

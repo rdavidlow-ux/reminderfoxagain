@@ -1215,5 +1215,9 @@
  "Save a copy…": "In kopy bewarje…",
  "Could not read one of your files": "Ien fan jo bestannen koe net lêzen wurde",
  "Also missed: {dates}": "Ek mist: {dates}",
- "Also missed: {dates} and {n} more": "Ek mist: {dates} en noch {n}"
+ "Also missed: {dates} and {n} more": "Ek mist: {dates} en noch {n}",
+ "Save your changes?": "Jo wizigingen bewarje?",
+ "What you entered here isn't saved yet.": "Wat jo hjir ynfierd hawwe, is noch net bewarre.",
+ "Keep editing": "Fierder bewurkje",
+ "Don't save": "Net bewarje"
 }

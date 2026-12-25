@@ -1014,3 +1014,7 @@
 1013| Ien fan jo bestannen koe net lêzen wurde
 1014| Ek mist: {dates}
 1015| Ek mist: {dates} en noch {n}
+1016| Jo wizigingen bewarje?
+1017| Wat jo hjir ynfierd hawwe, is noch net bewarre.
+1018| Fierder bewurkje
+1019| Net bewarje

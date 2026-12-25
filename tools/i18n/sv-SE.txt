@@ -1014,3 +1014,7 @@
 1013| En av dina filer kunde inte läsas
 1014| Även missade: {dates}
 1015| Även missade: {dates} och {n} till
+1016| Spara dina ändringar?
+1017| Det du har skrivit in här är inte sparat än.
+1018| Fortsätt redigera
+1019| Spara inte

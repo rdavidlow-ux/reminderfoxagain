@@ -17,9 +17,9 @@
   function item(r, upcoming) {
     const when = r.kind === 'todo' && r.allDay ? 'To-do' : r.allDay ? (upcoming ? fmt.relDay(r.start) : 'All day')
       : upcoming ? `${fmt.relDay(r.start)}` : fmt.time(r.start);
-    const small = [upcoming && !r.allDay ? fmt.time(r.start) : '', r.carried ? `overdue since ${fmt.date(r.overdueSince)}` : '', r.location].filter(Boolean).join(' · ');
+    const small = [upcoming && !r.allDay ? fmt.time(r.start) : '', r.carried ? RF.T('overdue since {date}', { date: fmt.date(r.overdueSince) }) : '', r.location].filter(Boolean).join(' · ');
     return `<div class="it${r.important ? ' important' : ''}" data-uid="${esc(r.uid)}" data-start="${r.occStart != null ? r.occStart : r.start}">` +
-      `<div class="tm">${esc(when)}</div><div class="tx"><b>${r.important ? '★ ' : ''}${esc(r.summary)}</b>${small ? `<small>${esc(small)}</small>` : ''}</div></div>`;
+      `<div class="tm">${esc(when)}</div><div class="tx"><b>${r.important ? '★ ' : ''}${esc(r.summary)}</b>${small ? `<small translate="no">${esc(small)}</small>` : ''}</div></div>`;
   }
   function render(p) {
     const s = p.settings || {};
