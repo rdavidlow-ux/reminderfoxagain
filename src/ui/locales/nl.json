@@ -1215,5 +1215,9 @@
  "Save a copy…": "Een kopie opslaan…",
  "Could not read one of your files": "Een van uw bestanden kon niet worden gelezen",
  "Also missed: {dates}": "Ook gemist: {dates}",
- "Also missed: {dates} and {n} more": "Ook gemist: {dates} en nog {n}"
+ "Also missed: {dates} and {n} more": "Ook gemist: {dates} en nog {n}",
+ "Save your changes?": "Wijzigingen opslaan?",
+ "What you entered here isn't saved yet.": "Wat u hier hebt ingevoerd, is nog niet opgeslagen.",
+ "Keep editing": "Verder bewerken",
+ "Don't save": "Niet opslaan"
 }

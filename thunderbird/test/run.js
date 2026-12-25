@@ -94,7 +94,7 @@ function serve() {
   let refused = BREAK === 'closed'; // the storage was made to refuse something: its errors in the log are expected
   const REFUSAL = /QuotaExceededError|An unexpected error occurred/;
   const watch = (page, label) => {
-    page.on('console', (m) => { const t = m.text(); if (t.startsWith('E2E')) console.log(expected(t)); else if (t.startsWith('FILES ')) refuse(t === 'FILES block' ? 'set' : ''); else if (m.type() === 'error' && !/favicon|Failed to load resource/.test(t) && !(refused && REFUSAL.test(t))) errors.push(`${label}: ${t}`); });
+    page.on('console', (m) => { const t = m.text(); if (t.startsWith('E2E')) console.log(expected(t)); else if (t.startsWith('FILES ')) refuse(t === 'FILES block' ? 'set' : ''); else if (t.startsWith('KEY ')) page.keyboard.press(t.slice(4)).catch(() => {}); else if (m.type() === 'error' && !/favicon|Failed to load resource/.test(t) && !(refused && REFUSAL.test(t))) errors.push(`${label}: ${t}`); });
     page.on('pageerror', (e) => errors.push(`${label}: ${e.message}`));
   };
   const bg = await ctx.newPage();

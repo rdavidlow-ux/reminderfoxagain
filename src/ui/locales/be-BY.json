@@ -1335,5 +1335,9 @@
  "Save a copy…": "Захаваць копію…",
  "Could not read one of your files": "Не ўдалося прачытаць адзін з вашых файлаў",
  "Also missed: {dates}": "Таксама прапушчана: {dates}",
- "Also missed: {dates} and {n} more": "Таксама прапушчана: {dates} і яшчэ {n}"
+ "Also missed: {dates} and {n} more": "Таксама прапушчана: {dates} і яшчэ {n}",
+ "Save your changes?": "Захаваць змены?",
+ "What you entered here isn't saved yet.": "Уведзенае тут яшчэ не захавана.",
+ "Keep editing": "Працягнуць рэдагаванне",
+ "Don't save": "Не захоўваць"
 }

@@ -102,6 +102,8 @@
     }, 200);
   });
   $('tbInvCancel').addEventListener('click', () => dlg.close());
+  // typed addresses aren't lost when Escape is pressed (keepTyped in app.js)
+  const typed = RF().keepTyped(dlg, { label: 'Create invitation', save: () => { $('tbInvGo').click(); return false; } });
   dlg.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const emails = to.value.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean);
@@ -116,6 +118,7 @@
       window.RF.setHTML($('tbInvList'), '');
       dlg.showModal();
       to.focus();
+      typed.start();
       return true;
     },
   };

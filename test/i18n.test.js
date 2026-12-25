@@ -61,6 +61,12 @@ test('4. text the app puts together: lines, " · " parts, a symbol in front, a c
   assert.equal(de.translate('List: All lists (7)'), 'Liste: Alle Listen (7)');
   assert.equal(de.translate("To-Do's (3)"), 'Aufgaben (3)');
   assert.equal(de.translate('Groceries (3)'), null); // a list name stays as the user wrote it
+  // a name in quotes too, also one that is a word of the app (a list called "Bell", a reminder called "Ocean"); only
+  // the app's own list has a name in the language (0.9.7)
+  assert.equal(de.translate('Moved to “Bell”'), 'Nach „Bell“ verschoben');
+  assert.equal(de.translate("Moved to “To-Do's”"), 'Nach „Aufgaben“ verschoben');
+  assert.equal(de.translate('Duplicated “Ocean · Light”'), '„Ocean · Light“ dupliziert');
+  assert.equal(de.translate('Category is “Light” or “Dark”'), 'Kategorie ist „Light“ oder „Dark“');
   assert.equal(de.translate('Dentist — Dr. Patel'), null);
 });
 

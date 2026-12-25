@@ -1035,5 +1035,9 @@
  "Save a copy…": "Lưu một bản sao…",
  "Could not read one of your files": "Không đọc được một trong các tệp của bạn",
  "Also missed: {dates}": "Cũng bị lỡ: {dates}",
- "Also missed: {dates} and {n} more": "Cũng bị lỡ: {dates} và {n} ngày nữa"
+ "Also missed: {dates} and {n} more": "Cũng bị lỡ: {dates} và {n} ngày nữa",
+ "Save your changes?": "Lưu các thay đổi?",
+ "What you entered here isn't saved yet.": "Nội dung bạn nhập ở đây chưa được lưu.",
+ "Keep editing": "Tiếp tục sửa",
+ "Don't save": "Không lưu"
 }

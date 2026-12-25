@@ -1215,5 +1215,9 @@
  "Save a copy…": "Gem en kopi…",
  "Could not read one of your files": "En af dine filer kunne ikke læses",
  "Also missed: {dates}": "Også overset: {dates}",
- "Also missed: {dates} and {n} more": "Også overset: {dates} og {n} mere"
+ "Also missed: {dates} and {n} more": "Også overset: {dates} og {n} mere",
+ "Save your changes?": "Vil du gemme dine ændringer?",
+ "What you entered here isn't saved yet.": "Det, du har indtastet her, er ikke gemt endnu.",
+ "Keep editing": "Fortsæt redigering",
+ "Don't save": "Gem ikke"
 }

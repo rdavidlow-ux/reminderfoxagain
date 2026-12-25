@@ -16,8 +16,11 @@
 
   // ------------------------------------------------------------ dialog helper
   // One <dialog> per id, so dialogs can open on top of each other (a view's editor over the views list).
-  function dlg(id, { title, body, foot, cls = 'small' }) {
+  // ask: what was typed in it isn't lost when Escape is pressed (keepTyped in app.js); call d.typed.start() once it is
+  // filled in
+  function dlg(id, { title, body, foot, cls = 'small', ask }) {
     let d = $(id);
+    if (d && !d.open) { d.remove(); d = null; } // made anew each time, so what the last one listened to is gone too
     if (!d) {
       d = document.createElement('dialog');
       d.id = id;
@@ -27,6 +30,7 @@
       `<div class="dlg-body">${body}</div><div class="dlg-foot">${foot}</div></form>`);
     d.querySelector('form').addEventListener('submit', (e) => e.preventDefault());
     for (const b of d.querySelectorAll('[data-x]')) b.addEventListener('click', () => d.close());
+    if (ask) { const main = d.querySelector('.dlg-foot .btn.primary'); d.typed = A.keepTyped(d, { label: main.textContent, save: () => { main.click(); return false; } }); }
     return d;
   }
   const q = (d, sel) => d.querySelector(sel);
@@ -223,6 +227,7 @@
         '<div class="summary-line" id="qaWhen"></div>' +
         '<h3 class="st-h">Waiting to go off</h3><div id="qaList" class="mini-list"></div>',
       foot: '<span class="spacer"></span><button type="button" class="btn" data-x>Close</button><button type="submit" class="btn primary" id="qaSet">Set alarm</button>',
+      ask: true,
     });
     const later = new Date(Date.now() + 30 * 60000);
     q(d, '#qaTime').value = nowTime(later.getTime());
@@ -275,6 +280,7 @@
     await list();
     d.showModal();
     q(d, '#qaText').select();
+    d.typed.start();
   }
 
   // ------------------------------------------------------------ suspend alarms
@@ -434,7 +440,7 @@
           `<label class="inline-chk"><input type="checkbox" class="chk" id="veTodos"${v.includeTodos ? ' checked' : ''}> Include dated to-dos</label>` +
           '<div class="summary-line" id="vePreview"></div>',
         foot: '<span class="spacer"></span><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary" id="veSave">Save</button>',
-        cls: '',
+        cls: '', ask: true,
       });
       q(d, '#veName').value = v.name;
       let saved = false;
@@ -477,6 +483,7 @@
       preview();
       d.showModal();
       q(d, '#veName').focus();
+      d.typed.start();
     });
   }
 
@@ -493,7 +500,7 @@
     return new Promise((resolve) => {
       const d = dlg('importDlg', {
         title: 'Import',
-        body: `<div><b>${esc(p.files.join(', '))}</b></div>` +
+        body: `<div><b translate="no">${esc(p.files.join(', '))}</b></div>` +
           `<div class="note" id="imSummary">${esc([RF.T('{reminders} and {items}', { reminders: plural(p.events, 'reminder', 'reminders'), items: plural(p.todos, 'list item', 'list items') }),
             p.existing ? RF.T('{n} already here (the newer copy is kept)', { n: p.existing }) : '',
             p.duplicates ? RF.T(p.duplicates === 1 ? '{n} looks like a duplicate (same title and date as an item you have)' : '{n} look like duplicates (same title and date as an item you have)', { n: p.duplicates }) : ''].filter(Boolean).join('; '))}.</div>` +
@@ -585,7 +592,7 @@
         if (to == null || to === name) return;
         if (badListName(to)) { A.toast(LIST_NAME_RULE); return; }
         const merge = S.meta.todoLists.includes(to);
-        if (merge && !(await A.confirmDlg('Merge lists?', `<div>There is already a list called <b>${esc(to)}</b>. Move the to-dos of <b>${esc(name)}</b> into it?</div>`, [{ label: 'Cancel', value: false }, { label: 'Merge', cls: 'primary', value: true }]))) return;
+        if (merge && !(await A.confirmDlg('Merge lists?', `<div>There is already a list called <b translate="no">${esc(to)}</b>. Move the to-dos of <b translate="no">${esc(name)}</b> into it?</div>`, [{ label: 'Cancel', value: false }, { label: 'Merge', cls: 'primary', value: true }]))) return;
         const n = await A.guard(window.rf.renameList(name, to));
         if (n === undefined) return;
         if (S.todoList === name) await A.showList(to);
@@ -596,7 +603,7 @@
         const v = n
           ? await A.confirmDlg('Remove list?', `<div>${esc(RF.T(n === 1 ? 'The list “{list}” has {n} to-do. Move it to “{main}”, or delete it with the list?' : 'The list “{list}” has {n} to-dos. Move them to “{main}”, or delete them with the list?', { list: name, n, main: RF.T(DEFAULT_LIST) }))}</div>`,
             [{ label: 'Cancel', value: null }, { label: `Move to “${DEFAULT_LIST}”`, value: 'move', focus: true }, { label: 'Delete list and to-dos', cls: 'danger', value: 'delete' }])
-          : await A.confirmDlg('Remove list?', `<div>The empty list <b>${esc(name)}</b> will be removed.</div>`, [{ label: 'Cancel', value: null }, { label: 'Remove', cls: 'danger', value: 'move' }]);
+          : await A.confirmDlg('Remove list?', `<div>The empty list <b translate="no">${esc(name)}</b> will be removed.</div>`, [{ label: 'Cancel', value: null }, { label: 'Remove', cls: 'danger', value: 'move' }]);
         if (!v) return;
         if (await A.guard(window.rf.removeList(name, { deleteItems: v === 'delete' })) === undefined) return;
         if (S.todoList === name) await A.showList(DEFAULT_LIST);
@@ -642,10 +649,10 @@
     const here = isTodo ? (dto.list || DEFAULT_LIST) : null;
     const d = dlg('moveListDlg', {
       title: copy ? (isTodo ? 'Copy to list' : 'Copy to a list') : (isTodo ? 'Move to list' : 'Make it a to-do'),
-      body: `<div><b>${esc(dto.summary)}</b>${here ? ` <span class="note">is in “${esc(here)}”</span>` : ''}</div>` +
+      body: `<div><b translate="no">${esc(dto.summary || RF.T('(no description)'))}</b>${here ? ` <span class="note">is in “${esc(here)}”</span>` : ''}</div>` +
         (isTodo ? '' : `<div class="note">${copy ? 'The reminder stays; a to-do copy' : 'The reminder becomes a to-do'} on the same date, keeping its repeat, alarm and notes${copy ? ', goes on the list' : ''}.</div>`) +
         (copy && isTodo ? '<div class="note">An exact copy goes on the list you choose; this one stays where it is.</div>' : '') +
-        `<div class="row"><span class="lbl" style="width:60px">List</span><select class="sel" id="mlSel">${lists.map((l) => `<option value="${esc(l)}">${esc(l)}${l === here ? ' (this list)' : ''}</option>`).join('')}<option value="__new">New list…</option></select>` +
+        `<div class="row"><span class="lbl" style="width:60px">List</span><select class="sel" id="mlSel">${lists.map((l) => `<option value="${esc(l)}" translate="no">${esc(l === here ? RF.T('{s} (this list)', { s: A.listName(l) }) : A.listName(l))}</option>`).join('')}<option value="__new">New list…</option></select>` +
         '<input class="inp grow hidden" id="mlNew" maxlength="60" placeholder="New list name"></div>',
       foot: `<span class="spacer"></span><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary" id="mlGo">${copy ? 'Copy' : 'Move'}</button>`,
     });
@@ -683,7 +690,7 @@
         : RF.T("It's due by {date}, {time}.", { date: fmt.long(parseKey(dto.date)), time: fmt.time(parseKey(dto.date).getTime() + toMinutes(dto.time) * 60000) });
       const d = dlg('scheduleDlg', {
         title: 'Schedule as a reminder',
-        body: `<div><b>${esc(dto.summary || '(no description)')}</b></div>` +
+        body: `<div><b translate="no">${esc(dto.summary || RF.T('(no description)'))}</b></div>` +
           `<div class="note">${due ? `<span>${esc(due)}</span> ` : ''}<span>Once you know the exact date, the to-do becomes a reminder on that date: it leaves the to-do list and shows in Reminders, the Month view and the calendar. Notes, category, location and link are kept.</span></div>` +
           '<div class="row"><div class="field"><label for="scDate">Date</label><input class="inp" type="date" id="scDate"></div>' +
           '<div class="field" id="scTimeWrap"><label for="scTime">Time</label><input class="inp" type="time" id="scTime"></div>' +
@@ -775,7 +782,7 @@
         if (to == null || to === c) return;
         if (!to || to.includes(',')) { A.toast('A category can\'t be empty or contain a comma.'); return; }
         const merge = S.meta.categories.some((x) => x === to);
-        if (merge && !(await A.confirmDlg('Merge categories?', `<div><b>${esc(to)}</b> already exists. Merge <b>${esc(c)}</b> into it?</div>`, [{ label: 'Cancel', value: false }, { label: 'Merge', cls: 'primary', value: true }]))) return;
+        if (merge && !(await A.confirmDlg('Merge categories?', `<div><b translate="no">${esc(to)}</b> already exists. Merge <b translate="no">${esc(c)}</b> into it?</div>`, [{ label: 'Cancel', value: false }, { label: 'Merge', cls: 'primary', value: true }]))) return;
         if (await A.guard(window.rf.renameCategory(c, to)) === undefined) return;
         if (S.cat === c) S.cat = to;
         if (S.todoCat === c) S.todoCat = to;
@@ -802,7 +809,7 @@
       const all = [...new Set([...S.meta.categories, ...cur])].sort((a, b) => a.localeCompare(b));
       const d = dlg('catPickDlg', {
         title: 'Categories',
-        body: `<div class="pick-grid" id="cpList">${all.map((c) => `<label class="inline-chk"><input type="checkbox" class="chk" value="${esc(c)}"${cur.includes(c) ? ' checked' : ''}> ${esc(c)}</label>`).join('') || '<div class="note">No categories yet.</div>'}</div>` +
+        body: `<div class="pick-grid" id="cpList">${all.map((c) => `<label class="inline-chk"><input type="checkbox" class="chk" value="${esc(c)}"${cur.includes(c) ? ' checked' : ''}> <span translate="no">${esc(c)}</span></label>`).join('') || '<div class="note">No categories yet.</div>'}</div>` +
           '<div class="row"><input class="inp grow" id="cpNew" maxlength="60" placeholder="Another category"></div>',
         foot: '<span class="spacer"></span><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary" id="cpOk">OK</button>',
       });
@@ -959,7 +966,7 @@
           '<div class="note" id="thWarn" role="status"></div>' +
           '<div class="note">The whole window shows the theme while you choose. Cancel puts the old one back.</div>',
         foot: '<span class="spacer"></span><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary" id="thSave">Save</button>',
-        cls: '',
+        cls: '', ask: true,
       });
       let saved = false;
       q(d, '#thName').value = t.name || '';
@@ -1026,6 +1033,7 @@
       fill();
       d.showModal();
       q(d, '#thName').focus();
+      d.typed.start();
     });
   }
   async function deleteTheme(id) {

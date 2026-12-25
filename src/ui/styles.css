@@ -275,6 +275,10 @@ dialog::backdrop { background: rgba(40, 20, 8, .32); }
 .dlg-body { padding: 16px 18px; overflow: auto; display: flex; flex-direction: column; gap: 12px; user-select: text; }
 .dlg-foot { display: flex; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); background: var(--surface-2); border-radius: 0 0 14px 14px; }
 .dlg-foot .spacer { flex: 1; }
+/* a question is as wide as its buttons need: three of them take more room in French than in English */
+#confirm .dlg { width: auto; min-width: min(440px, 100vw - 40px); }
+#confirm .dlg-head, #confirm .dlg-body { width: 0; min-width: 100%; }
+#cfFoot { flex-wrap: wrap; justify-content: flex-end; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .field { display: flex; flex-direction: column; gap: 4px; }
 .field > label, .lbl { font-size: 12px; font-weight: 600; color: var(--ink-2); }

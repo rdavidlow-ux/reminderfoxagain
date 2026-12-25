@@ -8,6 +8,8 @@
   // archived items (from earlier versions, or moved there): kept on their list, out of the Reminders and calendar views
   const ARCHIVE_LIST = 'Terminated or Suspended';
   const notArchived = (r) => !(r.kind === 'todo' && r.list === ARCHIVE_LIST);
+  // a list's name as it is shown: the app's own two in the app's language, the person's as typed
+  const listName = (l) => (l === DEFAULT_LIST || l === ARCHIVE_LIST ? RF.T(l) : l);
   const WD = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
   const T = window.RF.T;
   const I18 = window.RF.i18n || { lang: 'en' };
@@ -114,6 +116,35 @@
     });
   }
   const message = (title, html) => confirmDlg(title, html, [{ label: 'OK', cls: 'primary', value: true }]);
+  // Escape on a question closes the question alone. (Chromium closes windows opened without a key or a click in between
+  // all at once, and a question about what was typed must not take the window it is typed in with it.)
+  cf.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); cf.close(); } });
+
+  // What was typed isn't lost (0.9.7). Escape closes a window at once, unless something in it was changed and isn't saved
+  // yet: then it asks first. The window's Cancel button still closes it at once. For the window d: save() does what its
+  // main button (label) does, and says whether it is done; more() is what was chosen besides the fields.
+  function keepTyped(d, { save, label = 'Save', more }) {
+    const now = () => JSON.stringify([[...d.querySelectorAll('input,select,textarea')].filter((el) => el.type !== 'radio').map((el) => (el.type === 'checkbox' ? el.checked : el.value)), more ? more() : null]);
+    let was = null; let asking = null;
+    const g = {
+      start() { was = now(); }, // call it when the window is filled in
+      changed: () => d.open && was != null && now() !== was,
+      // → true when the window may be closed, or filled in with something else
+      leave() {
+        if (!g.changed()) return Promise.resolve(true);
+        if (!asking) {
+          asking = confirmDlg('Save your changes?', '<div>What you entered here isn\'t saved yet.</div>',
+            [{ label: 'Keep editing', value: 'keep' }, { label: "Don't save", value: 'drop' }, { label, cls: 'primary', value: 'save' }])
+            .then((v) => (v === 'save' ? save() : v === 'drop')).finally(() => { asking = null; });
+        }
+        return asking;
+      },
+    };
+    const esc = async (e) => { if (!g.changed()) return; e.preventDefault(); if (await g.leave() && d.open) d.close(); };
+    d.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) esc(e); });
+    d.addEventListener('cancel', (e) => { if (e.target === d) esc(e); });
+    return g;
+  }
 
   function matches(r, q) {
     if (!q) return true;
@@ -145,8 +176,8 @@
     $('statusVersion').textContent = `ReminderFoxAgain ${S.meta.version}`;
     $('openFolder').title = S.meta.dataFile;
     renderSaveState();
-    fillSelect($('remCat'), [['', 'All'], ...S.meta.categories.map((c) => [c, c])], S.cat);
-    fillSelect($('todoCat'), [['', 'All'], ...S.meta.categories.map((c) => [c, c])], S.todoCat);
+    fillSelect($('remCat'), [['', T('All')], ...S.meta.categories.map((c) => [c, c])], S.cat);
+    fillSelect($('todoCat'), [['', T('All')], ...S.meta.categories.map((c) => [c, c])], S.todoCat);
     renderListPicker();
     S.cat = $('remCat').value; S.todoCat = $('todoCat').value;
     RF.setHTML($('catList'), S.meta.categories.map((c) => `<option value="${esc(c)}">`).join(''));
@@ -179,8 +210,8 @@
     if (S.todoList && !lists.includes(S.todoList)) S.todoList = DEFAULT_LIST;
     const n = (l) => (open ? ` (${open[l] || 0})` : '');
     const total = open ? ` (${Object.values(open).reduce((a, b) => a + b, 0)})` : '';
-    RF.setHTML(sel, `<optgroup label="Lists">${lists.map((l) => `<option value="${esc(l)}" data-label="${esc(l)}${n(l)}">${esc(l)}${n(l)}</option>`).join('')}</optgroup>` +
-      `<option value="" data-label="All lists${total}">All lists${total}</option>` +
+    const opt = (v, label) => `<option value="${esc(v)}" data-label="${esc(label)}" translate="no">${esc(label)}</option>`;
+    RF.setHTML(sel, `<optgroup label="Lists">${lists.map((l) => opt(l, listName(l) + n(l))).join('')}</optgroup>` + opt('', T('All lists') + total) +
       '<option disabled>──────────</option><option value="__new">＋ New list…</option><option value="__manage">Manage lists…</option>');
     sel.value = S.todoList;
     sel.title = 'Choose which list to show';
@@ -189,7 +220,7 @@
   // The closed dropdown shows "List: Errands (2)", a hint that there are other lists in it: only the chosen option
   // carries the prefix, so the open dropdown lists the plain names (the chosen one reads "List: …").
   function markPickedList() {
-    for (const o of $('todoList').options) if (o.dataset.label != null) o.textContent = (o.selected ? 'List: ' : '') + o.dataset.label;
+    for (const o of $('todoList').options) if (o.dataset.label != null) o.textContent = o.selected ? T('List: {s}', { s: o.dataset.label }) : o.dataset.label;
   }
   async function pickList(value) {
     if (value === '__new' || value === '__manage') {
@@ -216,8 +247,9 @@
     el.textContent = sp.until ? `🔕 Alarms suspended until ${fmt.date(sp.until) === fmt.date(Date.now()) ? '' : `${fmt.date(sp.until)} `}${fmt.time(sp.until)} · Resume` : '🔕 Alarms suspended · Resume';
     el.title = 'Click to turn alarms back on';
   }
+  // (the choices are shown as given: the person's own categories, and texts translated already)
   function fillSelect(sel, opts, value) {
-    RF.setHTML(sel, opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join(''));
+    RF.setHTML(sel, opts.map(([v, l]) => `<option value="${esc(v)}" translate="no">${esc(l)}</option>`).join(''));
     sel.value = opts.some(([v]) => v === value) ? value : opts[0][0];
   }
 
@@ -480,7 +512,7 @@
       : r.untilDone && !r.completed ? '<span class="flag" title="Remind daily until completed">Until done</span>' : '') +
       (r.showInTooltip ? '<span class="flag" title="Shown in the tray tooltip">Tooltip</span>' : '') +
       (opts.todo && r.remind && !r.completed ? `<span class="flag remind" title="${esc(remindTitle(r))}">🔔 ${esc(remindShort(r))}</span>` : '');
-    const listSub = opts.listName ? `<span class="sub">· ${esc(opts.listName)}</span>` : '';
+    const listSub = opts.listName ? `<span class="sub">· ${esc(listName(opts.listName))}</span>` : '';
     const doneAt = r.completedAt ? `<span class="done-at" title="Completed ${esc(fmt.long(r.completedAt))}, ${esc(fmt.time(r.completedAt))}">✓ Completed ${esc(fmt.dateTime(r.completedAt))}</span>` : '';
     const rep = r.repeatText ? `<span title="${esc(r.repeatText)}">↻ ${esc(r.repeatText)}</span>` : '';
     const cats = (r.categories || []).map((c) => `<span class="chip">${esc(c)}</span>`).join('');
@@ -498,7 +530,7 @@
       `<td class="c-chk"><input type="checkbox" class="chk" data-act="done"${r.completed ? ' checked' : ''} aria-label="Completed"></td>` +
       `<td class="c-imp">${r.important ? '<span class="imp" title="Important">★</span>' : ''}</td>` +
       dateCells +
-      `<td class="c-desc"><span class="t">${esc(r.summary || '(no description)')}</span>${sub}${listSub}${flags}${doneAt}</td>` +
+      `<td class="c-desc"><span class="t">${esc(r.summary || T('(no description)'))}</span>${sub}${listSub}${flags}${doneAt}</td>` +
       `<td class="c-repeat">${rep}</td><td class="c-cat">${cats}</td>` +
       `<td class="c-alarm">${r.hasAlarm ? '<span class="bell" title="Alarm">🔔</span>' : ''}</td></tr>`;
   }
@@ -772,10 +804,9 @@
   function spreadByDay(rows, from, to) {
     const map = new Map();
     for (const r of rows) {
-      let d = startOfDay(r.start);
-      const last = r.end > r.start ? r.end - 1 : r.start;
-      for (let i = 0; i < 62 && d.getTime() <= last; i++, d = addDays(d, 1)) {
-        if (d < from || d >= to) continue;
+      // (an event can last for months: only its days within from … to are gone through)
+      const last = Math.min(r.end > r.start ? r.end - 1 : r.start, to.getTime() - 1);
+      for (let d = startOfDay(Math.max(r.start, from.getTime())); d.getTime() <= last; d = addDays(d, 1)) {
         const k = dayKey(d);
         if (!map.has(k)) map.set(k, []);
         map.get(k).push(r);
@@ -795,7 +826,7 @@
     if (r.sub) cls.push('subcal');
     const pre = (r.kind === 'todo' ? '☐ ' : '') + (r.important ? '★ ' : '');
     const tm = r.allDay ? '' : `<span class="tm">${esc(fmt.time(r.start))}</span>`;
-    return `<div class="${cls.join(' ')}"${subAttrs(r)} data-uid="${esc(r.uid)}" data-start="${occOf(r)}" title="${esc((r.allDay ? '' : fmt.time(r.start) + ' ') + r.summary + (r.carried ? ` (overdue since ${fmt.date(r.overdueSince)})` : ''))}">${tm}${esc(pre + r.summary)}</div>`;
+    return `<div class="${cls.join(' ')}" translate="no"${subAttrs(r)} data-uid="${esc(r.uid)}" data-start="${occOf(r)}" title="${esc((r.allDay ? '' : fmt.time(r.start) + ' ') + r.summary + (r.carried ? ` (${T('overdue since {date}', { date: fmt.date(r.overdueSince) })})` : ''))}">${tm}${esc(pre + r.summary)}</div>`;
   }
   // The Month view scrolls: weeks run on above and below the month in focus, so past and coming months are a scroll
   // away. A month's worth of weeks fills the view, the month in focus is the one in the title (the others are dimmed),
@@ -960,7 +991,7 @@
     const end = r.end != null && r.end > r.start ? ` – ${fmt.time(r.end)}` : '';
     const small = wk ? '' : [r.location, r.repeatText ? `↻ ${r.repeatText}` : '', r.sub ? r.subName : ''].filter(Boolean).map(esc).join(' · ');
     const style = `top:${top.toFixed(1)}px;height:${h.toFixed(1)}px;left:calc(${(it.lane * w).toFixed(3)}% + 2px);width:calc(${w.toFixed(3)}% - 4px);${r.sub ? `--sub-c:${esc(r.subColor || '#888888')}` : ''}`;
-    return `<div class="${cls.join(' ')}" style="${style}" data-uid="${esc(r.uid)}" data-start="${occOf(r)}" title="${esc(`${fmt.time(r.start)}${end} ${r.summary}${r.location ? ` · ${r.location}` : ''}`)}"><span class="tm">${esc(fmt.time(r.start))}</span><b translate="no">${esc(pre + r.summary)}</b>${small ? `<small>${small}</small>` : ''}</div>`;
+    return `<div class="${cls.join(' ')}" translate="no" style="${style}" data-uid="${esc(r.uid)}" data-start="${occOf(r)}" title="${esc(`${fmt.time(r.start)}${end} ${r.summary}${r.location ? ` · ${r.location}` : ''}`)}"><span class="tm">${esc(fmt.time(r.start))}</span><b>${esc(pre + r.summary)}</b>${small ? `<small>${small}</small>` : ''}</div>`;
   }
   function nowTop() { const n = new Date(); return (n.getHours() * 60 + n.getMinutes()) / 60 * HOUR_PX; }
   async function renderDays() {
@@ -1038,8 +1069,8 @@
       if (overdue) cls.push('overdue');
       if (k === S.today) cls.push('today');
       if (k === S.selDay) cls.push('picked');
-      const tip = (overdue ? 'Not done yet\n' : '') + list.slice(0, 6).map((r) => `${r.allDay ? (r.kind === 'todo' ? 'To-do' : 'All day') : fmt.time(r.start)} ${r.summary}`).join('\n');
-      html += `<button class="${cls.join(' ')}" data-day="${k}"${tip.trim() ? ` title="${esc(tip.trim())}"` : ''}>${d.getDate()}</button>`;
+      const tip = (overdue ? `${T('Not done yet')}\n` : '') + list.slice(0, 6).map((r) => (r.allDay ? T(r.kind === 'todo' ? 'To-do {s}' : 'All day {s}', { s: r.summary }) : `${fmt.time(r.start)} ${r.summary}`)).join('\n');
+      html += `<button class="${cls.join(' ')}" translate="no" data-day="${k}"${tip.trim() ? ` title="${esc(tip.trim())}"` : ''}>${d.getDate()}</button>`;
     }
     return `${html}</div>`;
   }
@@ -1065,8 +1096,8 @@
     if (!rows.length) html += '<div class="none">Nothing on this day.</div>';
     for (const r of rows) {
       const tm = r.kind === 'todo' ? 'To-do' : r.allDay ? 'All day' : fmt.time(r.start);
-      const small = [r.carried ? `Overdue since ${fmt.date(r.overdueSince)}` : '', r.location, r.repeatText ? `↻ ${r.repeatText}` : ''].filter(Boolean).map(esc).join(' · ');
-      html += `<div class="item${r.completed ? ' done' : ''}${r.important ? ' important' : ''}${r.carried ? ' carried' : ''}${S.selDay === S.today ? ' today' : S.selDay < S.today ? ' past' : ''}${r.sub ? ' subcal' : ''}"${subAttrs(r)} data-uid="${esc(r.uid)}" data-start="${occOf(r)}"><div class="tm">${esc(tm)}</div><div class="tx"><b>${r.important ? '★ ' : ''}${esc(r.summary)}</b>${small ? `<small>${small}</small>` : ''}</div></div>`;
+      const small = [r.carried ? T('Overdue since {date}', { date: fmt.date(r.overdueSince) }) : '', r.location, r.repeatText ? `↻ ${r.repeatText}` : ''].filter(Boolean).map(esc).join(' · ');
+      html += `<div class="item${r.completed ? ' done' : ''}${r.important ? ' important' : ''}${r.carried ? ' carried' : ''}${S.selDay === S.today ? ' today' : S.selDay < S.today ? ' past' : ''}${r.sub ? ' subcal' : ''}"${subAttrs(r)} data-uid="${esc(r.uid)}" data-start="${occOf(r)}"><div class="tm">${esc(tm)}</div><div class="tx"><b>${r.important ? '★ ' : ''}${esc(r.summary)}</b>${small ? `<small translate="no">${small}</small>` : ''}</div></div>`;
     }
     RF.setHTML($('agenda'), html);
   }
@@ -1323,8 +1354,12 @@
 
   function nextHour() { const d = new Date(); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1); return `${RF.pad(d.getHours())}:00`; }
 
+  const typedInEditor = keepTyped(ed, { save: () => saveEditor(), more: () => [E.kind, E.mode, [...(E.days || [])].sort(), $('edImportant').getAttribute('aria-pressed')] });
   async function openEditor(opts = {}) {
     hideCtx();
+    if (!(await typedInEditor.leave())) return;
+    // a window opened from the editor belongs to the item that was in it
+    for (const id of ['catPickDlg', 'scheduleDlg']) { const c = $(id); if (c && c.open) c.close(); }
     let dto;
     if (opts.uid) {
       dto = await guard(window.rf.get(opts.uid));
@@ -1365,7 +1400,9 @@
     if (!ro) $('edSave').classList.remove('hidden');
     $('edCopyMine').classList.toggle('hidden', !ro);
     if (!ed.open) ed.showModal();
+    ed.querySelector('.dlg-body').scrollTop = 0;
     if (ro) $('edCancel').focus(); else { $('edSummary').focus(); $('edSummary').select(); }
+    typedInEditor.start();
   }
 
   function fillEditor(d) {
@@ -1851,15 +1888,17 @@
   });
   $('edForm').addEventListener('submit', (e) => { e.preventDefault(); saveEditor(); });
 
+  // → true when it is saved (and the editor closed)
   async function saveEditor() {
-    if (E.dto && E.dto.readOnly) return;
+    if (E.dto && E.dto.readOnly) return false;
     const dto = buildEditorDto();
-    if (!dto) return;
+    if (!dto) return false;
     const kind = dto.kind;
     const uid = await guard(window.rf.save(dto));
-    if (!uid) return;
+    if (!uid) return false;
     ed.close();
     toast(E.isNew ? (kind === 'todo' ? 'To-do added' : 'Reminder added') : 'Saved');
+    return true;
   }
   // the item as the editor shows it now, or null (with a message) when something is missing
   function buildEditorDto() {
@@ -2146,7 +2185,7 @@
     // own there). The letter comes from the key's place (e.code), so ⌥⇧ on a Mac, which types other characters, works.
     if (e.altKey && e.shiftKey && !ctrl && /^Key[A-Z]$/.test(e.code || '')) {
       const k = e.code.slice(3).toLowerCase();
-      if (k === 's') { if (ed.open) { e.preventDefault(); saveEditor(); } return; }
+      if (k === 's') { if (ed.open && !cf.open) { e.preventDefault(); saveEditor(); } return; }
       if (anyDialogOpen()) return;
       if (k === 'a') { e.preventDefault(); openEditor({ kind: 'event' }); }
       else if (k === 'o') { e.preventDefault(); openEditor({ kind: 'todo' }); }
@@ -2227,8 +2266,8 @@
   window.rf.on('ui:side', () => toggleSide());
   window.rf.on('ui:find', () => { if (!anyDialogOpen()) { $('search').focus(); $('search').select(); } });
   window.rf.on('ui:suspend', () => { if (!anyDialogOpen()) FX('openSuspend'); });
-  window.rf.on('ui:new', (p) => { if (ed.open) ed.close(); openEditor({ kind: (p && p.kind) || 'event', date: (p && /^\d{4}-\d{2}-\d{2}$/.test(p.date || '') && p.date) || undefined, prefill: p && p.prefill }); });
-  window.rf.on('ui:edit', (p) => { if (ed.open) ed.close(); if (p && p.uid) openEditor({ uid: p.uid, start: p.start }); });
+  window.rf.on('ui:new', (p) => { openEditor({ kind: (p && p.kind) || 'event', date: (p && /^\d{4}-\d{2}-\d{2}$/.test(p.date || '') && p.date) || undefined, prefill: p && p.prefill }); });
+  window.rf.on('ui:edit', (p) => { if (p && p.uid) openEditor({ uid: p.uid, start: p.start }); });
 
   // midnight
   setInterval(() => {
@@ -2244,7 +2283,7 @@
   // ---------------------------------------------------------------- start
   window.__rf = {
     S, openEditor, setTab, selectDay, refresh, renderMain, renderSide, applyColumns, toast, confirmDlg, message, guard, setSetting, goToDate,
-    curList, showList, scrollToDay, fillThemes, applyTheme, anchorOf, duplicate, reorder, moveSelected, mapUrl, openMap, renderAlarmState, updateBadge, DEFAULT_LIST, plural, todoTab, TIMED_ALARMS,
+    curList, showList, listName, keepTyped, scrollToDay, fillThemes, applyTheme, anchorOf, duplicate, reorder, moveSelected, mapUrl, openMap, renderAlarmState, updateBadge, DEFAULT_LIST, plural, todoTab, TIMED_ALARMS,
   };
   (async () => {
     await guard(refresh());

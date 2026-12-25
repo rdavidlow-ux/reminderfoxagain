@@ -1035,5 +1035,9 @@
  "Save a copy…": "コピーを保存…",
  "Could not read one of your files": "ファイルの 1 つを読み込めませんでした",
  "Also missed: {dates}": "ほかに見逃した日: {dates}",
- "Also missed: {dates} and {n} more": "ほかに見逃した日: {dates} ほか {n} 件"
+ "Also missed: {dates} and {n} more": "ほかに見逃した日: {dates} ほか {n} 件",
+ "Save your changes?": "変更を保存しますか？",
+ "What you entered here isn't saved yet.": "ここに入力した内容はまだ保存されていません。",
+ "Keep editing": "編集を続ける",
+ "Don't save": "保存しない"
 }

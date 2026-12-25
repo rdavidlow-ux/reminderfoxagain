@@ -1220,5 +1220,9 @@
  "Save a copy…": "Desa una còpia…",
  "Could not read one of your files": "No s'ha pogut llegir un dels vostres fitxers",
  "Also missed: {dates}": "També perduts: {dates}",
- "Also missed: {dates} and {n} more": "També perduts: {dates} i {n} més"
+ "Also missed: {dates} and {n} more": "També perduts: {dates} i {n} més",
+ "Save your changes?": "Voleu desar els canvis?",
+ "What you entered here isn't saved yet.": "El que heu introduït aquí encara no s'ha desat.",
+ "Keep editing": "Continua editant",
+ "Don't save": "No desis"
 }

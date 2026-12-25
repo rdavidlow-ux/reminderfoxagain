@@ -36,6 +36,9 @@ run shortcuts.js
 run import-month.js
 run view-options.js
 run --sample bills place-themes.js
+run long-events.js
+run typed-text.js
+run --lang de own-names.js
 run --break damaged files-damaged.js
 run --break lost files-lost.js
 run files-refused.js

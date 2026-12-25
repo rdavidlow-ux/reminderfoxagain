@@ -1215,5 +1215,9 @@
  "Save a copy…": "Guardar uma cópia…",
  "Could not read one of your files": "Não foi possível ler um dos seus ficheiros",
  "Also missed: {dates}": "Também perdidos: {dates}",
- "Also missed: {dates} and {n} more": "Também perdidos: {dates} e mais {n}"
+ "Also missed: {dates} and {n} more": "Também perdidos: {dates} e mais {n}",
+ "Save your changes?": "Guardar as alterações?",
+ "What you entered here isn't saved yet.": "O que introduziu aqui ainda não foi guardado.",
+ "Keep editing": "Continuar a editar",
+ "Don't save": "Não guardar"
 }

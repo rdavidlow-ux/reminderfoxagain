@@ -1014,3 +1014,7 @@
 1013| Eine Ihrer Dateien konnte nicht gelesen werden
 1014| Auch verpasst: {dates}
 1015| Auch verpasst: {dates} und {n} weitere
+1016| Änderungen speichern?
+1017| Was Sie hier eingegeben haben, ist noch nicht gespeichert.
+1018| Weiter bearbeiten
+1019| Nicht speichern

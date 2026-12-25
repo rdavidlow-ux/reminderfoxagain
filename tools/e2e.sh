@@ -51,6 +51,9 @@ run shortcuts basic shortcuts.js
 run import-month basic import-month.js
 run view-options basic view-options.js
 run place-themes bills place-themes.js
+run long-events basic long-events.js
+run typed-text basic typed-text.js
+RF_LANG=de run own-names basic own-names.js
 # files that are damaged or can't be written or read, and alarms missed while the app was closed (0.9.6)
 BREAK=damaged run files-damaged basic files-damaged.js
 BREAK=lost run files-lost basic files-lost.js

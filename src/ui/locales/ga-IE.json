@@ -1179,5 +1179,9 @@
  "Save a copy…": "Sábháil cóip…",
  "Could not read one of your files": "Níorbh fhéidir ceann de do chomhaid a léamh",
  "Also missed: {dates}": "Caillte freisin: {dates}",
- "Also missed: {dates} and {n} more": "Caillte freisin: {dates} agus {n} eile"
+ "Also missed: {dates} and {n} more": "Caillte freisin: {dates} agus {n} eile",
+ "Save your changes?": "Sábháil do chuid athruithe?",
+ "What you entered here isn't saved yet.": "Níl an méid a chuir tú isteach anseo sábháilte fós.",
+ "Keep editing": "Lean den eagarthóireacht",
+ "Don't save": "Ná sábháil"
 }

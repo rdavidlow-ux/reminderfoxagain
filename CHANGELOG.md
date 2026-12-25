@@ -3,6 +3,47 @@
 Every ReminderFoxAgain release, newest first. Release files are on the
 [Releases](https://github.com/rdavidlow-ux/reminderfoxagain/releases) page.
 
+## 0.9.7 — what you typed is kept, and files from other programs come in right
+
+The rest of the faults that the review of December 2026 confirmed, and a few found while fixing them, in the add-on and
+the desktop app:
+
+- **What you typed isn't lost.** Escape, or another item opened from an alarm, the reminder pop-up, the tray or an email,
+  used to throw away what was in the editor. When something in it isn't saved yet, the app now asks: Keep editing, Don't
+  save, or Save. Without changes the window closes at once, as before, and Cancel still closes it at once. Quick alarm,
+  saved filters, themes and (in the add-on) Invite people ask too.
+- **Notes with the text of a calendar file** (`BEGIN:VCALENDAR`, such as a pasted invitation) made the whole reminders
+  file unreadable at the next start.
+- **Files from other programs are read the way they are meant:**
+  - a date written without `VALUE=DATE` was dropped; now the item is on that day, all day;
+  - a list item with a start and a due date showed on the day it starts; now it shows when it is due;
+  - a time in a time zone that the file only names (`Asia/Tokyo`, Outlook's `Tokyo Standard Time`) was taken for your
+    local time;
+  - a repeat with a time of day that ends on a day (`UNTIL=20261008`) lost that last day. The original ReminderFox add-on
+    writes the end of a repeat this way;
+  - two calendars in one file with a letter such as ß in it could not be read.
+
+  Reminders you imported earlier come right by themselves; only one that lost its date needs its file imported again.
+- **One date of a repeating reminder.** An alarm that belongs to one changed date rang for every date. Of dates listed
+  one by one, the first was missing. A deleted date could come back when another deleted date no longer fit the repeat.
+  When you delete the last date that is left, the reminder goes too; it used to stay in the file, unseen.
+- **Invitations to repeating meetings** keep their time of day after a clock change (they moved by an hour), and take
+  along the dates you deleted or changed and the end of the repeat. Exports describe every time zone they use.
+- **Your own words stay as you typed them.** In other languages, a title, list, category, place or saved filter that is
+  also a word of the app was translated: a reminder called "Ocean" became "Ozean" in the German Month view, because a
+  theme has that name.
+- **Events longer than 62 days** show on all their days in the calendar, not only on the first 62.
+- **Go to date** moves by one week with "+1 week"; before, it moved one week more each time the window had been opened.
+
+And:
+
+- Questions with three buttons are as wide as their buttons need; in French, for example, the last one was cut off.
+- A new module, `src/core/zones.js`, knows time zones by their names and describes them for other programs. It uses the
+  tables that Thunderbird and Electron have built in, so nothing is downloaded.
+- New tests: 25 in `test/other-programs.test.js`, and the window checks `typed-text`, `own-names` (in German) and
+  `long-events`, which press the real Escape key. The 640 random changes of `test/remember.test.js` now also cover
+  list items with a start and a due date, zones that are only named, and dates listed one by one.
+
 ## 0.9.6 — alarms and files you can rely on, and a much faster window
 
 A review of the whole project (December 2026) found nine faults that could lose an alarm or data without saying so. They

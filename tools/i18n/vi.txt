@@ -1014,3 +1014,7 @@
 1013| Không đọc được một trong các tệp của bạn
 1014| Cũng bị lỡ: {dates}
 1015| Cũng bị lỡ: {dates} và {n} ngày nữa
+1016| Lưu các thay đổi?
+1017| Nội dung bạn nhập ở đây chưa được lưu.
+1018| Tiếp tục sửa
+1019| Không lưu

@@ -1014,3 +1014,7 @@
 1013| Unul dintre fișierele dvs. nu a putut fi citit
 1014| Ratate și: {dates}
 1015| Ratate și: {dates} și încă {n}
+1016| Salvați modificările?
+1017| Ce ați introdus aici nu este încă salvat.
+1018| Continuă editarea
+1019| Nu salva

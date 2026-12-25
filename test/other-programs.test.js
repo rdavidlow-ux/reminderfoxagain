@@ -234,6 +234,24 @@ test('files 14. deleted dates of an all-day series, written as times', () => {
   assert.deepEqual(dates(s, T(2026, 10, 1), T(2026, 11, 1)), ['2026-10-05', '2026-10-09']);
 });
 
+test('files 15. notes that hold the text of an invitation do not cut the file in two', () => {
+  const pasted = 'BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nSUMMARY:Copied\nEND:VEVENT\nEND:VCALENDAR';
+  for (let n = 0; n < 80; n++) { // a long line is folded after 75 characters: anywhere in the pasted text
+    const s = new Store('');
+    const notes = `${'x'.repeat(n)}${n % 2 ? '\n' : '\u2028'}${pasted}`;
+    const uids = ['First', 'Meeting', 'Last'].map((summary, i) => s.upsert({ kind: 'event', summary, date: `2026-10-0${5 + i}`, allDay: true, notes: i === 1 ? notes : '' }));
+    const again = new Store(s.toString());
+    assert.deepEqual(uids.map((u) => again.get(u).summary), ['First', 'Meeting', 'Last']);
+    assert.equal(again.get(uids[1]).notes, notes);
+    assert.equal(again.toString(), s.toString());
+  }
+  // a file that isn't written neatly is still read
+  for (const text of [cal(event('a', 'DTSTART;VALUE=DATE:20261005')).replace('END:VCALENDAR', '  END:VCALENDAR'), `<pre>${cal(event('a', 'DTSTART;VALUE=DATE:20261005'))}</pre>`, cal(event('a', 'DTSTART;VALUE=DATE:20261005')).replace(/END:VCALENDAR\r\n/, '')]) {
+    assert.equal(new Store(text).count(), 1);
+  }
+  assert.equal(new Store(cal(event('a', 'DTSTART;VALUE=DATE:20261005')).trim() + cal(event('b', 'DTSTART;VALUE=DATE:20261006'))).count(), 2);
+});
+
 // ---------------------------------------------------------------- repeats
 test('repeats 1. an alarm that belongs to one changed date rings for that date only', () => {
   const daily = event('Pills', 'DTSTART:20261005T090000', 'RRULE:FREQ=DAILY;COUNT=4');
@@ -351,6 +369,15 @@ test('invitations 2. the dates you deleted, changed and the end date go along', 
   assert.deepEqual(got.moments.Series.map(when), ['2026-10-05 09:00', '2026-10-19 09:00', '2026-10-26 14:00', '2026-11-02 09:00', '2026-11-09 09:00']);
   const until = /UNTIL=(\d{8}T\d{6})(Z?)/.exec(text.replace(/\r\n[ \t]/g, ''));
   assert.equal(until[2], 'Z', 'the end is in UTC, as iCalendar asks beside a time zone');
+  // the changed date says who invites, who is invited and which version it is, as the series does (RFC 5546, 3.2.2);
+  // in the person's own file it stays as it was
+  const parts = (t) => t.replace(/\r\n[ \t]/g, '').split('BEGIN:VEVENT').slice(1);
+  const own = (part) => part.split('\r\n').filter((l) => /^(ORGANIZER|ATTENDEE|SEQUENCE|DTSTAMP)/.test(l)).sort().join('\n');
+  const [series, changed] = parts(text);
+  assert.match(changed, /RECURRENCE-ID/);
+  assert.equal(own(changed), own(series));
+  assert.match(own(changed), /ATTENDEE.*olivia@example\.com/);
+  assert.equal(own(parts(s.toString())[1]), '');
 });
 
 test('invitations 3. all-day repeats, a single meeting, and one that has a zone of its own', () => {

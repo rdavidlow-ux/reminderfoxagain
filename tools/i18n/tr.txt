@@ -1014,3 +1014,7 @@
 1013| Dosyalarınızdan biri okunamadı
 1014| Bunlar da kaçırıldı: {dates}
 1015| Bunlar da kaçırıldı: {dates} ve {n} tane daha
+1016| Değişiklikler kaydedilsin mi?
+1017| Buraya girdikleriniz henüz kaydedilmedi.
+1018| Düzenlemeye devam et
+1019| Kaydetme

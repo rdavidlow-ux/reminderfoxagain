@@ -145,14 +145,24 @@ function parseCalendars(text) {
   let s = String(text == null ? '' : text);
   if (s.charCodeAt(0) === 0xfeff) s = s.slice(1);
   s = s.replace(/\r\n?/g, '\n');
-  // cut into VCALENDAR blocks (searched as written: some letters, such as ß, take more room in capitals)
-  const marks = (re) => [...s.matchAll(re)].map((m) => m.index);
-  const begins = marks(/BEGIN:VCALENDAR/gi); const ends = marks(/END:VCALENDAR/gi);
+  // Cut into VCALENDAR blocks. They begin and end at the start of a line: the same words can stand in a text, such as an
+  // invitation pasted into the notes, and the file was cut there and could not be read any more (0.9.7). Only a file
+  // without any such line is searched elsewhere. (Searched as written: some letters, such as ß, take more room in capitals.)
+  // ((?<![^\n]) is the start of a line: ^ also stands after U+2028, which a text can hold)
+  s = s.replace(/(?<![^\n])(END:VCALENDAR)[ \t]*(?=BEGIN:VCALENDAR)/gi, '$1\n'); // two files put together without a line break
+  const marks = (word) => {
+    for (const re of [`(?<![^\\n])${word}:VCALENDAR`, `(?<![^\\n])[ \\t]*${word}:VCALENDAR[ \\t]*(?![^\\n])`, `${word}:VCALENDAR`]) {
+      const at = [...s.matchAll(new RegExp(re, 'gi'))].map((m) => m.index + m[0].search(/\S/));
+      if (at.length) return at;
+    }
+    return [];
+  };
+  const begins = marks('BEGIN'); const ends = marks('END');
   if (!begins.length) throw new Error('This file does not contain any iCalendar data (no BEGIN:VCALENDAR).');
   const blocks = begins.map((pos, i) => {
     const next = i + 1 < begins.length ? begins[i + 1] : s.length;
     const end = ends.find((e) => e > pos && e < next);
-    return end != null ? s.slice(pos, end + 13) : `${s.slice(pos, next)}\nEND:VCALENDAR`;
+    return `${s.slice(pos, end != null ? end : next)}\nEND:VCALENDAR`;
   });
   let root = null;
   for (const block of blocks) {
@@ -1489,7 +1499,10 @@ class Store {
     // single meeting is in UTC. One that repeats is in this computer's time zone, which the invitation describes, so it
     // stays at its time of day after a clock change; the dates deleted, listed or changed one by one go along, and the
     // end of the repeat is in UTC, as iCalendar asks beside a time zone (0.9.7).
-    const comps = [c, ...it.exceptions].map((x) => new ICAL.Component(JSON.parse(JSON.stringify(x.jCal))));
+    const copy = (x, Kind) => new Kind(JSON.parse(JSON.stringify(x.jCal)));
+    const comps = [c, ...it.exceptions].map((x) => copy(x, ICAL.Component));
+    // (a changed date is a part of its own: who invites, who is invited and which version it is go with it too)
+    for (const x of comps.slice(1)) for (const name of ['organizer', 'attendee', 'sequence', 'dtstamp']) { x.removeAllProperties(name); for (const p of c.getAllProperties(name)) x.addProperty(copy(p, ICAL.Property)); }
     const repeats = comps.some((x) => x.hasProperty('rrule') || x.hasProperty('rdate') || x.hasProperty('recurrence-id'));
     const here = repeats && zoneName(timeZone());
     const zone = here && !/^(Etc\/)?(UTC|GMT|UCT|Universal|Zulu)$/.test(here) ? here : null;

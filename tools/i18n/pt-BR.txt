@@ -1014,3 +1014,7 @@
 1013| Não foi possível ler um dos seus arquivos
 1014| Também perdidos: {dates}
 1015| Também perdidos: {dates} e mais {n}
+1016| Salvar as alterações?
+1017| O que você inseriu aqui ainda não foi salvo.
+1018| Continuar editando
+1019| Não salvar

@@ -1014,3 +1014,7 @@
 1013| Impossible de lire l'un de vos fichiers
 1014| Aussi manqués : {dates}
 1015| Aussi manqués : {dates} et {n} de plus
+1016| Enregistrer vos modifications ?
+1017| Ce que vous avez saisi ici n'est pas encore enregistré.
+1018| Continuer la modification
+1019| Ne pas enregistrer

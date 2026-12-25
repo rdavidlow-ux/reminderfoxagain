@@ -1278,5 +1278,9 @@
  "Save a copy…": "Salvează o copie…",
  "Could not read one of your files": "Unul dintre fișierele dvs. nu a putut fi citit",
  "Also missed: {dates}": "Ratate și: {dates}",
- "Also missed: {dates} and {n} more": "Ratate și: {dates} și încă {n}"
+ "Also missed: {dates} and {n} more": "Ratate și: {dates} și încă {n}",
+ "Save your changes?": "Salvați modificările?",
+ "What you entered here isn't saved yet.": "Ce ați introdus aici nu este încă salvat.",
+ "Keep editing": "Continuă editarea",
+ "Don't save": "Nu salva"
 }

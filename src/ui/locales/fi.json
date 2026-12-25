@@ -1215,5 +1215,9 @@
  "Save a copy…": "Tallenna kopio…",
  "Could not read one of your files": "Yhtä tiedostoistasi ei voitu lukea",
  "Also missed: {dates}": "Jäi myös väliin: {dates}",
- "Also missed: {dates} and {n} more": "Jäi myös väliin: {dates} ja {n} muuta"
+ "Also missed: {dates} and {n} more": "Jäi myös väliin: {dates} ja {n} muuta",
+ "Save your changes?": "Tallennetaanko muutokset?",
+ "What you entered here isn't saved yet.": "Tähän kirjoittamaasi ei ole vielä tallennettu.",
+ "Keep editing": "Jatka muokkausta",
+ "Don't save": "Älä tallenna"
 }

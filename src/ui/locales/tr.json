@@ -1035,5 +1035,9 @@
  "Save a copy…": "Bir kopyasını kaydet…",
  "Could not read one of your files": "Dosyalarınızdan biri okunamadı",
  "Also missed: {dates}": "Bunlar da kaçırıldı: {dates}",
- "Also missed: {dates} and {n} more": "Bunlar da kaçırıldı: {dates} ve {n} tane daha"
+ "Also missed: {dates} and {n} more": "Bunlar da kaçırıldı: {dates} ve {n} tane daha",
+ "Save your changes?": "Değişiklikler kaydedilsin mi?",
+ "What you entered here isn't saved yet.": "Buraya girdikleriniz henüz kaydedilmedi.",
+ "Keep editing": "Düzenlemeye devam et",
+ "Don't save": "Kaydetme"
 }

@@ -39,6 +39,9 @@
   }
 
   const isNumName = (name) => /^n\d*$/.test(name);
+  // A blank in quotes (Moved to “{s}”) is always a name the person typed, and stays as typed (0.9.7): a list called
+  // "Bell" is not a "Glocke" in German. These three are the app's own.
+  const APP_NAMES = new Set(["To-Do's", 'Terminated or Suspended', '(no description)']);
   const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
   function create(lang, dict) {
@@ -56,7 +59,8 @@
         names.push(m[1]);
         return isNumName(m[1]) ? '(-?\\d[\\d,.\\u00a0\\u202f]*)' : '(.+?)';
       }).join('');
-      patterns.push({ key, value, names, re: new RegExp(`^${src}$`, 's'), weight: key.replace(/\{[^}]+\}/g, '').length });
+      const typed = new Set([...key.matchAll(/“\{([a-z][a-z0-9]*)\}”/gi)].map((m) => m[1]));
+      patterns.push({ key, value, names, typed, re: new RegExp(`^${src}$`, 's'), weight: key.replace(/\{[^}]+\}/g, '').length });
     }
     patterns.sort((a, b) => b.weight - a.weight); // the most specific pattern wins
     let rules = null; let ordRules = null;
@@ -92,7 +96,7 @@
         const vars = {};
         p.names.forEach((nm, i) => { vars[nm] = m[i + 1]; });
         // a carried-over part may itself be translatable ("List: {s}" around "All lists (7)")
-        for (const nm of p.names) if (!isNumName(nm)) { const inner = translate(vars[nm]); if (inner != null) vars[nm] = inner; }
+        for (const nm of p.names) if (!isNumName(nm) && (!p.typed.has(nm) || APP_NAMES.has(vars[nm]))) { const inner = translate(vars[nm]); if (inner != null) vars[nm] = inner; }
         const v = pick(p.value, vars);
         if (v == null || v === '') continue;
         return fill(v, vars);

@@ -1218,5 +1218,9 @@
  "Save a copy…": "Enregistrer une copie…",
  "Could not read one of your files": "Impossible de lire l'un de vos fichiers",
  "Also missed: {dates}": "Aussi manqués : {dates}",
- "Also missed: {dates} and {n} more": "Aussi manqués : {dates} et {n} de plus"
+ "Also missed: {dates} and {n} more": "Aussi manqués : {dates} et {n} de plus",
+ "Save your changes?": "Enregistrer vos modifications ?",
+ "What you entered here isn't saved yet.": "Ce que vous avez saisi ici n'est pas encore enregistré.",
+ "Keep editing": "Continuer la modification",
+ "Don't save": "Ne pas enregistrer"
 }
