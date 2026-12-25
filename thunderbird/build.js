@@ -22,7 +22,8 @@ fs.rmSync(OUT, { recursive: true, force: true });
 // ------------------------------------------------------------ host.js: the core, the store, ical.js and i18n in one file
 // A small CommonJS loader: each module gets module/exports/require; require maps the few names the modules use.
 const MODULES = {
-  core: { file: 'src/host/core.js', req: { '../core/store': 'store', '../ui/i18n.js': 'i18n', './maildate': 'maildate', '../core/alarmlist': 'alarmlist', '../core/subscriptions': 'subscriptions', '../core/startup': 'startup' } },
+  core: { file: 'src/host/core.js', req: { '../core/store': 'store', '../ui/i18n.js': 'i18n', './maildate': 'maildate', '../core/alarmlist': 'alarmlist', '../core/subscriptions': 'subscriptions', '../core/startup': 'startup', '../core/settingsfile': 'settingsfile' } },
+  settingsfile: { file: 'src/core/settingsfile.js', req: { './subscriptions': 'subscriptions' } },
   startup: { file: 'src/core/startup.js', req: {} },
   alarmlist: { file: 'src/core/alarmlist.js', req: {} },
   subscriptions: { file: 'src/core/subscriptions.js', req: {} },

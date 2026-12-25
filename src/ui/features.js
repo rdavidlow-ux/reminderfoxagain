@@ -30,7 +30,7 @@
       `<div class="dlg-body">${body}</div><div class="dlg-foot">${foot}</div></form>`);
     d.querySelector('form').addEventListener('submit', (e) => e.preventDefault());
     for (const b of d.querySelectorAll('[data-x]')) b.addEventListener('click', () => d.close());
-    if (ask) { const main = d.querySelector('.dlg-foot .btn.primary'); d.typed = A.keepTyped(d, { label: main.textContent, save: () => { main.click(); return false; } }); }
+    if (ask) { const main = d.querySelector('.dlg-foot .btn.primary'); d.typed = A.keepTyped(d, { label: main.textContent, save: () => { main.click(); return A.closes(d); } }); }
     return d;
   }
   const q = (d, sel) => d.querySelector(sel);
@@ -106,13 +106,13 @@
       if (!row) return;
       const x = (S.settings.subscriptions || []).find((s) => s.id === row.dataset.id);
       if (!x) return;
-      if (b.dataset.sa === 'refresh') { b.disabled = true; await A.guard(window.rf.subsRefresh(x.id)); b.disabled = false; return; }
+      if (b.dataset.sa === 'refresh') { b.disabled = true; await A.guard(window.rf.subsRefresh(x.id, [x.url])); b.disabled = false; return; }
       const ok = await A.confirmDlg('Remove subscription?', `<div>${esc(RF.T('“{name}” and its events will no longer show. Your own reminders are not touched.', { name: x.name }))}</div>`,
         [{ label: 'Cancel', value: false, focus: true }, { label: 'Remove', cls: 'danger', value: true }]);
       if (ok) await A.guard(window.rf.subsRemove(x.id));
       if (!d.open) d.showModal();
     });
-    q(d, '#subRefreshAll').addEventListener('click', async () => { q(d, '#subRefreshAll').disabled = true; await A.guard(window.rf.subsRefresh()); q(d, '#subRefreshAll').disabled = false; });
+    q(d, '#subRefreshAll').addEventListener('click', async () => { q(d, '#subRefreshAll').disabled = true; await A.guard(window.rf.subsRefresh(null, (S.settings.subscriptions || []).map((x) => x.url))); q(d, '#subRefreshAll').disabled = false; });
     // the list follows the subscriptions as they change (an update, a refresh in the background)
     clearInterval(subsTimer);
     let last = '';
@@ -862,7 +862,7 @@
   async function openRestore() {
     const d = dlg('restoreDlg', {
       title: 'Restore from a backup',
-      body: '<div class="note">ReminderFoxAgain keeps a backup every day, one before each restore, and the ones you make with “Back up now”. Restoring replaces your current reminders and to-dos with the backup; what you have now is saved first, so you can always go back.</div>' +
+      body: '<div class="note">ReminderFoxAgain keeps a backup every day, one before each restore, and the ones you make with “Back up now”. Restoring replaces your current reminders and to-dos with the backup; what you have now is saved first, so you can always go back. <span>The ones you make also hold your settings, lists and saved filters.</span></div>' +
         '<div class="restore-wrap"><table class="list restore"><thead><tr><th></th><th>Made</th><th>Kind</th><th>Contents</th></tr></thead><tbody id="rsList"></tbody></table></div>',
       foot: '<button type="button" class="btn" id="rsOther">Choose another file…</button><span class="spacer"></span><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary" id="rsGo" disabled>Restore…</button>',
       cls: 'wide',
@@ -873,6 +873,7 @@
       if (b.error) return `<span class="bad-text">Can't be read: ${esc(b.error)}</span>`;
       const parts = [plural(b.items, 'item', 'items')];
       if (b.archived) parts.push(RF.T('{n} archived', { n: b.archived }));
+      if (b.settings) parts.push(RF.T('settings'));
       return `${parts.join(', ')} <span class="note">· ${KB(b.size)}</span>`;
     }
     function render() {
@@ -905,15 +906,17 @@
       const v = { now, list, items: plural(b.items, 'item', 'items'), all: plural(b.items + b.archived, 'item', 'items'), n: b.archived, when: `${fmt.long(b.modified)}, ${fmt.time(b.modified)}` };
       const what = `<div>${esc(RF.T(archiveOnly ? 'This is a copy of the archive from an earlier version. Its {all} go into the “{list}” list (items you already have are left as they are). Nothing else changes.'
         : b.archived ? 'This replaces what you have now ({now}) with the backup from {when}: {items}, plus {n} archived, which go into the “{list}” list.' : 'This replaces what you have now ({now}) with the backup from {when}: {items}.', v))}</div>`;
-      const ok = await A.confirmDlg('Restore this backup?', `${what}<div class="note">Your current data is saved first as a “Saved before a restore” backup, so you can undo this from this same list.</div>`,
+      const also = b.settings ? '<label class="inline-chk"><input type="checkbox" class="chk" id="rsSettings" checked> Bring back its settings, lists, saved filters and calendar subscriptions too</label>' : '';
+      const ok = await A.confirmDlg('Restore this backup?', `${what}${also}<div class="note">Your current data is saved first as a “Saved before a restore” backup, so you can undo this from this same list.</div>`,
         [{ label: 'Cancel', value: false }, { label: 'Restore', cls: 'danger', value: true }]);
       if (!ok) return;
-      const r = await A.guard(window.rf.backupRestore(b.path));
+      const r = await A.guard(window.rf.backupRestore(b.path, { settings: !!also && $('rsSettings').checked }));
       if (!r) return;
       d.close();
       await A.refresh();
       const got = RF.T(r.moved ? 'Restored {items}, {n} of them archived ones now in the “{list}” list.' : 'Restored {items}.', { items: plural(r.items, 'item', 'items'), n: r.moved, list: RF.T(r.list || '') });
       await A.message('Backup restored', `<div>${esc(got)}</div><div class="note">${esc(RF.T('What you had before was saved as {file}.', { file: r.safety }))}</div>`);
+      if (r.language != null) await A.setSetting({ language: r.language }); // last: the window loads afresh for it
     });
     items = (await A.guard(window.rf.backupList())) || [];
     render();

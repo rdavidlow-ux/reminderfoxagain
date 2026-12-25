@@ -17,6 +17,8 @@ const REFRESH = [1, 6, 12, 24, 168];
 // every half hour
 const RETRY = [1, 5, 15, 30];
 const PREFIX = 'sub:';
+// the alarms of its events (0.9.8): null none, 'own' the ones the calendar itself has, or a number of minutes before
+const cleanAlarm = (v) => (v === 'own' || (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 40320) ? v : null);
 
 // the address as fetched: webcal:// is https://
 function normalizeUrl(u) {
@@ -30,6 +32,15 @@ function normalizeUrl(u) {
 function calendarName(text) {
   const m = /^X-WR-CALNAME(?:;[^:\r\n]*)?:(.*(?:\r?\n[ \t].*)*)/im.exec(String(text || ''));
   return m ? m[1].replace(/\r?\n[ \t]/g, '').replace(/\\([,;\\])/g, '$1').replace(/\\n/gi, ' ').trim().slice(0, 80) : '';
+}
+// one from a backup (settingsfile.js): what the person chose for it, checked; null when it is not one. What is noted
+// about fetching it starts afresh.
+function cleanSubscription(x) {
+  let url = '';
+  try { url = normalizeUrl(x.url); } catch (e) { return null; }
+  if (!/^[\w-]{1,40}$/.test(x.id || '')) return null; // (it is part of a file's name)
+  return { id: String(x.id), url, name: String(x.name || '').trim().slice(0, 80) || new URL(url).hostname, color: /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color.toLowerCase() : COLORS[0],
+    refreshHours: REFRESH.includes(Number(x.refreshHours)) ? Number(x.refreshHours) : 24, showList: x.showList !== false, showMonth: x.showMonth !== false, autoDone: !!x.autoDone, alarm: cleanAlarm(x.alarm) };
 }
 const isSubUid = (uid) => String(uid || '').startsWith(PREFIX);
 function splitUid(uid) {
@@ -136,6 +147,7 @@ function createSubscriptions({ Store, getList, setList, read, write, remove, fet
     try {
       const text = await fetchText(s.url);
       const store = parse(text);
+      if (!find(id)) return false; // removed meanwhile
       await write(fileOf(id), text);
       stores.set(id, store);
       pruneDone(id, store);
@@ -157,6 +169,19 @@ function createSubscriptions({ Store, getList, setList, read, write, remove, fet
     const due = list().filter((s) => force || dueAt(s) <= at);
     running = (async () => { for (const s of due) await refreshOne(s.id); })().finally(() => { running = null; schedule(); });
     return running;
+  }
+  // The list from a backup. A calendar that isn't in it goes, with its copy; one that is there already keeps what was
+  // fetched; the others are fetched now (not waited for).
+  async function replaceAll(next) {
+    const before = new Map(list().map((s) => [s.id, s]));
+    const same = (x) => { const old = before.get(x.id); return old && old.url === x.url ? old : null; };
+    for (const s of before.values()) {
+      if (next.some((x) => x.id === s.id && x.url === s.url)) continue;
+      stores.delete(s.id);
+      try { await remove(fileOf(s.id)); } catch (e) { /* already gone */ }
+    }
+    save(next.map((x) => { const old = same(x) || {}; return { ...x, updated: old.updated || 0, error: old.error || '', count: old.count || 0, tried: old.tried || 0, fails: old.fails || 0 }; }));
+    refresh().catch(() => {});
   }
   // when it is due: its refresh time after the last good copy, or a while after a try that failed
   const dueAt = (s) => (s.error ? (s.tried || 0) + RETRY[Math.min(RETRY.length, Math.max(1, s.fails || 1)) - 1] * 60000
@@ -231,7 +256,7 @@ function createSubscriptions({ Store, getList, setList, read, write, remove, fet
   }
   function stop() { if (timer != null) clearTimer(timer); timer = null; }
 
-  return { load, add, update, remove: removeSub, refresh, range, next, get, copyOf, list, stop, markDone, checkZone, REFRESH };
+  return { load, add, update, remove: removeSub, replaceAll, refresh, range, next, get, copyOf, list, stop, markDone, checkZone, REFRESH };
 }
 
 
@@ -252,4 +277,4 @@ function subscriptionChannels(subs, getStore, changed) {
   };
 }
 
-module.exports = { createSubscriptions, normalizeUrl, calendarName, isSubUid, splitUid, COLORS, guardReadOnly, subscriptionChannels, READ_ONLY };
+module.exports = { cleanSubscription, createSubscriptions, normalizeUrl, calendarName, isSubUid, splitUid, COLORS, guardReadOnly, subscriptionChannels, READ_ONLY };

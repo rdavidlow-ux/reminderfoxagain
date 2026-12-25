@@ -30,6 +30,7 @@ const { reminderFromEmail } = require('./maildate');
 const { listAlarms, dueAlarms, dismissAlarm, snoozeAlarm, upgradeKeys, keyParts } = require('../core/alarmlist');
 const { openFiles, noteTexts } = require('../core/startup');
 const { createSubscriptions, subscriptionChannels, guardReadOnly, isSubUid } = require('../core/subscriptions');
+const { addSettings, readSettings } = require('../core/settingsfile');
 
 const APP_NAME = 'ReminderFoxAgain';
 const HOUR = 3600000;
@@ -455,10 +456,20 @@ function createHost(ad) {
   }
 
   // ------------------------------------------------------------ backups
+  // one file with everything: reminders and list items, archived ones with their marks, and the settings (0.9.8)
   function combinedText() {
     const combo = new Store(store.toString());
     if (archive.count()) combo.import(archive.toString());
+    addSettings(combo, state, DEFAULT_SETTINGS);
     return combo.toString();
+  }
+  // The settings from a backup. The language is left to the page, which sets it last: the windows load afresh for it.
+  async function takeSettings({ settings, ticks }) {
+    const { language, subscriptions, ...rest } = settings;
+    if (ticks) state.subsDone = ticks;
+    setSettings(rest);
+    if (subscriptions) await subs.replaceAll(subscriptions);
+    return language != null && language !== (state.settings.language || '') ? language : null;
   }
   function backupNow() {
     const file = `${BACKUP_DIR}manual-${stamp()}.ics`;
@@ -476,12 +487,12 @@ function createHost(ad) {
     const name = uploads.has(file) ? uploads.get(file).name : baseName(file);
     const text = await textOf(file);
     const st = index.get(file) || { size: text.length, mtime: (uploads.get(file) || {}).mtime || now() };
-    let items = 0; let archived = 0; let error = null;
-    try { const s = new Store(text); for (const d of s.list()) { if (d.archivedAt) archived++; else items++; } } catch (e) { error = e.message; }
+    let items = 0; let archived = 0; let error = null; let settings = false;
+    try { const s = new Store(text); settings = !!readSettings(s, DEFAULT_SETTINGS); for (const d of s.list()) { if (d.archivedAt) archived++; else items++; } } catch (e) { error = e.message; }
     const kind = /^manual-/.test(name) ? 'Backup made by you' : /^before-restore-/.test(name) ? 'Saved before a restore'
       : /^before-import-/.test(name) ? 'Saved before an import replaced everything' : /^archive-before-list-/.test(name) ? 'The archive, before it became a list' : /^archive-/.test(name) ? 'Daily backup of the archive (earlier version)'
         : /^reminders-/.test(name) ? 'Daily backup' : 'Backup';
-    return { name, path: file, modified: st.mtime, size: st.size, items, archived, kind, error };
+    return { name, path: file, modified: st.mtime, size: st.size, items, archived, settings, kind, error };
   }
   async function listBackups() {
     const names = [...index.keys()].filter((f) => f.startsWith(BACKUP_DIR) && /\.ics$/i.test(f));
@@ -489,9 +500,11 @@ function createHost(ad) {
     for (const n of names) out.push(await describeBackup(n));
     return out.sort((a, b) => b.modified - a.modified);
   }
-  async function restoreBackup(file) {
+  // opts.settings: the settings in it too
+  async function restoreBackup(file, opts = {}) {
     const text = await textOf(file);
     const incoming = new Store(text);
+    const saved = opts.settings ? readSettings(incoming, DEFAULT_SETTINGS) : null;
     const name = uploads.has(file) ? uploads.get(file).name : baseName(file);
     const all = incoming.list();
     const live = all.filter((d) => !d.archivedAt).map((d) => d.uid);
@@ -515,12 +528,13 @@ function createHost(ad) {
       archive = next;
       put(ARCHIVE_FILE, archive.toString());
     }
+    const language = saved ? await takeSettings(saved) : null;
     const moved = archiveToList();
     if (moved) broadcast('settings:changed', state.settings);
     broadcast('data:changed');
     updateTray();
     checkAlarms();
-    return { items: store.count(), moved, list: ARCHIVE_LIST, safety: baseName(safety) };
+    return { items: store.count(), moved, list: ARCHIVE_LIST, safety: baseName(safety), language };
   }
 
   // ------------------------------------------------------------ import: files the page picked, kept here by token
@@ -763,7 +777,7 @@ function createHost(ad) {
     'backup:text': async (file) => ({ name: `ReminderFoxAgain-backup-${today()}.ics`, text: await textOf(file) }),
     'backup:list': () => listBackups(),
     'backup:describe': (file) => describeBackup(file),
-    'backup:restore': (file) => restoreBackup(file),
+    'backup:restore': (file, opts) => restoreBackup(file, opts || {}),
     'menu:click': (id) => menuClick(id),
     'host:t': (text, vars) => tr(String(text || ''), vars || {}),
     // ---- Thunderbird: emails, address books, invitations

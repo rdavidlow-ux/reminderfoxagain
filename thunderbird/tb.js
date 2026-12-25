@@ -12,6 +12,8 @@
 
   const $ = (id) => document.getElementById(id);
   const RF = () => window.__rf || {};
+  // The tab is closed, or Thunderbird quits, with something typed that isn't saved yet: Thunderbird asks first (0.9.8)
+  window.addEventListener('beforeunload', (e) => { if (RF().unsaved && RF().unsaved()) { e.preventDefault(); e.returnValue = true; } });
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // ---------------------------------------------------------------- Settings → Data → Import from ReminderFox…
@@ -103,7 +105,7 @@
   });
   $('tbInvCancel').addEventListener('click', () => dlg.close());
   // typed addresses aren't lost when Escape is pressed (keepTyped in app.js)
-  const typed = RF().keepTyped(dlg, { label: 'Create invitation', save: () => { $('tbInvGo').click(); return false; } });
+  const typed = RF().keepTyped(dlg, { label: 'Create invitation', save: () => { $('tbInvGo').click(); return RF().closes(dlg); } });
   dlg.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const emails = to.value.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean);

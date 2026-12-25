@@ -73,14 +73,26 @@
     return files ? call('upload', files) : null;
   }
 
+  // Asks for the permission to read the web sites of these addresses. Thunderbird only lets permissions.request run while
+  // it is handling the click (or Enter) itself, so it is called at once, before anything is awaited; when the sites are
+  // allowed already it answers true without asking.
+  function mayRead(urls) {
+    const origins = new Set();
+    for (const u of urls) { try { const x = new URL(String(u || '').trim().replace(/^webcals?:\/\//i, 'https://')); if (/^https?:$/.test(x.protocol)) origins.add(`${x.origin}/*`); } catch (e) { /* not an address */ } }
+    if (!origins.size || !(browser.permissions && browser.permissions.request)) return Promise.resolve(true);
+    try { return Promise.resolve(browser.permissions.request({ origins: [...origins] })); } catch (e) { return Promise.reject(e); }
+  }
+
   // ---------------------------------------------------------------- events from the background page
   const listeners = {};
+  // load the page afresh, but not while something typed isn't saved yet
+  const reload = () => { if (window.__rf && window.__rf.unsaved && window.__rf.unsaved()) setTimeout(reload, 1000); else location.reload(); };
   const CHANNELS = ['data:changed', 'settings:changed', 'alarms:update', 'alarms:ring', 'ui:new', 'ui:edit', 'ui:quick', 'ui:suspend', 'slider:update',
     'ui:import', 'ui:export', 'ui:settings', 'ui:goto', 'ui:side', 'ui:find', 'ui:importFiles', 'ui:alarms', 'save:state'];
   browser.runtime.onMessage.addListener((msg) => {
     if (!msg || msg.rf !== 'emit') return;
     if (msg.target && msg.target !== PAGE) return;
-    if (msg.ch === 'host:reload') { location.reload(); return; }
+    if (msg.ch === 'host:reload') { reload(); return; }
     // a Thunderbird shortcut: press the app's key here (Alt+Shift and the same letter as the desktop app), so the page's own keyboard handler does what it always does
     if (msg.ch === 'host:key') {
       const target = document.activeElement || document.body;
@@ -144,7 +156,7 @@
       const t = await pickAndUpload({ accept: ICS });
       return t ? call('backup:describe', t[0]) : null;
     },
-    backupRestore: (file) => call('backup:restore', file),
+    backupRestore: (file, opts) => call('backup:restore', file, opts),
     openBackups: async () => true, // no folder to show in an add-on (the Restore dialog lists the backups)
     meta: () => call('data:meta'),
     // "Data file": there is no folder to open, so it saves a copy of the reminders file instead
@@ -183,23 +195,14 @@
     alarmsList: (days) => call('alarms:list', days),
     // calendar subscriptions: Thunderbird asks once to let the add-on read the calendar's web site
     subsList: () => call('subs:list'),
-    // Thunderbird only lets permissions.request run while it is handling the click (or Enter) itself, so it is called
-    // at once, before anything is awaited; when the site is already allowed it answers true without asking.
-    subsAdd: (o) => {
-      let origin = '';
-      try { origin = new URL(String((o && o.url) || '').trim().replace(/^webcals?:\/\//i, 'https://')).origin; } catch (e) { origin = ''; }
-      let asked = Promise.resolve(true);
-      if (origin && /^https?:/.test(origin) && browser.permissions && browser.permissions.request) {
-        try { asked = Promise.resolve(browser.permissions.request({ origins: [`${origin}/*`] })); } catch (e) { asked = Promise.reject(e); }
-      }
-      return asked.then((ok) => {
-        if (!ok) throw new Error('ReminderFoxAgain needs your permission to read that web site.');
-        return call('subs:add', o);
-      });
-    },
+    subsAdd: (o) => mayRead([o && o.url]).then((ok) => {
+      if (!ok) throw new Error('ReminderFoxAgain needs your permission to read that web site.');
+      return call('subs:add', o);
+    }),
     subsUpdate: (id, patch) => call('subs:update', id, patch),
     subsRemove: (id) => call('subs:remove', id),
-    subsRefresh: (id) => call('subs:refresh', id),
+    // urls: the calendars' addresses. One that came with a backup from another computer was never allowed here.
+    subsRefresh: (id, urls) => mayRead(urls || []).catch(() => false).then(() => call('subs:refresh', id)),
     subsRange: (from, to, view) => call('subs:range', from, to, view),
     subsNext: (from, opts, view) => call('subs:next', from, opts, view),
     subsCopy: (uid) => call('subs:copy', uid),

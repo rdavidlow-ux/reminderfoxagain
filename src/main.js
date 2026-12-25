@@ -9,6 +9,7 @@ const { Store, dayKey, timeKey, setPhrases } = require('./core/store');
 const { listAlarms, dueAlarms, dismissAlarm, snoozeAlarm, upgradeKeys, keyParts } = require('./core/alarmlist');
 const { openFiles, noteTexts } = require('./core/startup');
 const { createSubscriptions, subscriptionChannels, guardReadOnly, isSubUid } = require('./core/subscriptions');
+const { addSettings, readSettings } = require('./core/settingsfile');
 const { writeAtomic, folderFiles } = require('./host/diskfiles');
 const I18N = require('./ui/i18n.js');
 
@@ -329,11 +330,27 @@ function createMain(showIt) {
         } catch (err) { /* no balloon support */ }
       }
     } else {
-      quitting = true;
-      app.quit();
+      e.preventDefault();
+      quit();
     }
   });
-  mainWin.on('closed', () => { mainWin = null; });
+  mainWin.on('closed', () => { mainWin = null; typed = false; });
+  mainWin.webContents.on('did-start-loading', () => { typed = false; });
+  mainWin.webContents.on('render-process-gone', () => { typed = false; });
+  // Windows shuts down or you log off with something typed: Windows then says that this app isn't ready yet
+  mainWin.on('query-session-end', (e) => { if (typed) { e.preventDefault(); quit(); } });
+}
+// Quitting, from the tray, the macOS menu, the window's ✕ or the system. Something typed that isn't saved yet is asked
+// about first, in the window (0.9.8). A window that doesn't answer doesn't keep the app from quitting.
+let typed = false; // told by the page
+let quitTimer = null;
+function reallyQuit() { clearTimeout(quitTimer); quitting = true; app.quit(); }
+function quit() {
+  if (!typed || !mainWin || mainWin.isDestroyed()) { reallyQuit(); return; }
+  showMain();
+  clearTimeout(quitTimer);
+  quitTimer = setTimeout(reallyQuit, 3000);
+  send(mainWin, 'ui:leave');
 }
 function showMain() {
   if (!mainWin || mainWin.isDestroyed()) createMain(true);
@@ -472,7 +489,7 @@ function trayMenu() {
     { label: tr("Show today's reminders"), click: () => showSlider(true) },
     { label: tr('Alarms…'), click: () => { showMain(); send(mainWin, 'ui:alarms'); } },
     { type: 'separator' },
-    { label: tr('Quit {app}', { app: APP_NAME }), click: () => { quitting = true; app.quit(); } },
+    { label: tr('Quit {app}', { app: APP_NAME }), click: quit },
   ]);
 }
 // Linux: GNOME shows tray icons only with the AppIndicator extension (a StatusNotifier watcher on D-Bus). Without one,
@@ -579,7 +596,7 @@ function appMenuTemplate() {
       { type: 'separator' },
       { role: 'hide', label: tr('Hide {app}', { app: APP_NAME }) }, { role: 'hideOthers' }, { role: 'unhide' },
       { type: 'separator' },
-      { label: tr('Quit {app}', { app: APP_NAME }), accelerator: 'Command+Q', click: () => { quitting = true; app.quit(); } },
+      { label: tr('Quit {app}', { app: APP_NAME }), accelerator: 'Command+Q', click: quit },
     ] },
     { label: tr('File'), submenu: [
       { label: tr('Add reminder…'), accelerator: 'Alt+Shift+A', click: ui('ui:new', { kind: 'event' }) },
@@ -732,6 +749,25 @@ function armSlider() {
   if (state.settings.sliderEnabled && every > 0) sliderTimer = setInterval(() => showSlider(false), every * 60000);
 }
 
+// ---------------------------------------------------------------- settings
+function setSettings(patch) {
+  if (patch && 'closeToTray' in patch) patch = { ...patch, closeToTrayChosen: true };
+  state.settings = { ...state.settings, ...(patch || {}) };
+  delete state.settings.snoozeMinutes;
+  saveState(true);
+  if (patch && 'startWithWindows' in patch) applyLoginItem();
+  if (patch && 'language' in patch) setTimeout(buildAppMenu, 60);
+  if (patch && ('theme' in patch || 'customThemes' in patch)) applyNativeTheme();
+  if (patch && 'textSize' in patch) for (const w of [mainWin, alarmWin, sliderWin]) applyZoom(w);
+  if (patch && Object.keys(patch).some((k) => k.startsWith('slider'))) armSlider();
+  if (patch && Object.keys(patch).some((k) => /Label$|tooltipUpcoming|upcomingDays|timeFormat/.test(k))) updateTray();
+  if (patch && 'soundFile' in patch && !patch.soundFile) soundCache = null;
+  if (patch && 'language' in patch) setTimeout(applyLanguage, 50);
+  broadcast('settings:changed', state.settings);
+  send(alarmWin, 'alarms:update', { alarms: currentAlarms, settings: state.settings });
+  return state.settings;
+}
+
 // ---------------------------------------------------------------- text size
 function applyZoom(win) {
   if (!win || win.isDestroyed()) return;
@@ -757,11 +793,21 @@ function soundData() {
 
 // ---------------------------------------------------------------- backups
 function stamp() { const d = new Date(); return `${today()}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}${String(d.getSeconds()).padStart(2, '0')}`; }
-// one file with everything: reminders and to-dos, plus archived items (they keep their archive marks)
+// one file with everything: reminders and to-dos, plus archived items (they keep their archive marks), and the settings
+// (0.9.8, see settingsfile.js)
 function combinedText() {
   const combo = new Store(store.toString());
   if (archive.count()) combo.import(archive.toString());
+  addSettings(combo, state, DEFAULT_SETTINGS);
   return combo.toString();
+}
+// The settings from a backup. The language is left to the page, which sets it last: the windows load afresh for it.
+async function takeSettings({ settings, ticks }) {
+  const { language, subscriptions, ...rest } = settings;
+  if (ticks) state.subsDone = ticks;
+  setSettings(rest);
+  if (subscriptions) await subs.replaceAll(subscriptions);
+  return language != null && language !== (state.settings.language || '') ? language : null;
 }
 function backupNow() {
   fs.mkdirSync(BACKUP_DIR, { recursive: true });
@@ -772,15 +818,16 @@ function backupNow() {
 function describeBackup(file) {
   const name = path.basename(file);
   const st = fs.statSync(file);
-  let items = 0; let archived = 0; let error = null;
+  let items = 0; let archived = 0; let error = null; let settings = false;
   try {
     const s = new Store(fs.readFileSync(file, 'utf8'));
+    settings = !!readSettings(s, DEFAULT_SETTINGS);
     for (const d of s.list()) { if (d.archivedAt) archived++; else items++; }
   } catch (e) { error = e.message; }
   const kind = /^manual-/.test(name) ? 'Backup made by you' : /^before-restore-/.test(name) ? 'Saved before a restore'
     : /^before-import-/.test(name) ? 'Saved before an import replaced everything' : /^archive-before-list-/.test(name) ? 'The archive, before it became a list' : /^archive-/.test(name) ? 'Daily backup of the archive (earlier version)'
       : /^reminders-/.test(name) ? 'Daily backup' : 'Backup';
-  return { name, path: file, modified: st.mtimeMs, size: st.size, items, archived, kind, error };
+  return { name, path: file, modified: st.mtimeMs, size: st.size, items, archived, settings, kind, error };
 }
 function listBackups() {
   let names = [];
@@ -789,9 +836,11 @@ function listBackups() {
 }
 // Replaces the reminders (and the archive, when the backup has archived items or is an archive backup) with a backup.
 // The current data is saved first as backups/before-restore-<time>.ics, so a restore can itself be undone.
-function restoreBackup(file) {
+// opts.settings: the settings in it too.
+async function restoreBackup(file, opts = {}) {
   const text = fs.readFileSync(file, 'utf8');
   const incoming = new Store(text); // throws a clear error for a file that isn't a calendar
+  const saved = opts.settings ? readSettings(incoming, DEFAULT_SETTINGS) : null;
   const name = path.basename(file);
   const all = incoming.list();
   const live = all.filter((d) => !d.archivedAt).map((d) => d.uid);
@@ -816,12 +865,13 @@ function restoreBackup(file) {
     archive = next;
     writeAtomic(ARCHIVE_FILE, archive.toString());
   }
+  const language = saved ? await takeSettings(saved) : null;
   const moved = archiveToList();
   if (moved) broadcast('settings:changed', state.settings);
   broadcast('data:changed');
   updateTray();
   checkAlarms();
-  return { items: store.count(), moved, list: ARCHIVE_LIST, safety: path.basename(safety) };
+  return { items: store.count(), moved, list: ARCHIVE_LIST, safety: path.basename(safety), language };
 }
 function armSnoozeTimer(now) {
   clearTimeout(snoozeTimer);
@@ -1027,26 +1077,12 @@ function setupIpc() {
   handle('data:complete', (e, uid, done, occ) => { if (isSubUid(uid)) return subs.markDone(uid, done, occ); const r = store.setCompleted(uid, done, occ); changed(); return r; });
   // calendar subscriptions (read-only calendars from a web address)
   for (const [ch, fn] of Object.entries(subscriptionChannels(subs, () => store, changed))) handle(ch, (e, ...a) => fn(...a));
+  handle('app:typed', (e, on) => { typed = !!on; return true; });
+  handle('app:leave', (e, answer) => { clearTimeout(quitTimer); if (answer === 'yes') setTimeout(reallyQuit, 50); return true; });
   handle('data:meta', () => meta());
   handle('data:openFolder', () => { if (exists(DATA_FILE)) shell.showItemInFolder(DATA_FILE); else shell.openPath(DATA_DIR); return true; });
   handle('open:url', (e, u) => openExternal(u));
-  handle('settings:set', (e, patch) => {
-    if (patch && 'closeToTray' in patch) patch = { ...patch, closeToTrayChosen: true };
-    state.settings = { ...state.settings, ...(patch || {}) };
-    delete state.settings.snoozeMinutes;
-    saveState(true);
-    if (patch && 'startWithWindows' in patch) applyLoginItem();
-    if (patch && 'language' in patch) setTimeout(buildAppMenu, 60);
-    if (patch && ('theme' in patch || 'customThemes' in patch)) applyNativeTheme();
-    if (patch && 'textSize' in patch) for (const w of [mainWin, alarmWin, sliderWin]) applyZoom(w);
-    if (patch && Object.keys(patch).some((k) => k.startsWith('slider'))) armSlider();
-    if (patch && Object.keys(patch).some((k) => /Label$|tooltipUpcoming|upcomingDays|timeFormat/.test(k))) updateTray();
-    if (patch && 'soundFile' in patch && !patch.soundFile) soundCache = null;
-    if (patch && 'language' in patch) setTimeout(applyLanguage, 50);
-    broadcast('settings:changed', state.settings);
-    send(alarmWin, 'alarms:update', { alarms: currentAlarms, settings: state.settings });
-    return state.settings;
-  });
+  handle('settings:set', (e, patch) => setSettings(patch));
   handle('ics:import', async (e) => {
     const r = await dialog.showOpenDialog(parentOf(e), { title: tr('Import iCalendar file'), filters: icsFilters(), properties: ['openFile', 'multiSelections'] });
     if (r.canceled || !r.filePaths.length) return null;
@@ -1225,7 +1261,7 @@ function setupIpc() {
     if (r.canceled || !r.filePaths.length) return null;
     return describeBackup(offer(r.filePaths)[0]);
   });
-  handle('backup:restore', (e, file) => restoreBackup(chosen(file)));
+  handle('backup:restore', (e, file, opts) => restoreBackup(chosen(file), opts || {}));
   handle('backup:openFolder', () => { fs.mkdirSync(BACKUP_DIR, { recursive: true }); shell.openPath(BACKUP_DIR); return true; });
 }
 
@@ -1266,7 +1302,11 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on('second-instance', () => { if (opened) showMain(); });
   let opened = false; // until the files are read, there is nothing to save
-  app.on('before-quit', () => { quitting = true; if (opened) { state.lastCheck = Date.now(); saveAgain(); saveState(true); } });
+  app.on('before-quit', (e) => {
+    if (opened) { state.lastCheck = Date.now(); saveAgain(); saveState(true); }
+    if (!quitting && typed) { e.preventDefault(); quit(); return; } // the system asked (the macOS Dock, a log-out)
+    quitting = true;
+  });
   app.on('window-all-closed', () => { if (IS_MAC && !quitting) return; if (quitting || !tray) app.quit(); });
   app.on('activate', () => { if (IS_MAC && opened) showMain(); }); // the Dock icon
   app.whenReady().then(async () => {

@@ -123,11 +123,18 @@
   // What was typed isn't lost (0.9.7). Escape closes a window at once, unless something in it was changed and isn't saved
   // yet: then it asks first. The window's Cancel button still closes it at once. For the window d: save() does what its
   // main button (label) does, and says whether it is done; more() is what was chosen besides the fields.
+  const guards = []; // the windows that hold typed text, the one opened last at the end
   function keepTyped(d, { save, label = 'Save', more }) {
     const now = () => JSON.stringify([[...d.querySelectorAll('input,select,textarea')].filter((el) => el.type !== 'radio').map((el) => (el.type === 'checkbox' ? el.checked : el.value)), more ? more() : null]);
     let was = null; let asking = null;
     const g = {
-      start() { was = now(); }, // call it when the window is filled in
+      d,
+      // call it when the window is filled in
+      start() {
+        was = now();
+        for (let i = guards.length - 1; i >= 0; i--) if (guards[i] === g || !guards[i].d.isConnected) guards.splice(i, 1);
+        guards.push(g);
+      },
       changed: () => d.open && was != null && now() !== was,
       // → true when the window may be closed, or filled in with something else
       leave() {
@@ -135,7 +142,7 @@
         if (!asking) {
           asking = confirmDlg('Save your changes?', '<div>What you entered here isn\'t saved yet.</div>',
             [{ label: 'Keep editing', value: 'keep' }, { label: "Don't save", value: 'drop' }, { label, cls: 'primary', value: 'save' }])
-            .then((v) => (v === 'save' ? save() : v === 'drop')).finally(() => { asking = null; });
+            .finally(() => { asking = null; }).then((v) => (v === 'save' ? save() : v === 'drop'));
         }
         return asking;
       },
@@ -144,6 +151,31 @@
     d.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) esc(e); });
     d.addEventListener('cancel', (e) => { if (e.target === d) esc(e); });
     return g;
+  }
+  // a window whose main button was pressed closes by itself once that is done: → true, or false when it stays open
+  const closes = (d) => new Promise((resolve) => {
+    if (!d.open) { resolve(true); return; }
+    const t = setTimeout(() => resolve(!d.open), 3000);
+    d.addEventListener('close', () => { clearTimeout(t); resolve(true); }, { once: true });
+  });
+  // The whole window goes (0.9.8): the app quits, or the Thunderbird tab is closed. unsaved(): is something typed that
+  // isn't saved yet? leaveAll() asks about each such window, the one in front first: → true when nothing is left to lose.
+  const unsaved = () => guards.some((g) => g.changed());
+  async function leaveAll() {
+    for (const g of [...guards].reverse()) {
+      if (!g.changed()) continue;
+      if (!(await g.leave())) return false;
+      if (g.d.open) g.d.close();
+    }
+    return true;
+  }
+  // The desktop app is told when there is something, and when there no longer is; about to quit, it has the window ask.
+  // (In Thunderbird the tab itself asks: thunderbird/tb.js.)
+  if (window.rf.leave) {
+    let told = null; let due = 0;
+    const tell = () => { due = 0; const t = unsaved(); if (t !== told) { told = t; window.rf.typed(t); } };
+    for (const ev of ['input', 'change', 'click', 'close']) document.addEventListener(ev, () => { if (!due) due = setTimeout(tell, 50); }, true);
+    window.rf.on('ui:leave', async () => { window.rf.leave('asking'); if (await leaveAll()) window.rf.leave('yes'); });
   }
 
   function matches(r, q) {
@@ -2283,7 +2315,7 @@
   // ---------------------------------------------------------------- start
   window.__rf = {
     S, openEditor, setTab, selectDay, refresh, renderMain, renderSide, applyColumns, toast, confirmDlg, message, guard, setSetting, goToDate,
-    curList, showList, listName, keepTyped, scrollToDay, fillThemes, applyTheme, anchorOf, duplicate, reorder, moveSelected, mapUrl, openMap, renderAlarmState, updateBadge, DEFAULT_LIST, plural, todoTab, TIMED_ALARMS,
+    curList, showList, listName, keepTyped, closes, unsaved, scrollToDay, fillThemes, applyTheme, anchorOf, duplicate, reorder, moveSelected, mapUrl, openMap, renderAlarmState, updateBadge, DEFAULT_LIST, plural, todoTab, TIMED_ALARMS,
   };
   (async () => {
     await guard(refresh());

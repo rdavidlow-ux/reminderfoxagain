@@ -54,6 +54,8 @@ run place-themes bills place-themes.js
 run long-events basic long-events.js
 run typed-text basic typed-text.js
 RF_LANG=de run own-names basic own-names.js
+run quit-typed basic quit-typed.js
+[ -d "$TMP/quit-typed" ] && echo "E2E quitting: what was typed is saved: $(grep -c 'DESCRIPTION:Bring the referral' "$TMP/quit-typed/reminders.ics") (expected 1)$(grep -q 'DESCRIPTION:Bring the referral' "$TMP/quit-typed/reminders.ics" || echo '  WRONG')" | tee "$TMP/quit-saved.log"
 # files that are damaged or can't be written or read, and alarms missed while the app was closed (0.9.6)
 BREAK=damaged run files-damaged basic files-damaged.js
 BREAK=lost run files-lost basic files-lost.js
