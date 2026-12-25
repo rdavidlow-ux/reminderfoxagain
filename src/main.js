@@ -1274,6 +1274,9 @@ if (!app.requestSingleInstanceLock()) {
     const { session } = require('electron');
     session.defaultSession.setPermissionRequestHandler((wc, permission, done) => done(false));
     session.defaultSession.setPermissionCheckHandler(() => false);
+    // No window checks spelling (webPrefs). Without this, Electron still fetches a dictionary from Google at every start on
+    // Windows and Linux; an empty list, set right here, cancels that before it begins.
+    session.defaultSession.setSpellCheckerLanguages([]);
     fs.mkdirSync(DATA_DIR, { recursive: true });
     if (!(await openData())) { app.exit(0); return; }
     opened = true;

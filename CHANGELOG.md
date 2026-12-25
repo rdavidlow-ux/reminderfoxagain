@@ -38,6 +38,9 @@ And:
   nothing. Nothing is written to the disk while nothing changes; before, the settings were written every 15 seconds.
 - **Electron 44.13.3** (was 44.10.2), for the security fixes since November, one of them critical. On Windows this update
   needs the runtime parts too; without them the setup says so and changes nothing. The build tools are updated as well.
+- **The desktop app contacts nothing at the start.** Electron's spell checker, which the app doesn't use, fetched a
+  dictionary from a Google address at every start on Windows and Linux. A new check watches that the app makes no
+  connection by itself.
 - `state.json` has three new entries (`keyFormat`, `waiting`, `lastCheck`), and the keys of answered alarms are written
   another way. They are converted at the first start; going back to 0.9.5.2 only means that answered alarms of the last
   two days can ring again.

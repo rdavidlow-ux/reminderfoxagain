@@ -70,6 +70,15 @@ chk("the settings are as they were", fs.readFileSync(a, "utf8") === fs.readFileS
 chk("nothing new in the folder", fs.readdirSync(dir).sort().join(" "), "reminders.ics state.json");
 ' "$TMP/asked.txt" "$TMP/kept.json" "$d/state.json" "$d" | tee "$TMP/files-locked.log"
 fi
+if [ -z "${ONLY:-}" ] || [[ " $ONLY " == *" no-connections "* ]]; then
+echo "== no-connections"   # started and used without a calendar subscription, the app contacts no address (0.9.6)
+d="$TMP/no-connections"; node tools/sample-data.js "$d" basic >/dev/null
+XDG_CONFIG_HOME="$TMP/profile-net" RF_DATA_DIR="$d" RF_SCREENSHOT="$TMP/net.png" RF_SCRIPT="$(pwd)/tools/ui/none.js" timeout 60 xvfb-run -a ./node_modules/.bin/electron tools/console-wrapper.js --no-sandbox --disable-gpu "--log-net-log=$TMP/net.json" >/dev/null 2>&1
+node -e '
+const t = require("fs").readFileSync(process.argv[1], "utf8"); const found = [...new Set(t.match(/https?:\/\/[^"\\ ]+/g) || [])].join(" ") || "none";
+console.log(`E2E addresses the app contacts by itself: ${found} (expected none)${found === "none" && t.length > 1000 ? "" : "  WRONG"}`);
+' "$TMP/net.json" | tee "$TMP/no-connections.log"
+fi
 # languages: chosen for the run, taken from the system locale, picked in Settings (used from the next start), right-to-left
 RF_LANG=de run i18n-de basic i18n.js
 LANG=fr_FR.UTF-8 LC_ALL=fr_FR.UTF-8 LANGUAGE=fr run i18n-system-fr basic i18n.js
