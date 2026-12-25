@@ -328,7 +328,7 @@
 327| Samme dag, kl. {time}
 328| Dagen før, kl. {time}
 329| Vises som: {s}. <year> tæller årene siden da; <year#> viser kun tallet.
-330| Importeret i tidszonen {zone} — vises i din lokale tid. Ved gem gemmes den i lokal tid.
+330| Dette element beholder tidszonen {zone}. Tiderne her er i din lokale tid.
 331| Angiv en beskrivelse.
 332| Vælg fristen, eller sæt flueben ved »Ingen dato«.
 333| Vælg en dato.
@@ -998,3 +998,19 @@
 997| Hver anden uge
 998| Flere gentagelsesmuligheder…
 999| {name}: {detail}
+1000| Din arkivfil kunne ikke læses. Den blev gemt som {file}.
+1001| Din indstillingsfil var beskadiget og kunne ikke læses. ReminderFoxAgain bruger i stedet kopien fra {date}. Den beskadigede fil blev gemt som {file}.
+1002| Din indstillingsfil var beskadiget og kunne ikke læses, så dine indstillinger, tomme lister og kalenderabonnementer begynder forfra. Den beskadigede fil blev gemt som {file}.
+1003| Din påmindelsesfil var beskadiget og kunne ikke læses. ReminderFoxAgain bruger i stedet sikkerhedskopien fra {date} ({items}); senere ændringer mangler måske. Den beskadigede fil blev gemt som {file}.
+1004| Din påmindelsesfil var beskadiget og kunne ikke læses, og der er ingen sikkerhedskopi at bruge i stedet, så din liste er tom. Den beskadigede fil blev gemt som {file}.
+1005| Dine påmindelser kunne ikke åbnes lige nu. ReminderFoxAgain bliver ved med at prøve, og intet er ændret. Hvis denne besked bliver stående, så genstart {app}.
+1006| ReminderFoxAgain kan ikke åbne dine påmindelser
+1007| Måske bruger et andet program filen, f.eks. et antivirusprogram eller en sikkerhedskopiering. Intet er ændret. ({why})
+1008| Prøv igen
+1009| Afslut
+1010| ReminderFoxAgain kunne ikke starte
+1011| Dine seneste ændringer er ikke gemt endnu. ReminderFoxAgain bliver ved med at prøve, så lad det være åbent.
+1012| Gem en kopi…
+1013| En af dine filer kunne ikke læses
+1014| Også overset: {dates}
+1015| Også overset: {dates} og {n} mere

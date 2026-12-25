@@ -116,6 +116,31 @@ test('reliable 5. an answered alarm stays answered when the computer changes tim
   } finally { if (before === undefined) delete process.env.TZ; else process.env.TZ = before; }
 });
 
+test('reliable 5b. the time zone changes while the app is running: times stay what the clock on the wall says', async () => {
+  const before = process.env.TZ;
+  try {
+    process.env.TZ = 'America/Toronto';
+    const tb = await running(undefined, T(2027, 1, 8, 8), SLOWLY);
+    await tb.call('data:save', at('Pills', '2027-01-08', '09:00', { repeat: { freq: 'DAILY', interval: 1, end: 'never' } }));
+    const url = 'https://cal.example.com/school.ics';
+    tb.log.web.set(url, cal('BEGIN:VEVENT', 'UID:s@x', 'DTSTART:20270109T080000', 'SUMMARY:Bake sale', 'END:VEVENT'));
+    await tb.call('subs:add', { url });
+    await tb.advance(12 * HOUR); // Friday, 8 in the evening
+    await tb.call('alarm:dismissAll');
+    const saturday = async () => [...await tb.call('data:range', T(2027, 1, 9), T(2027, 1, 10), {}), ...await tb.call('subs:range', T(2027, 1, 9), T(2027, 1, 10), 'month')].map((r) => `${r.summary} ${r.time} ${new Date(r.start).toISOString()}`);
+    assert.deepEqual(await saturday(), ['Pills 09:00 2027-01-09T14:00:00.000Z', 'Bake sale 08:00 2027-01-09T13:00:00.000Z']);
+    process.env.TZ = 'Europe/London'; // it is 1:00 there
+    tb.log.emits.length = 0;
+    await tb.advance(10 * MIN);
+    assert.equal(tb.log.emits.filter((e) => e.ch === 'data:changed').length, 1); // the windows are drawn again, once
+    assert.deepEqual(await saturday(), ['Pills 09:00 2027-01-09T09:00:00.000Z', 'Bake sale 08:00 2027-01-09T08:00:00.000Z']);
+    await tb.advance(7 * HOUR); // 8:10 in London
+    assert.equal(names(await ringing(tb)), '');
+    await tb.advance(HOUR);
+    assert.deepEqual((await ringing(tb)).map((a) => `${a.summary} ${new Date(a.at).toISOString()}`), ['Pills 2027-01-09T09:00:00.000Z']);
+  } finally { if (before === undefined) delete process.env.TZ; else process.env.TZ = before; }
+});
+
 test('reliable 6. alarms answered or snoozed before 0.9.6 stay that way', async () => {
   const tb = await running(undefined, T(2027, 1, 8, 8));
   const a = await tb.call('data:save', at('Answered', '2027-01-08', '09:00'));
@@ -131,6 +156,18 @@ test('reliable 6. alarms answered or snoozed before 0.9.6 stay that way', async 
   assert.equal(names(await ringing(next)), '');
   await next.advance(2 * HOUR + MIN);
   assert.equal(names(await ringing(next)), 'Snoozed');
+});
+
+test('reliable 6b. updating from 0.9.5.2 after a weekend: what fell due since it last ran rings', async () => {
+  const tb = await running(undefined, T(2027, 1, 7, 16)); // Thursday
+  await tb.call('data:save', at('Pay the rent', '2027-01-08', '17:00'));
+  await tb.call('data:save', at('Answered', '2027-01-07', '15:55'));
+  await tb.host.flush();
+  // its state had no "last check", but the file was written with every check
+  const old = { settings: { welcomeDone: true }, dismissed: {}, snoozed: {}, quickAlarms: [] };
+  tb.files.set('state.json', { text: JSON.stringify(old), mtime: T(2027, 1, 7, 18) });
+  const monday = await running(tb.files, T(2027, 1, 11, 9));
+  assert.equal(names(await ringing(monday)), 'Pay the rent');
 });
 
 test('reliable 7. a snoozed reminder that is ticked meanwhile does not ring again', async () => {

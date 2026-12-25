@@ -328,7 +328,7 @@
 327| Aznap, {time}-kor
 328| Előző nap, {time}-kor
 329| Így jelenik meg: {s}. A <year> az azóta eltelt éveket számolja; a <year#> csak a számot mutatja.
-330| Importálva a(z) {zone} időzónában — helyi időben jelenik meg. Mentéskor helyi időben tárolódik.
+330| Ez az elem megtartja a(z) {zone} időzónát. Az itt látható időpontok helyi idő szerintiek.
 331| Adjon meg egy leírást.
 332| Válassza ki a határidőt, vagy jelölje be: „Nincs dátum”.
 333| Válasszon dátumot.
@@ -998,3 +998,19 @@
 997| Kéthetente
 998| További ismétlési beállítások…
 999| {name}: {detail}
+1000| Az archívumfájl nem olvasható. Megőrizve {file} néven.
+1001| A beállításfájl sérült, ezért nem olvasható. A ReminderFoxAgain helyette az ekkori másolatát használja: {date}. A sérült fájl megőrizve {file} néven.
+1002| A beállításfájl sérült, ezért nem olvasható, így a beállítások, az üres listák és a feliratkozott naptárak elölről kezdődnek. A sérült fájl megőrizve {file} néven.
+1003| Az emlékeztetőfájl sérült, ezért nem olvasható. A ReminderFoxAgain helyette az ekkori biztonsági mentést használja: {date} ({items}); a későbbi módosítások hiányozhatnak. A sérült fájl megőrizve {file} néven.
+1004| Az emlékeztetőfájl sérült, ezért nem olvasható, és nincs helyette használható biztonsági mentés, így a listája üres. A sérült fájl megőrizve {file} néven.
+1005| Az emlékeztetőit most nem sikerült megnyitni. A ReminderFoxAgain tovább próbálkozik, és semmi sem változott. Ha ez az üzenet nem tűnik el, indítsa újra ezt: {app}.
+1006| A ReminderFoxAgain nem tudja megnyitni az emlékeztetőit
+1007| Lehet, hogy egy másik program használja a fájlt, például egy víruskereső vagy egy biztonsági mentés. Semmi sem változott. ({why})
+1008| Újra
+1009| Kilépés
+1010| A ReminderFoxAgain nem tudott elindulni
+1011| A legutóbbi módosításai még nincsenek mentve. A ReminderFoxAgain tovább próbálkozik, ezért kérjük, hagyja nyitva.
+1012| Másolat mentése…
+1013| Az egyik fájlja nem olvasható
+1014| Ez is kimaradt: {dates}
+1015| Ez is kimaradt: {dates} és még {n}

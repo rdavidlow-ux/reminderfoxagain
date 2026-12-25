@@ -36,6 +36,11 @@ run shortcuts.js
 run import-month.js
 run view-options.js
 run --sample bills place-themes.js
+run --break damaged files-damaged.js
+run --break lost files-lost.js
+run files-refused.js
+run --break closed files-closed.js,files-opened.js
+run --break missed --alarm alarm-missed.js none.js
 run --lang de i18n.js
 run --lang ar i18n.js
 for w in 820 990 1180; do run --size ${w}x760 --sample bills layout.js; run --size ${w}x760 layout.js; done

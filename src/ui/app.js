@@ -159,7 +159,7 @@
   // can't be opened yet. Told in a dialog, and in the list as long as it is empty because of it.
   async function tellAboutFiles() {
     const lost = (S.meta.loadFiles || []).includes('reminders');
-    const go = await confirmDlg(lost || S.meta.closed ? 'Could not read your reminders file' : 'Could not read one of your files', `<div>${esc(S.meta.loadError)}</div>`,
+    const go = await confirmDlg(lost || S.meta.closed ? 'Could not read your reminders file' : 'Could not read one of your files', `<div class="lines">${esc(S.meta.loadError)}</div>`,
       [...(lost ? [{ label: 'Restore from a backup…', value: 'restore' }] : []), { label: 'OK', cls: 'primary', value: true }]);
     if (go === 'restore') await FX('openRestore');
   }
@@ -552,7 +552,7 @@
     if (!rows.length) {
       RF.setHTML(listView, S.search.trim()
         ? '<div class="empty"><h3>Nothing matches your search</h3><div>Try different words.</div></div>'
-        : S.meta.loadError && !S.meta.count ? `<div class="empty"><h3>No reminders here</h3><div class="bad-text">${esc(S.meta.loadError)}</div></div>`
+        : S.meta.loadError && !S.meta.count ? `<div class="empty"><h3>No reminders here</h3><div class="bad-text lines">${esc(S.meta.loadError)}</div></div>`
           : '<div class="empty"><h3>No reminders here</h3><div>Click ＋ Reminder to add one, or choose a different view.</div></div>');
     } else {
       const sep = S.filter !== 'day' || S.search.trim();
@@ -1144,7 +1144,7 @@
         job.again = false;
         await loadMeta();
         updateCalButtons();
-        S.welcome = S.meta.count === 0 && !S.meta.archiveCount && !S.settings.welcomeDone;
+        S.welcome = S.meta.count === 0 && !S.meta.archiveCount && !S.settings.welcomeDone && !S.meta.loadError; // (an empty list because of a damaged file isn't a new one)
         await Promise.all([renderMain('changed'), renderSide(), updateCounts()]);
       } while (job.again);
     })().finally(() => { refreshing = null; });
@@ -1909,9 +1909,8 @@
   async function renderWelcome() {
     $('remHint').textContent = plural(0, 'reminder', 'reminders');
     S.oldFiles = (await guard(window.rf.findOld())) || [];
-    const err = S.meta.loadError ? `<div style="color:var(--danger);margin-top:10px">${esc(S.meta.loadError)}</div>` : '';
     const olds = S.oldFiles.map((f, i) => `<div class="opt" data-w="old" data-i="${i}"><span style="font-size:22px">🦊</span><div><b>Import from your ReminderFox add-on</b><small>${esc(T('{path} — last changed {date}', { path: f.path, date: fmt.date(f.modified) }))}</small></div></div>`).join('');
-    RF.setHTML(listView, `<div class="welcome"><img src="../../assets/icon.png" alt=""><h2>Welcome to ReminderFoxAgain</h2><div>Your reminders, to-dos and alarms as a Windows app — a tribute to the original ReminderFox add-on.</div>${err}<div class="opts">${olds}` +
+    RF.setHTML(listView, `<div class="welcome"><img src="../../assets/icon.png" alt=""><h2>Welcome to ReminderFoxAgain</h2><div>Your reminders, to-dos and alarms as a Windows app — a tribute to the original ReminderFox add-on.</div><div class="opts">${olds}` +
       '<div class="opt" data-w="pick"><span style="font-size:22px">📂</span><div><b>Import a reminderfox.ics or other calendar file…</b><small>From the ReminderFox add-on (in your Firefox/Thunderbird profile\'s "reminderfox" folder), Outlook, Google Calendar…</small></div></div>' +
       '<div class="opt" data-w="fresh"><span style="font-size:22px">✨</span><div><b>Start with an empty list</b><small>You can import later from Settings → Data.</small></div></div></div></div>');
   }
@@ -2258,6 +2257,6 @@
     let reopen = '';
     try { reopen = sessionStorage.getItem('rf-reopen') || ''; sessionStorage.removeItem('rf-reopen'); } catch (e) { /* none */ }
     if (reopen) { openSettings(); FX('showPanel', reopen); }
-    if (S.meta.loadError && !S.welcome) await tellAboutFiles(); // (the welcome page shows it itself)
+    if (S.meta.loadError) await tellAboutFiles();
   })();
 })();

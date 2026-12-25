@@ -343,6 +343,7 @@ function createHost(ad) {
     if (closed) return;
     const at = now();
     if (unsaved.size) writeAgain();
+    if ([store.checkZone(), subs.checkZone()].includes(true)) broadcast('data:changed'); // travelled to another time zone
     try { if (store.syncUntilDone(at)) { saveData(); broadcast('data:changed'); } } catch (e) { console.error('until-done', e.message); }
     let stateChanged = false;
     try { const r = dueAlarms({ store, state, at, quickRow }); currentAlarms = r.due; stateChanged = r.changed; } catch (e) { console.error('alarms', e.message); }
@@ -907,7 +908,7 @@ function createHost(ad) {
     await loadLanguage();
     store = got.store; archive = got.archive; archiveBroken = got.archiveBroken;
     const when = (ms) => `${new Date(ms).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })}, ${fmtTime(ms)}`;
-    loadError = got.notes.length ? noteTexts(got.notes, tr, when).join(' ') : null;
+    loadError = got.notes.length ? noteTexts(got.notes, tr, when).join('\n\n') : null;
     loadFiles = got.notes.map((n) => n.file);
     if (got.recovered.store) put(DATA_FILE, store.toString());
     if (upgradeKeys(state, store) || got.stateBad) saveState(true);
@@ -920,7 +921,7 @@ function createHost(ad) {
     armSlider();
     T.set(() => showSlider(false), 8000);
     if (loadError) { // not only in a window that may not be open
-      try { ad.notify(APP_NAME, loadError); } catch (e) { /* optional */ }
+      try { ad.notify(APP_NAME, loadError.replace(/\s+/g, ' ')); } catch (e) { /* optional */ }
       Promise.resolve(ad.windows.showMain()).catch(() => { /* shown when the window is opened */ });
     }
   }

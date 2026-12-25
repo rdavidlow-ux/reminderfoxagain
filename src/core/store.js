@@ -80,6 +80,7 @@ function dateTime(dateKeyStr, time) {
   return ICAL.Time.fromData({ year: y, month: m, day: d, hour: hh, minute: mm, second: 0, isDate: false });
 }
 const utcNow = () => ICAL.Time.fromJSDate(new Date(), true);
+const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone; // the computer's, such as "America/Toronto"
 function utcStamp(msValue) {
   const d = new Date(msValue);
   return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
@@ -377,7 +378,7 @@ function describeRecur(rep, startDate) {
 
 // ---------------------------------------------------------------- the store
 class Store {
-  constructor(text) { this.clock = null; this.load(text); }
+  constructor(text) { this.clock = null; this.zone = timeZone(); this.load(text); }
   _now() { return this.clock ? ms(this.clock()) : Date.now(); } // tests can set store.clock
 
   load(text) {
@@ -458,6 +459,15 @@ class Store {
   // list, count and alarm check, and they only change with the item. So each item keeps them (dates, ticks, words)
   // until _forget(it), which every method that changes one of its date, repeat or tick properties calls.
   _forget(it) { it.dates = null; it.ticks = null; it.words = null; }
+  // Dates that follow the clock on the wall are other moments in another time zone. The hosts ask this with every alarm
+  // check: when the computer has moved to one (travel), all dates are worked out again, and it returns true.
+  checkZone() {
+    const zone = timeZone();
+    if (zone === this.zone) return false;
+    this.zone = zone;
+    for (const it of this.items.values()) this._forget(it);
+    return true;
+  }
   _ticks(it) { return it.ticks || (it.ticks = completionState(it.master)); }
   _repeatText(it) {
     const rr = it.master.getFirstPropertyValue('rrule');
@@ -1145,6 +1155,7 @@ class Store {
   }
 
   // The alarms that fire in [from, to), each a row with its fire time (at) and its key (see alarmlist.js).
+  // opts.uids: a Set of the only items to look at.
   alarms(from, to, opts = {}) {
     const a = ms(from); const b = ms(to);
     const now = opts.now == null ? this._now() : ms(opts.now);
@@ -1152,6 +1163,7 @@ class Store {
     const seen = new Set();
     const add = (row, at, key) => { if (seen.has(key)) return; seen.add(key); row.at = at; row.key = key; out.push(row); };
     for (const [uid, it] of this.items) {
+      if (opts.uids && !opts.uids.has(uid)) continue;
       const m = it.master;
       if (m.name === 'vtodo' && todoDone(m)) continue;
       const startT = startOf(m);

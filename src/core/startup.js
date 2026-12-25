@@ -51,6 +51,10 @@ async function openFiles({ files, Store }) {
         if (s) { out.state = s; out.recovered.state = true; note.from = f.mtime; break; }
       }
       out.notes.push(note);
+    } else if (!(Number(out.state.lastCheck) > 0)) {
+      // written before 0.9.6, which saved it with every alarm check: alarms were last looked at when it was last written
+      const f = list.find((x) => x.name === 'state.json');
+      if (f && f.mtime > 0) out.state.lastCheck = f.mtime;
     }
   }
 

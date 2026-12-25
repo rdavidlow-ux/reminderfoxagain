@@ -75,9 +75,11 @@ function dueAlarms({ store, state, at, quickRow }) {
   const was = state.waiting || {};
   const last = Number(state.lastCheck) || 0;
   const since = Math.min(at - LOOKBACK, last > 0 ? last : at);
-  let from = since;
-  for (const k of [...Object.keys(was), ...Object.keys(snoozed)]) { const t = alarmTime(k); if (t < from) from = t; }
-  const fired = store.alarms(from, at + 1, { now: at });
+  const fired = store.alarms(since, at + 1, { now: at });
+  // further back only for the items that still have an unanswered or snoozed alarm from then
+  let from = since; const uids = new Set();
+  for (const k of [...Object.keys(was), ...Object.keys(snoozed)]) { const p = keyParts(k); if (p.at < since) { uids.add(p.uid); from = Math.min(from, p.at); } }
+  if (uids.size) fired.push(...store.alarms(from, since, { now: at, uids }));
   for (const q of state.quickAlarms || []) if (q.at <= at) fired.push(quickRow(q));
 
   for (const [k, t] of Object.entries(dismissed)) if (!keepDismissed(k, t, at, since)) { delete dismissed[k]; changed = true; }

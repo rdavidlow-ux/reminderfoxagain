@@ -328,7 +328,7 @@
 327| V ten istý deň o {time}
 328| Deň vopred o {time}
 329| Zobrazí sa ako: {s}. <year> počíta roky odvtedy; <year#> zobrazí len číslo.
-330| Importované v časovom pásme {zone} — zobrazené v miestnom čase. Uložením sa uloží v miestnom čase.
+330| Táto položka si ponecháva časové pásmo {zone}. Časy tu sú vo vašom miestnom čase.
 331| Zadajte popis.
 332| Vyberte termín alebo zaškrtnite „Bez dátumu“.
 333| Vyberte dátum.
@@ -998,3 +998,19 @@
 997| Každý druhý týždeň
 998| Ďalšie možnosti opakovania…
 999| {name}: {detail}
+1000| Súbor archívu sa nedá prečítať. Bol ponechaný ako {file}.
+1001| Súbor nastavení bol poškodený a nedá sa prečítať. ReminderFoxAgain namiesto neho používa jeho kópiu z {date}. Poškodený súbor bol ponechaný ako {file}.
+1002| Súbor nastavení bol poškodený a nedá sa prečítať, preto nastavenia, prázdne zoznamy a odoberané kalendáre začínajú odznova. Poškodený súbor bol ponechaný ako {file}.
+1003| Súbor pripomienok bol poškodený a nedá sa prečítať. ReminderFoxAgain namiesto neho používa zálohu z {date} ({items}); neskoršie zmeny môžu chýbať. Poškodený súbor bol ponechaný ako {file}.
+1004| Súbor pripomienok bol poškodený a nedá sa prečítať a nie je žiadna záloha, ktorá by ho nahradila, preto je váš zoznam prázdny. Poškodený súbor bol ponechaný ako {file}.
+1005| Vaše pripomienky sa teraz nedajú otvoriť. ReminderFoxAgain to skúša ďalej a nič sa nezmenilo. Ak táto správa nezmizne, reštartujte {app}.
+1006| ReminderFoxAgain nemôže otvoriť vaše pripomienky
+1007| Súbor možno používa iný program, napríklad antivírus alebo zálohovanie. Nič sa nezmenilo. ({why})
+1008| Skúsiť znova
+1009| Ukončiť
+1010| ReminderFoxAgain sa nepodarilo spustiť
+1011| Vaše posledné zmeny ešte nie sú uložené. ReminderFoxAgain to skúša ďalej, nechajte ho prosím otvorený.
+1012| Uložiť kópiu…
+1013| Jeden z vašich súborov sa nedá prečítať
+1014| Zmeškané tiež: {dates}
+1015| Zmeškané tiež: {dates} a ešte {n}

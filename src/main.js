@@ -29,6 +29,7 @@ const REAL_MAC = process.platform === 'darwin';
 const TRAY_ICON = path.join(ROOT, 'assets', IS_MAC ? 'trayTemplate.png' : 'tray.png');
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
+const TZ_GIVEN = !!process.env.TZ; // a time zone set just for this app (tests)
 
 if (IS_WIN) app.setAppUserModelId(APP_ID);
 app.setName(APP_NAME);
@@ -187,7 +188,7 @@ async function openData() {
   loadLanguage();
   store = got.store; archive = got.archive; archiveBroken = got.archiveBroken;
   const when = (t) => `${new Date(t).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })}, ${fmtTime(t)}`;
-  loadError = got.notes.length ? noteTexts(got.notes, tr, when).join(' ') : null;
+  loadError = got.notes.length ? noteTexts(got.notes, tr, when).join('\n\n') : null;
   loadFiles = got.notes.map((n) => n.file);
   if (got.recovered.store) writeData();
   if (upgradeKeys(state, store) || got.stateBad) saveState(true);
@@ -616,6 +617,9 @@ function buildAppMenu() {
 function checkAlarms() {
   const now = Date.now();
   if (unsaved.size) saveAgain();
+  // travelled to another time zone: this makes Node look at the computer's again, which it otherwise does only at the start
+  if (!TZ_GIVEN) delete process.env.TZ;
+  if ([store.checkZone(), subs.checkZone()].includes(true)) broadcast('data:changed');
   // keep the add-on's "remind until completed" flag in step (1 = waiting, 2 = a missed occurrence is carried to today)
   try { if (store.syncUntilDone(now)) { saveData(); broadcast('data:changed'); } } catch (e) { console.error('until-done', e.message); }
   let stateChanged = false;

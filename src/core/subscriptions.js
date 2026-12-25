@@ -169,6 +169,9 @@ function createSubscriptions({ Store, getList, setList, read, write, remove, fet
     timer = setTimer(() => { timer = null; refresh(); }, Math.max(5000, Math.min(next - now(), 6 * HOUR)));
   }
 
+  // the computer may have moved to another time zone (see Store.checkZone)
+  const checkZone = () => [...stores.values()].map((s) => s.checkZone()).includes(true);
+
   // rows for a view ('list' | 'month'): from each subscription shown there, its events, marked as read-only
   function rows(view, fn) {
     const out = [];
@@ -228,7 +231,7 @@ function createSubscriptions({ Store, getList, setList, read, write, remove, fet
   }
   function stop() { if (timer != null) clearTimer(timer); timer = null; }
 
-  return { load, add, update, remove: removeSub, refresh, range, next, get, copyOf, list, stop, markDone, REFRESH };
+  return { load, add, update, remove: removeSub, refresh, range, next, get, copyOf, list, stop, markDone, checkZone, REFRESH };
 }
 
 

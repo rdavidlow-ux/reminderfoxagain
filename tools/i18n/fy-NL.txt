@@ -328,7 +328,7 @@
 327| Op de dei sels, om {time}
 328| De dei derfoar, om {time}
 329| Wurdt toand as: {s}. <year> telt de jierren sûnt dan; <year#> lit allinnich it getal sjen.
-330| Ymportearre yn de tiidsône {zone} — toand yn jo lokale tiid. By bewarjen wurdt de lokale tiid bewarre.
+330| Dit item hâldt de tiidsône {zone}. De tiden hjir binne yn jo lokale tiid.
 331| Folje in beskriuwing yn.
 332| Kies de eindatum of finkje ‘Gjin datum’ oan.
 333| Kies in datum.
@@ -998,3 +998,19 @@
 997| Om de wike
 998| Mear werhellingsopsjes…
 999| {name}: {detail}
+1000| Jo argyfbestân koe net lêzen wurde. It is bewarre as {file}.
+1001| Jo ynstellingenbestân wie skansearre en koe net lêzen wurde. ReminderFoxAgain brûkt yn stee dêrfan de kopy fan {date}. It skansearre bestân is bewarre as {file}.
+1002| Jo ynstellingenbestân wie skansearre en koe net lêzen wurde; jo ynstellingen, lege listen en aginda-abonneminten begjinne dêrom op 'e nij. It skansearre bestân is bewarre as {file}.
+1003| Jo oantinkersbestân wie skansearre en koe net lêzen wurde. ReminderFoxAgain brûkt yn stee dêrfan de reservekopy fan {date} ({items}); lettere wizigingen kinne ûntbrekke. It skansearre bestân is bewarre as {file}.
+1004| Jo oantinkersbestân wie skansearre en koe net lêzen wurde, en der is gjin reservekopy om yn stee dêrfan te brûken; jo list is dêrom leech. It skansearre bestân is bewarre as {file}.
+1005| Jo oantinkers koene no net iepene wurde. ReminderFoxAgain bliuwt it besykjen en der is neat feroare. As dit berjocht stean bliuwt, start {app} dan op 'e nij.
+1006| ReminderFoxAgain kin jo oantinkers net iepenje
+1007| Miskien brûkt in oar programma it bestân, lykas in firusscanner of in reservekopy. Der is neat feroare. ({why})
+1008| Opnij besykje
+1009| Ofslute
+1010| ReminderFoxAgain koe net starte
+1011| Jo lêste wizigingen binne noch net bewarre. ReminderFoxAgain bliuwt it besykjen; lit it asjebleaft iepen.
+1012| In kopy bewarje…
+1013| Ien fan jo bestannen koe net lêzen wurde
+1014| Ek mist: {dates}
+1015| Ek mist: {dates} en noch {n}

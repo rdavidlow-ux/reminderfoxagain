@@ -342,7 +342,7 @@ At the time
 On the day, at {time}
 The day before, at {time}
 Shows as: {s}. <year> counts the years since then; <year#> shows just the number.
-Imported in the {zone} time zone — shown in your local time. Saving will store it in local time.
+This item keeps the {zone} time zone. The times shown here are your local time.
 Please enter a description.
 Please choose the due date, or tick "No date".
 Please choose a date.
@@ -1045,3 +1045,20 @@ Monthly by day
 Biweekly
 More repeat options…
 {name}: {detail}
+# 0.9.6: damaged files, saves that fail, alarms missed while the app was closed
+Your archive file could not be read. It was kept as {file}.
+Your settings file was damaged and could not be read. ReminderFoxAgain is using its copy from {date} instead. The damaged file was kept as {file}.
+Your settings file was damaged and could not be read, so your settings, empty lists and calendar subscriptions start afresh. The damaged file was kept as {file}.
+Your reminders file was damaged and could not be read. ReminderFoxAgain is using the backup from {date} instead ({items}); changes made after it may be missing. The damaged file was kept as {file}.
+Your reminders file was damaged and could not be read, and there is no backup to use instead, so your list is empty. The damaged file was kept as {file}.
+Your reminders could not be opened just now. ReminderFoxAgain keeps trying, and nothing has been changed. If this message stays, restart {app}.
+ReminderFoxAgain can't open your reminders
+Another program may be using the file, such as a virus scanner or a backup. Nothing has been changed. ({why})
+Try again
+Quit
+ReminderFoxAgain could not start
+Your last changes are not saved yet. ReminderFoxAgain keeps trying, so please leave it open.
+Save a copy…
+Could not read one of your files
+Also missed: {dates}
+Also missed: {dates} and {n} more

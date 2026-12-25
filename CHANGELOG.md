@@ -3,6 +3,48 @@
 Every ReminderFoxAgain release, newest first. Release files are on the
 [Releases](https://github.com/rdavidlow-ux/reminderfoxagain/releases) page.
 
+## 0.9.6 — alarms and files you can rely on, and a much faster window
+
+A review of the whole project (December 2026) found nine faults that could lose an alarm or data without saying so. They
+are fixed in the add-on and the desktop app:
+
+- **An alarm stays until you answer it.** Before, one nobody answered went away after 48 hours. What fell due while the
+  app was closed or the computer off now rings at the next start, however long that was. Missed dates of one reminder
+  share one card ("Also missed: Dec 24, Dec 23"), and the newest card comes first.
+- **Answered alarms stay answered in another time zone.** After travelling, alarms of the last two days could ring again.
+  The desktop app also follows a new time zone while it runs; before, it did after a restart.
+- **A damaged reminders file is no longer an empty list.** The newest good backup is used, the damaged file is kept
+  (`reminders.ics.unreadable`), and the window says what happened, from when the backup is and how many items it has.
+- **The same for the settings file** (`state.json`), which now has a daily copy in `backups/` too.
+- **A save that fails is said.** The change stays in the window, a message says that it isn't saved yet and offers to save
+  a copy, and it is saved as soon as that works. Before, the add-on said nothing, and the change was gone after a restart.
+- **Files that can't be opened at the start are left alone.** When another program holds the file for a moment, the app
+  waits; when it doesn't let go, the desktop app asks (it used to run on without a window), and the add-on says so,
+  changes nothing and keeps trying (it used to start empty and save that over your reminders).
+- **Editing an imported reminder changes only what you change.** Before, saving one brought back dates deleted from a
+  repeat, dropped its time zone (so it moved by an hour after the clock change), and lost dates listed one by one, the
+  first day of its weeks and a priority of 2 to 9. When you give a repeat a new time or day, its deleted and changed
+  dates go along. Dates that an earlier version brought back this way are deleted again.
+- **A subscribed calendar that can't be reached** is tried again after 1, 5 and 15 minutes, then every half hour. It was
+  every 5 seconds, and the windows were drawn again each time.
+- **Birthdays from the address books** are no longer removed, with their alarms and notes, when the address books can't
+  be read.
+
+And:
+
+- **Much faster with many reminders.** Each item remembers its dates until it changes. Ticking a reminder off takes a
+  third to a fifth of the time (about 0.6 seconds instead of 2.3 with 450 items), and the check every 15 seconds almost
+  nothing. Nothing is written to the disk while nothing changes; before, the settings were written every 15 seconds.
+- **Electron 44.13.3** (was 44.10.2), for the security fixes since November, one of them critical. On Windows this update
+  needs the runtime parts too; without them the setup says so and changes nothing. The build tools are updated as well.
+- `state.json` has three new entries (`keyFormat`, `waiting`, `lastCheck`), and the keys of answered alarms are written
+  another way. They are converted at the first start; going back to 0.9.5.2 only means that answered alarms of the last
+  two days can ring again.
+- New tests: 23 in `test/reliability.test.js`, each of which fails on 0.9.5.2, and `test/remember.test.js`, which makes
+  640 random changes and compares every answer with a fresh reading of the file. UI checks `tools/ui/files-*.js` and
+  `alarm-missed.js` for damaged, locked and unwritable files. Seventeen strings new or changed in all 33 languages
+  (`tools/i18n/add-0.9.6.py`).
+
 ## 0.9.5.2 — the original ReminderFox's repeat choices
 
 - **The original ReminderFox's repeat choices are back**, in the add-on and the desktop app: Yearly,

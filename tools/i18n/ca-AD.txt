@@ -328,7 +328,7 @@
 327| El mateix dia, a les {time}
 328| El dia abans, a les {time}
 329| Es mostra així: {s}. <year> compta els anys des d'aleshores; <year#> només mostra el número.
-330| Importat a la zona horària {zone}: es mostra a la vostra hora local. En desar-lo es guardarà en hora local.
+330| Aquest element conserva la zona horària {zone}. Les hores que es mostren aquí són a la vostra hora local.
 331| Escriviu una descripció.
 332| Trieu el venciment o marqueu «Sense data».
 333| Trieu una data.
@@ -998,3 +998,19 @@
 997| Cada dues setmanes
 998| Més opcions de repetició…
 999| {name}: {detail}
+1000| No s'ha pogut llegir el fitxer d'arxiu. S'ha conservat com a {file}.
+1001| El fitxer de configuració estava malmès i no s'ha pogut llegir. El ReminderFoxAgain en fa servir la còpia del {date}. El fitxer malmès s'ha conservat com a {file}.
+1002| El fitxer de configuració estava malmès i no s'ha pogut llegir, així que la configuració, les llistes buides i les subscripcions a calendaris comencen de nou. El fitxer malmès s'ha conservat com a {file}.
+1003| El fitxer de recordatoris estava malmès i no s'ha pogut llegir. El ReminderFoxAgain fa servir la còpia de seguretat del {date} ({items}); hi poden faltar els canvis posteriors. El fitxer malmès s'ha conservat com a {file}.
+1004| El fitxer de recordatoris estava malmès i no s'ha pogut llegir, i no hi ha cap còpia de seguretat que el substitueixi, així que la llista és buida. El fitxer malmès s'ha conservat com a {file}.
+1005| Ara mateix no s'han pogut obrir els vostres recordatoris. El ReminderFoxAgain ho continua intentant i no s'ha canviat res. Si aquest missatge no desapareix, reinicieu {app}.
+1006| El ReminderFoxAgain no pot obrir els vostres recordatoris
+1007| Potser un altre programa fa servir el fitxer, com ara un antivirus o una còpia de seguretat. No s'ha canviat res. ({why})
+1008| Torna-ho a provar
+1009| Surt
+1010| El ReminderFoxAgain no s'ha pogut iniciar
+1011| Els darrers canvis encara no s'han desat. El ReminderFoxAgain ho continua intentant; deixeu-lo obert, si us plau.
+1012| Desa una còpia…
+1013| No s'ha pogut llegir un dels vostres fitxers
+1014| També perduts: {dates}
+1015| També perduts: {dates} i {n} més
