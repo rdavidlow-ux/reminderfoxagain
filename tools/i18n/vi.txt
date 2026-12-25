@@ -328,7 +328,7 @@
 327| Ngay trong ngày, lúc {time}
 328| Ngày hôm trước, lúc {time}
 329| Hiển thị là: {s}. <year> đếm số năm từ đó; <year#> chỉ hiện con số.
-330| Đã nhập theo múi giờ {zone} — hiển thị theo giờ địa phương của bạn. Khi lưu sẽ ghi theo giờ địa phương.
+330| Mục này giữ múi giờ {zone}. Giờ hiển thị ở đây là giờ địa phương của bạn.
 331| Hãy nhập mô tả.
 332| Hãy chọn hạn hoặc đánh dấu “Không có ngày”.
 333| Hãy chọn một ngày.
@@ -998,3 +998,19 @@
 997| Hai tuần một lần
 998| Thêm tùy chọn lặp lại…
 999| {name}: {detail}
+1000| Không đọc được tệp lưu trữ của bạn. Tệp được giữ thành {file}.
+1001| Tệp cài đặt của bạn bị hỏng và không đọc được. ReminderFoxAgain đang dùng bản sao từ {date} để thay thế. Tệp hỏng được giữ thành {file}.
+1002| Tệp cài đặt của bạn bị hỏng và không đọc được, nên cài đặt, các danh sách trống và lịch đăng ký sẽ bắt đầu lại từ đầu. Tệp hỏng được giữ thành {file}.
+1003| Tệp lời nhắc của bạn bị hỏng và không đọc được. ReminderFoxAgain đang dùng bản sao lưu từ {date} để thay thế ({items}); có thể thiếu các thay đổi sau đó. Tệp hỏng được giữ thành {file}.
+1004| Tệp lời nhắc của bạn bị hỏng và không đọc được, cũng không có bản sao lưu nào để thay thế, nên danh sách của bạn trống. Tệp hỏng được giữ thành {file}.
+1005| Hiện chưa mở được lời nhắc của bạn. ReminderFoxAgain vẫn đang thử lại và chưa có gì bị thay đổi. Nếu thông báo này không biến mất, hãy khởi động lại {app}.
+1006| ReminderFoxAgain không mở được lời nhắc của bạn
+1007| Có thể một chương trình khác đang dùng tệp, chẳng hạn trình diệt virus hoặc trình sao lưu. Chưa có gì bị thay đổi. ({why})
+1008| Thử lại
+1009| Thoát
+1010| ReminderFoxAgain không khởi động được
+1011| Các thay đổi gần nhất của bạn chưa được lưu. ReminderFoxAgain vẫn đang thử lại, vui lòng để ứng dụng mở.
+1012| Lưu một bản sao…
+1013| Không đọc được một trong các tệp của bạn
+1014| Cũng bị lỡ: {dates}
+1015| Cũng bị lỡ: {dates} và {n} ngày nữa

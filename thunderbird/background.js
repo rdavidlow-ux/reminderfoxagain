@@ -212,6 +212,7 @@
   // ---------------------------------------------------------------- the host
   const OS = { win: 'windows', mac: 'macos', linux: 'linux' };
   let host = null;
+  let startError = null; // the host didn't start: then nothing may be changed (its list is empty, the stored one isn't)
   const started = (async () => {
     const info = await browser.runtime.getPlatformInfo().catch(() => ({ os: 'win' }));
     host = RFHost.createHost({
@@ -220,31 +221,36 @@
       onSettings: (settings, patch) => onSettings(settings, patch),
       // calendar subscriptions: read with the permission asked for that site when subscribing
       fetchText: async (url) => {
-        let r = null;
-        try { r = await fetch(url, { credentials: 'omit', cache: 'no-store' }); } catch (e) {
-          throw new Error('The calendar could not be fetched. Check the address and your connection (and that ReminderFoxAgain may read that web site).');
-        }
-        if (!r.ok) throw new Error('The calendar\'s web site did not give the calendar. Check the address.');
-        // read in parts and stopped once over 10 MB, so a site cannot fill the memory
+        // 30 seconds for all of it, as in the desktop app: a site that never answers would hold up the other calendars
+        const ctl = new AbortController(); const limit = setTimeout(() => ctl.abort(), 30000);
         const MAX = 10 * 1024 * 1024; const big = () => new Error('That calendar is too big (more than 10 MB).');
-        if (Number(r.headers.get('content-length')) > MAX) throw big();
-        if (!r.body || !r.body.getReader) return r.text();
-        const reader = r.body.getReader(); const parts = []; let size = 0;
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          size += value.byteLength;
-          if (size > MAX) { try { await reader.cancel(); } catch (e) { /* gone */ } throw big(); }
-          parts.push(value);
-        }
-        const all = new Uint8Array(size); let at = 0;
-        for (const p of parts) { all.set(p, at); at += p.byteLength; }
-        return new TextDecoder('utf-8').decode(all);
+        try {
+          const r = await fetch(url, { credentials: 'omit', cache: 'no-store', signal: ctl.signal });
+          if (!r.ok) throw new Error('The calendar\'s web site did not give the calendar. Check the address.');
+          // read in parts and stopped once over 10 MB, so a site cannot fill the memory
+          if (Number(r.headers.get('content-length')) > MAX) throw big();
+          if (!r.body || !r.body.getReader) return await r.text();
+          const reader = r.body.getReader(); const parts = []; let size = 0;
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            size += value.byteLength;
+            if (size > MAX) { try { await reader.cancel(); } catch (e) { /* gone */ } throw big(); }
+            parts.push(value);
+          }
+          const all = new Uint8Array(size); let at = 0;
+          for (const p of parts) { all.set(p, at); at += p.byteLength; }
+          return new TextDecoder('utf-8').decode(all);
+        } catch (e) {
+          if (ctl.signal.aborted) throw new Error('The calendar\'s web site did not answer in time.');
+          if (/web site did not give|too big/.test((e && e.message) || '')) throw e;
+          throw new Error('The calendar could not be fetched. Check the address and your connection (and that ReminderFoxAgain may read that web site).');
+        } finally { clearTimeout(limit); }
       },
       systemLocale: () => browser.i18n.getUILanguage() || navigator.language || 'en',
     });
     await host.start();
-  })().catch((e) => console.error('ReminderFoxAgain could not start', e));
+  })().catch((e) => { startError = e || new Error('start'); console.error('ReminderFoxAgain could not start', e); });
 
   browser.runtime.onMessage.addListener((msg, sender) => {
     if (!msg || typeof msg !== 'object') return undefined;
@@ -254,7 +260,7 @@
         .then((value) => ({ ok: true, value: value === undefined ? null : value }), (err) => ({ ok: false, error: (err && err.message) || String(err) }));
     }
     if (msg.rf !== 'call') return undefined;
-    return started.then(() => host.call(msg.ch, msg.args))
+    return started.then(() => { if (startError) throw startError; return host.call(msg.ch, msg.args); })
       .then((value) => ({ ok: true, value: value === undefined ? null : value }), (err) => ({ ok: false, error: (err && err.message) || String(err) }));
   });
 
@@ -417,7 +423,8 @@
     if (!bdayOn || !browser.addressBooks) return;
     const contacts = [];
     const walk = (nodes) => { for (const n of nodes || []) { if (n.type === 'contact') contacts.push({ id: n.id, vcard: n.vCard || (n.properties && n.properties.vCard) || propsVcard(n.properties || {}) }); walk(n.contacts); } };
-    walk(await browser.addressBooks.list(true).catch(() => []));
+    // (when the address books can't be read, this stops here: an empty list would remove every birthday reminder)
+    walk(await browser.addressBooks.list(true));
     await host.call('contacts:sync', [contacts, true]);
   }
   // an older Thunderbird's contact fields as a small vCard

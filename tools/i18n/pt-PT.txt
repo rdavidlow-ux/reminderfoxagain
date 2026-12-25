@@ -328,7 +328,7 @@
 327| No próprio dia, às {time}
 328| No dia anterior, às {time}
 329| Aparece como: {s}. <year> conta os anos desde então; <year#> mostra só o número.
-330| Importado no fuso horário {zone} — exibido no seu horário local. Ao guardadar, será guardado no horário local.
+330| Este item mantém o fuso horário {zone}. As horas mostradas aqui estão na sua hora local.
 331| Introduza uma descrição.
 332| Escolha o prazo ou marque “Sem data”.
 333| Escolha uma data.
@@ -998,3 +998,19 @@
 997| Quinzenal
 998| Mais opções de repetição…
 999| {name}: {detail}
+1000| Não foi possível ler o seu ficheiro de arquivo. Foi guardado como {file}.
+1001| O seu ficheiro de definições estava danificado e não foi possível lê-lo. O ReminderFoxAgain está a usar em vez dele a cópia de {date}. O ficheiro danificado foi guardado como {file}.
+1002| O seu ficheiro de definições estava danificado e não foi possível lê-lo; por isso, as definições, as listas vazias e as subscrições de calendários começam do zero. O ficheiro danificado foi guardado como {file}.
+1003| O seu ficheiro de lembretes estava danificado e não foi possível lê-lo. O ReminderFoxAgain está a usar em vez dele a cópia de segurança de {date} ({items}); podem faltar alterações feitas depois. O ficheiro danificado foi guardado como {file}.
+1004| O seu ficheiro de lembretes estava danificado e não foi possível lê-lo, e não há uma cópia de segurança para usar em vez dele; por isso, a sua lista está vazia. O ficheiro danificado foi guardado como {file}.
+1005| Não foi possível abrir os seus lembretes agora. O ReminderFoxAgain continua a tentar e nada foi alterado. Se esta mensagem continuar, reinicie o {app}.
+1006| O ReminderFoxAgain não consegue abrir os seus lembretes
+1007| Outro programa pode estar a usar o ficheiro, como um antivírus ou uma cópia de segurança. Nada foi alterado. ({why})
+1008| Tentar novamente
+1009| Sair
+1010| Não foi possível iniciar o ReminderFoxAgain
+1011| As suas últimas alterações ainda não foram guardadas. O ReminderFoxAgain continua a tentar; deixe-o aberto, por favor.
+1012| Guardar uma cópia…
+1013| Não foi possível ler um dos seus ficheiros
+1014| Também perdidos: {dates}
+1015| Também perdidos: {dates} e mais {n}

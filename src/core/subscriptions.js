@@ -3,8 +3,8 @@
 // read-only, kept next to the reminders as subscriptions/<id>.ics (so they show without a connection), refreshed on a
 // timer, and shown in the Reminders and Month views as each subscription's "show in" choices say.
 // Shared by the desktop main process (src/main.js) and the host core of the Thunderbird add-on (src/host/core.js).
-// A subscription: { id, url, name, color, refreshHours, showList, showMonth, autoDone, updated, error, count }, kept in
-// settings.subscriptions. Its items' uids are "sub:<id>:<uid>" in the views.
+// A subscription: { id, url, name, color, refreshHours, showList, showMonth, autoDone, updated, error, count, tried,
+// fails }, kept in settings.subscriptions. Its items' uids are "sub:<id>:<uid>" in the views.
 // Ticks: an item from a subscription can be marked completed. The calendar's file is replaced on every refresh, so the
 // ticks are kept apart from it (the host keeps them in state.json as subsDone: { <id>: { "<uid>|<YYYY-MM-DD>": when } })
 // and laid over its rows; a refresh drops the ticks of items the calendar no longer has. With autoDone, an item whose
@@ -13,6 +13,9 @@ const HOUR = 3600000;
 const MAX_BYTES = 10 * 1024 * 1024;
 const COLORS = ['#2e7d32', '#1565c0', '#6a1b9a', '#00838f', '#c62828', '#ef6c00', '#5d4037', '#ad1457'];
 const REFRESH = [1, 6, 12, 24, 168];
+// minutes until a calendar that couldn't be fetched is tried again: soon at first (the network may just be starting), then
+// every half hour
+const RETRY = [1, 5, 15, 30];
 const PREFIX = 'sub:';
 
 // the address as fetched: webcal:// is https://
@@ -43,7 +46,8 @@ function createSubscriptions({ Store, getList, setList, read, write, remove, fet
   const fileOf = (id) => `subscriptions/${id}.ics`;
   const find = (id) => list().find((s) => s.id === id) || null;
   const save = (next) => { setList(next); if (onChange) onChange(); };
-  const patchOne = (id, patch) => save(list().map((s) => (s.id === id ? { ...s, ...patch } : s)));
+  const patched = (id, patch) => list().map((s) => (s.id === id ? { ...s, ...patch } : s));
+  const patchOne = (id, patch) => save(patched(id, patch));
   // ticks: { <id>: { "<uid>|<day>": when ticked } }
   const pad2 = (n) => String(n).padStart(2, '0');
   const dayOf = (ms) => { const d = new Date(Number(ms)); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
@@ -135,10 +139,13 @@ function createSubscriptions({ Store, getList, setList, read, write, remove, fet
       await write(fileOf(id), text);
       stores.set(id, store);
       pruneDone(id, store);
-      patchOne(id, { updated: now(), error: '', count: countOf(store), tried: now() });
+      patchOne(id, { updated: now(), error: '', count: countOf(store), tried: now(), fails: 0 });
       return true;
     } catch (e) {
-      patchOne(id, { error: String((e && e.message) || e).slice(0, 200), tried: now() });
+      const error = String((e && e.message) || e).slice(0, 200);
+      const patch = { error, tried: now(), fails: (s.fails || 0) + 1 };
+      // failing the same way as before: only noted, so the windows aren't drawn again for nothing
+      if (error === s.error) setList(patched(id, patch), true); else patchOne(id, patch);
       return false;
     }
   }
@@ -151,8 +158,9 @@ function createSubscriptions({ Store, getList, setList, read, write, remove, fet
     running = (async () => { for (const s of due) await refreshOne(s.id); })().finally(() => { running = null; schedule(); });
     return running;
   }
-  // when it is due: its refresh time after the last good copy; after a failure, half an hour after trying
-  const dueAt = (s) => Math.min((s.updated || 0) + (Number(s.refreshHours) || 24) * HOUR, s.error ? (s.tried || 0) + 0.5 * HOUR : Infinity);
+  // when it is due: its refresh time after the last good copy, or a while after a try that failed
+  const dueAt = (s) => (s.error ? (s.tried || 0) + RETRY[Math.min(RETRY.length, Math.max(1, s.fails || 1)) - 1] * 60000
+    : (s.updated || 0) + (Number(s.refreshHours) || 24) * HOUR);
   function schedule() {
     if (timer != null) clearTimer(timer);
     timer = null;
@@ -160,6 +168,9 @@ function createSubscriptions({ Store, getList, setList, read, write, remove, fet
     const next = Math.min(...list().map(dueAt));
     timer = setTimer(() => { timer = null; refresh(); }, Math.max(5000, Math.min(next - now(), 6 * HOUR)));
   }
+
+  // the computer may have moved to another time zone (see Store.checkZone)
+  const checkZone = () => [...stores.values()].map((s) => s.checkZone()).includes(true);
 
   // rows for a view ('list' | 'month'): from each subscription shown there, its events, marked as read-only
   function rows(view, fn) {
@@ -220,7 +231,7 @@ function createSubscriptions({ Store, getList, setList, read, write, remove, fet
   }
   function stop() { if (timer != null) clearTimer(timer); timer = null; }
 
-  return { load, add, update, remove: removeSub, refresh, range, next, get, copyOf, list, stop, markDone, REFRESH };
+  return { load, add, update, remove: removeSub, refresh, range, next, get, copyOf, list, stop, markDone, checkZone, REFRESH };
 }
 
 

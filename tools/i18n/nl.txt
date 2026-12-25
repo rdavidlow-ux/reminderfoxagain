@@ -328,7 +328,7 @@
 327| Op de dag zelf, om {time}
 328| De dag ervoor, om {time}
 329| Wordt getoond als: {s}. <year> telt de jaren sindsdien; <year#> toont alleen het getal.
-330| Geïmporteerd in de tijdzone {zone} — getoond in uw lokale tijd. Bij opslaan wordt de lokale tijd bewaard.
+330| Dit item behoudt de tijdzone {zone}. De tijden hier zijn in uw lokale tijd.
 331| Vul een omschrijving in.
 332| Kies de einddatum of vink ‘Geen datum’ aan.
 333| Kies een datum.
@@ -998,3 +998,19 @@
 997| Om de week
 998| Meer herhaalopties…
 999| {name}: {detail}
+1000| Uw archiefbestand kon niet worden gelezen. Het is bewaard als {file}.
+1001| Uw instellingenbestand was beschadigd en kon niet worden gelezen. ReminderFoxAgain gebruikt in plaats daarvan de kopie van {date}. Het beschadigde bestand is bewaard als {file}.
+1002| Uw instellingenbestand was beschadigd en kon niet worden gelezen; uw instellingen, lege lijsten en agenda-abonnementen beginnen daarom opnieuw. Het beschadigde bestand is bewaard als {file}.
+1003| Uw herinneringenbestand was beschadigd en kon niet worden gelezen. ReminderFoxAgain gebruikt in plaats daarvan de back-up van {date} ({items}); latere wijzigingen kunnen ontbreken. Het beschadigde bestand is bewaard als {file}.
+1004| Uw herinneringenbestand was beschadigd en kon niet worden gelezen, en er is geen back-up om in plaats daarvan te gebruiken; uw lijst is daarom leeg. Het beschadigde bestand is bewaard als {file}.
+1005| Uw herinneringen konden nu niet worden geopend. ReminderFoxAgain blijft het proberen en er is niets gewijzigd. Als deze melding blijft staan, start {app} dan opnieuw.
+1006| ReminderFoxAgain kan uw herinneringen niet openen
+1007| Misschien gebruikt een ander programma het bestand, zoals een virusscanner of een back-up. Er is niets gewijzigd. ({why})
+1008| Opnieuw proberen
+1009| Afsluiten
+1010| ReminderFoxAgain kon niet starten
+1011| Uw laatste wijzigingen zijn nog niet opgeslagen. ReminderFoxAgain blijft het proberen; laat het alstublieft open.
+1012| Een kopie opslaan…
+1013| Een van uw bestanden kon niet worden gelezen
+1014| Ook gemist: {dates}
+1015| Ook gemist: {dates} en nog {n}

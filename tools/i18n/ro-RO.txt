@@ -328,7 +328,7 @@
 327| În aceeași zi, la {time}
 328| Cu o zi înainte, la {time}
 329| Apare ca: {s}. <year> numără anii de atunci; <year#> arată doar numărul.
-330| Importat în fusul orar {zone} — afișat în ora locală. La salvare va fi stocat în ora locală.
+330| Acest element păstrează fusul orar {zone}. Orele afișate aici sunt în ora dvs. locală.
 331| Introduceți o descriere.
 332| Alegeți termenul sau bifați „Fără dată”.
 333| Alegeți o dată.
@@ -998,3 +998,19 @@
 997| La două săptămâni
 998| Mai multe opțiuni de repetare…
 999| {name}: {detail}
+1000| Fișierul de arhivă nu a putut fi citit. A fost păstrat ca {file}.
+1001| Fișierul de setări era deteriorat și nu a putut fi citit. ReminderFoxAgain folosește în locul lui copia din {date}. Fișierul deteriorat a fost păstrat ca {file}.
+1002| Fișierul de setări era deteriorat și nu a putut fi citit, așa că setările, listele goale și abonamentele la calendare o iau de la capăt. Fișierul deteriorat a fost păstrat ca {file}.
+1003| Fișierul de mementouri era deteriorat și nu a putut fi citit. ReminderFoxAgain folosește în locul lui copia de rezervă din {date} ({items}); modificările făcute după aceea pot lipsi. Fișierul deteriorat a fost păstrat ca {file}.
+1004| Fișierul de mementouri era deteriorat și nu a putut fi citit și nu există nicio copie de rezervă care să-l înlocuiască, așa că lista este goală. Fișierul deteriorat a fost păstrat ca {file}.
+1005| Mementourile dvs. nu au putut fi deschise acum. ReminderFoxAgain încearcă în continuare și nu s-a schimbat nimic. Dacă acest mesaj nu dispare, reporniți {app}.
+1006| ReminderFoxAgain nu poate deschide mementourile dvs.
+1007| Poate că alt program folosește fișierul, de exemplu un antivirus sau o copiere de rezervă. Nu s-a schimbat nimic. ({why})
+1008| Încearcă din nou
+1009| Ieși
+1010| ReminderFoxAgain nu a putut porni
+1011| Ultimele modificări nu sunt încă salvate. ReminderFoxAgain încearcă în continuare, așa că lăsați-l deschis.
+1012| Salvează o copie…
+1013| Unul dintre fișierele dvs. nu a putut fi citit
+1014| Ratate și: {dates}
+1015| Ratate și: {dates} și încă {n}

@@ -328,7 +328,7 @@
 327| Ar an lá féin, ag {time}
 328| An lá roimhe, ag {time}
 329| Taispeántar mar: {s}. Comhaireann <year> na blianta ó shin; ní thaispeánann <year#> ach an uimhir.
-330| Iompórtáilte i gcrios ama {zone} — taispeánta i d’am áitiúil. Nuair a shábhálfar é, stórálfar é in am áitiúil.
+330| Coinníonn an mhír seo an crios ama {zone}. Is i d'am áitiúil atá na hamanna anseo.
 331| Cuir isteach cur síos.
 332| Roghnaigh an spriocdháta, nó cuir tic le “Gan dáta”.
 333| Roghnaigh dáta.
@@ -998,3 +998,19 @@
 997| Gach re seachtain
 998| Tuilleadh roghanna athdhéanta…
 999| {name}: {detail}
+1000| Níorbh fhéidir comhad na cartlainne a léamh. Coinníodh é mar {file}.
+1001| Bhí comhad na socruithe damáistithe agus níorbh fhéidir é a léamh. Tá ReminderFoxAgain ag úsáid na cóipe ó {date} ina ionad. Coinníodh an comhad damáistithe mar {file}.
+1002| Bhí comhad na socruithe damáistithe agus níorbh fhéidir é a léamh, mar sin tosaíonn do shocruithe, do liostaí folmha agus do shíntiúis féilire as an nua. Coinníodh an comhad damáistithe mar {file}.
+1003| Bhí comhad na meabhrúchán damáistithe agus níorbh fhéidir é a léamh. Tá ReminderFoxAgain ag úsáid an chúltaca ó {date} ina ionad ({items}); d'fhéadfadh athruithe a rinneadh ina dhiaidh sin a bheith ar iarraidh. Coinníodh an comhad damáistithe mar {file}.
+1004| Bhí comhad na meabhrúchán damáistithe agus níorbh fhéidir é a léamh, agus níl aon chúltaca le húsáid ina ionad, mar sin tá do liosta folamh. Coinníodh an comhad damáistithe mar {file}.
+1005| Níorbh fhéidir do mheabhrúcháin a oscailt díreach anois. Tá ReminderFoxAgain fós ag iarraidh, agus níor athraíodh aon rud. Má fhanann an teachtaireacht seo, atosaigh {app}.
+1006| Ní féidir le ReminderFoxAgain do mheabhrúcháin a oscailt
+1007| B'fhéidir go bhfuil clár eile ag úsáid an chomhaid, mar shampla scanóir víreas nó cúltaca. Níor athraíodh aon rud. ({why})
+1008| Bain triail eile as
+1009| Scoir
+1010| Níorbh fhéidir ReminderFoxAgain a thosú
+1011| Níl na hathruithe is déanaí uait sábháilte fós. Tá ReminderFoxAgain fós ag iarraidh, mar sin fág ar oscailt é, le do thoil.
+1012| Sábháil cóip…
+1013| Níorbh fhéidir ceann de do chomhaid a léamh
+1014| Caillte freisin: {dates}
+1015| Caillte freisin: {dates} agus {n} eile

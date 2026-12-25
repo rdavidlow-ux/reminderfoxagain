@@ -328,7 +328,7 @@
 327| Il giorno stesso, alle {time}
 328| Il giorno prima, alle {time}
 329| Appare come: {s}. <year> conta gli anni da allora; <year#> mostra solo il numero.
-330| Importato nel fuso orario {zone} — mostrato nella tua ora locale. Salvando verrà memorizzato in ora locale.
+330| Questo elemento mantiene il fuso orario {zone}. Gli orari mostrati qui sono nella tua ora locale.
 331| Inserisci una descrizione.
 332| Scegli la scadenza o spunta «Nessuna data».
 333| Scegli una data.
@@ -998,3 +998,19 @@
 997| Ogni due settimane
 998| Altre opzioni di ripetizione…
 999| {name}: {detail}
+1000| Impossibile leggere il file d'archivio. È stato conservato come {file}.
+1001| Il file delle impostazioni era danneggiato e non è stato possibile leggerlo. ReminderFoxAgain usa al suo posto la copia del {date}. Il file danneggiato è stato conservato come {file}.
+1002| Il file delle impostazioni era danneggiato e non è stato possibile leggerlo, quindi impostazioni, elenchi vuoti e calendari sottoscritti ripartono da zero. Il file danneggiato è stato conservato come {file}.
+1003| Il file dei promemoria era danneggiato e non è stato possibile leggerlo. ReminderFoxAgain usa al suo posto il backup del {date} ({items}); le modifiche successive potrebbero mancare. Il file danneggiato è stato conservato come {file}.
+1004| Il file dei promemoria era danneggiato e non è stato possibile leggerlo, e non c'è un backup da usare al suo posto, quindi il tuo elenco è vuoto. Il file danneggiato è stato conservato come {file}.
+1005| Al momento non è stato possibile aprire i tuoi promemoria. ReminderFoxAgain continua a provare e nulla è stato modificato. Se questo messaggio rimane, riavvia {app}.
+1006| ReminderFoxAgain non riesce ad aprire i tuoi promemoria
+1007| Forse un altro programma sta usando il file, per esempio un antivirus o un backup. Nulla è stato modificato. ({why})
+1008| Riprova
+1009| Esci
+1010| Impossibile avviare ReminderFoxAgain
+1011| Le ultime modifiche non sono ancora salvate. ReminderFoxAgain continua a provare: lascialo aperto.
+1012| Salva una copia…
+1013| Impossibile leggere uno dei tuoi file
+1014| Mancati anche: {dates}
+1015| Mancati anche: {dates} e altri {n}

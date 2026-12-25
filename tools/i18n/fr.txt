@@ -328,7 +328,7 @@
 327| Le jour même, à {time}
 328| La veille, à {time}
 329| S'affiche ainsi : {s}. <year> compte les années depuis ; <year#> n'affiche que le nombre.
-330| Importé dans le fuseau horaire {zone} — affiché à votre heure locale. L'enregistrement le stockera à l'heure locale.
+330| Cet élément garde le fuseau horaire {zone}. Les heures affichées ici sont à votre heure locale.
 331| Veuillez saisir une description.
 332| Veuillez choisir l'échéance, ou cocher « Sans date ».
 333| Veuillez choisir une date.
@@ -998,3 +998,19 @@
 997| Toutes les deux semaines
 998| Plus d'options de répétition…
 999| {name} : {detail}
+1000| Votre fichier d'archive n'a pas pu être lu. Il a été conservé sous {file}.
+1001| Votre fichier de paramètres était endommagé et n'a pas pu être lu. ReminderFoxAgain utilise à la place sa copie du {date}. Le fichier endommagé a été conservé sous {file}.
+1002| Votre fichier de paramètres était endommagé et n'a pas pu être lu ; vos paramètres, vos listes vides et vos abonnements aux calendriers repartent donc de zéro. Le fichier endommagé a été conservé sous {file}.
+1003| Votre fichier de rappels était endommagé et n'a pas pu être lu. ReminderFoxAgain utilise à la place la sauvegarde du {date} ({items}) ; les modifications faites après peuvent manquer. Le fichier endommagé a été conservé sous {file}.
+1004| Votre fichier de rappels était endommagé et n'a pas pu être lu, et aucune sauvegarde ne peut le remplacer ; votre liste est donc vide. Le fichier endommagé a été conservé sous {file}.
+1005| Vos rappels n'ont pas pu être ouverts pour l'instant. ReminderFoxAgain continue d'essayer et rien n'a été modifié. Si ce message persiste, redémarrez {app}.
+1006| ReminderFoxAgain ne peut pas ouvrir vos rappels
+1007| Un autre programme utilise peut-être le fichier, par exemple un antivirus ou une sauvegarde. Rien n'a été modifié. ({why})
+1008| Réessayer
+1009| Quitter
+1010| ReminderFoxAgain n'a pas pu démarrer
+1011| Vos dernières modifications ne sont pas encore enregistrées. ReminderFoxAgain continue d'essayer ; laissez-le ouvert.
+1012| Enregistrer une copie…
+1013| Impossible de lire l'un de vos fichiers
+1014| Aussi manqués : {dates}
+1015| Aussi manqués : {dates} et {n} de plus

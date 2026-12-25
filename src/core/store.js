@@ -5,6 +5,7 @@
 
 const crypto = require('crypto');
 const ICAL = require('ical.js');
+const { alarmKey } = require('./alarmlist');
 
 const DEFAULT_LIST = "To-Do's";
 const PRODID = '-//ReminderFoxAgain//ReminderFoxAgain 0.6//EN'; // written into the file; the add-on ignores it
@@ -58,7 +59,8 @@ const EN_PHRASES = {
   date: (key) => key,
 };
 let PH = EN_PHRASES;
-function setPhrases(p) { PH = p ? { ...EN_PHRASES, ...p } : EN_PHRASES; }
+let phrasesSet = 0; // goes up with every language pack: repeat texts worked out before it are made again
+function setPhrases(p) { PH = p ? { ...EN_PHRASES, ...p } : EN_PHRASES; phrasesSet++; }
 function ordinalNumber(n) { return PH.ordinal(n); }
 // The add-on's title variables: "<1960>" → years since 1960 as an ordinal ("66th"), "<1960#>" → just the number ("66").
 function expandAges(summary, year) {
@@ -78,6 +80,7 @@ function dateTime(dateKeyStr, time) {
   return ICAL.Time.fromData({ year: y, month: m, day: d, hour: hh, minute: mm, second: 0, isDate: false });
 }
 const utcNow = () => ICAL.Time.fromJSDate(new Date(), true);
+const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone; // the computer's, such as "America/Toronto"
 function utcStamp(msValue) {
   const d = new Date(msValue);
   return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
@@ -95,6 +98,40 @@ const tzidOf = (t) => {
 };
 // local Date for an ICAL.Time (dates → local midnight; floating → local wall time)
 const jsDate = (t) => (t.isDate ? new Date(t.year, t.month - 1, t.day) : t.toJSDate());
+// a time that belongs to a time zone (or is UTC), not one that follows the clock on the wall wherever the computer is.
+// A TZID the file doesn't define counts as the clock on the wall, which is how ical.js reads it.
+const isFixed = (t) => !!(t && !t.isDate && t.zone && t.zone !== ICAL.Timezone.localTimezone);
+const inNamedZone = (t) => isFixed(t) && t.zone !== ICAL.Timezone.utcTimezone;
+// the local day and time of `day` ("2026-10-20") at `time` ("09:30"; null: all day), as the kind of time `like` is: a
+// time in a named zone stays in that zone, everything else follows the clock on the wall
+function timeLike(like, day, time) {
+  const t = dateTime(day, time);
+  if (!time || !inNamedZone(like)) return t;
+  return ICAL.Time.fromJSDate(new Date(t.year, t.month - 1, t.day, t.hour, t.minute, 0), true).convertToZone(like.zone);
+}
+
+// One date of an item. Thousands of them are remembered, so it keeps its times as numbers (an ICAL.Time takes half a
+// kilobyte): startT and endT make them again, exactly as they were.
+const digits = (t) => ((((t.year * 100 + t.month) * 100 + t.day) * 100 + (t.hour || 0)) * 100 + (t.minute || 0)) * 100 + (t.second || 0);
+function fromDigits(n, isDate, zone) {
+  const two = () => { const v = n % 100; n = Math.floor(n / 100); return v; };
+  const second = two(); const minute = two(); const hour = two(); const day = two(); const month = two();
+  return isDate ? ICAL.Time.fromData({ year: n, month, day, isDate: true }) : ICAL.Time.fromData({ year: n, month, day, hour, minute, second, isDate: false }, zone);
+}
+class OneDate {
+  // item: the component it comes from (a date changed on its own has one of its own, and recurrenceId: which date it was)
+  constructor(startT, endT, item, recurrenceId) {
+    this.startMs = jsDate(startT).getTime();
+    this.endMs = jsDate(endT).getTime();
+    this.allDay = !!startT.isDate;
+    this.item = item;
+    this.recurrenceId = recurrenceId && recurrenceId !== startT ? recurrenceId : null;
+    this.start = digits(startT); this.zone = startT.zone;
+    this.end = digits(endT); this.endZone = endT.zone; this.endDay = !!endT.isDate;
+  }
+  get startT() { return fromDigits(this.start, this.allDay, this.zone); }
+  get endT() { return fromDigits(this.end, this.endDay, this.endZone); }
+}
 
 // ---------------------------------------------------------------- parsing
 function parseCalendars(text) {
@@ -265,7 +302,8 @@ function parseRule(recur, start) {
   return custom;
 }
 
-function buildRule(rep, start) {
+// old: the rule the item had, for the day its weeks start on
+function buildRule(rep, start, old) {
   if (rep.custom) return ICAL.Recur.fromString(rep.rrule);
   const r = new ICAL.Recur({ freq: rep.freq });
   const interval = Math.max(1, parseInt(rep.interval, 10) || 1);
@@ -275,6 +313,7 @@ function buildRule(rep, start) {
   if (rep.freq === 'WEEKLY') {
     const days = (rep.byday && rep.byday.length ? rep.byday : [WD[sd.dayOfWeek() - 1]]);
     r.setComponent('BYDAY', WEEK_ORDER.filter((w) => days.includes(w)));
+    if (old && old.wkst) r.wkst = old.wkst; // which weeks "every 2 weeks on Sun, Tue" means
   } else if ((rep.freq === 'MONTHLY' || rep.freq === 'YEARLY') && rep.mode === 'weekday') {
     if (rep.freq === 'YEARLY') r.setComponent('BYMONTH', [sd.month]);
     r.setComponent('BYDAY', [`${rep.nth}${rep.wd}`]);
@@ -282,9 +321,22 @@ function buildRule(rep, start) {
   if (rep.end === 'until' && rep.until) {
     const { y, m, d } = parseDay(rep.until);
     r.until = start.isDate ? ICAL.Time.fromData({ year: y, month: m, day: d, isDate: true })
-      : ICAL.Time.fromData({ year: y, month: m, day: d, hour: 23, minute: 59, second: 59, isDate: false });
+      : isFixed(start) ? ICAL.Time.fromJSDate(new Date(y, m - 1, d, 23, 59, 59), true) // in UTC, as iCalendar asks beside a time zone
+        : ICAL.Time.fromData({ year: y, month: m, day: d, hour: 23, minute: 59, second: 59, isDate: false });
   }
   return r;
+}
+// the same repeat, however its parts are written
+function sameRepeat(a, b) {
+  if (!a || !b) return !a && !b;
+  if (a.custom || b.custom) return !!a.custom && !!b.custom && a.rrule === b.rrule;
+  const form = (r) => {
+    const end = r.end === 'count' && r.count ? `count ${Number(r.count)}` : r.end === 'until' && r.until ? `until ${r.until}` : 'never';
+    const on = r.freq === 'WEEKLY' ? WEEK_ORDER.filter((w) => (r.byday || []).includes(w)).join()
+      : (r.freq === 'MONTHLY' || r.freq === 'YEARLY') && r.mode === 'weekday' ? `${Number(r.nth)}${r.wd}` : '';
+    return [r.freq, Math.max(1, parseInt(r.interval, 10) || 1), end, on].join('|');
+  };
+  return form(a) === form(b);
 }
 
 function describeRecur(rep, startDate) {
@@ -326,7 +378,7 @@ function describeRecur(rep, startDate) {
 
 // ---------------------------------------------------------------- the store
 class Store {
-  constructor(text) { this.clock = null; this.load(text); }
+  constructor(text) { this.clock = null; this.zone = timeZone(); this.load(text); }
   _now() { return this.clock ? ms(this.clock()) : Date.now(); } // tests can set store.clock
 
   load(text) {
@@ -336,6 +388,7 @@ class Store {
   }
 
   _reindex() {
+    const before = this.items;
     this.items = new Map();
     for (const c of this.root.getAllSubcomponents()) {
       if (c.name !== 'vevent' && c.name !== 'vtodo') continue;
@@ -349,6 +402,12 @@ class Store {
       else it.exceptions.push(c);
     }
     for (const [uid, it] of this.items) if (!it.master) { it.master = it.exceptions.shift(); if (!it.master) this.items.delete(uid); }
+    for (const [uid, it] of this.items) {
+      // what was worked out for an item stays with it as long as it is the same one
+      const old = before && before.get(uid);
+      if (old && old.master === it.master && old.exceptions.length === it.exceptions.length && old.exceptions.every((c, i) => c === it.exceptions[i])) this.items.set(uid, old);
+      else alignDeleted(it.master);
+    }
   }
   _hasMaster(uid, except) {
     return this.root.getAllSubcomponents().some((c) => c !== except && (c.name === 'vevent' || c.name === 'vtodo') &&
@@ -379,6 +438,45 @@ class Store {
       if (l && String(l) !== DEFAULT_LIST) set.add(String(l));
     }
     return [DEFAULT_LIST, ...[...set].sort((a, b) => a.localeCompare(b))];
+  }
+
+  has(uid) { return this.items.has(String(uid)); }
+  // whether an occurrence of a reminder is ticked, or a to-do is done (a repeating one: has moved past that date)
+  isDone(uid, startMs) {
+    const it = this.items.get(String(uid));
+    if (!it) return false;
+    const m = it.master;
+    if (m.name === 'vtodo') {
+      if (todoDone(m)) return true;
+      const st = startOf(m);
+      return !!(st && m.hasProperty('rrule') && Number.isFinite(startMs) && startMs > 0 && jsDate(st).getTime() > startMs);
+    }
+    return Number.isFinite(startMs) && !!this._ticks(it).isDone(dayKey(startMs));
+  }
+
+  // ------------------------------------------------------------ what is remembered per item (0.9.6)
+  // Working out a repeat's dates with ical.js, reading its ticks and describing its rule take most of the time of every
+  // list, count and alarm check, and they only change with the item. So each item keeps them (dates, ticks, words)
+  // until _forget(it), which every method that changes one of its date, repeat or tick properties calls.
+  _forget(it) { it.dates = null; it.ticks = null; it.words = null; }
+  // Dates that follow the clock on the wall are other moments in another time zone. The hosts ask this with every alarm
+  // check: when the computer has moved to one (travel), all dates are worked out again, and it returns true.
+  checkZone() {
+    const zone = timeZone();
+    if (zone === this.zone) return false;
+    this.zone = zone;
+    for (const it of this.items.values()) this._forget(it);
+    return true;
+  }
+  _ticks(it) { return it.ticks || (it.ticks = completionState(it.master)); }
+  _repeatText(it) {
+    const rr = it.master.getFirstPropertyValue('rrule');
+    if (!rr) return '';
+    if (!it.words || it.words.set !== phrasesSet) {
+      const st = startOf(it.master);
+      it.words = { set: phrasesSet, text: describeRecur(parseRule(rr, st), dayKey(jsDate(st))) };
+    }
+    return it.words.text;
   }
 
   // ------------------------------------------------------------ DTO
@@ -442,7 +540,7 @@ class Store {
       const cd = c.getFirstPropertyValue('completed');
       if (dto.completed && cd) dto.completedDate = dayKey(cd.isDate ? jsDate(cd) : cd.toJSDate());
     } else {
-      const st = completionState(c);
+      const st = this._ticks(it);
       for (const [d, at] of st.done) dto.doneLog[d] = at;
       if (dto.date && !dto.repeat) dto.completed = st.isDone(dto.date);
       if (st.through) dto.completedDate = st.through;
@@ -452,8 +550,12 @@ class Store {
   }
 
   // ------------------------------------------------------------ edit
+  // What the DTO doesn't change stays as the file has it (0.9.6): the start and end with their time zone, the repeat rule,
+  // the dates deleted, listed or changed one by one, the priority. Compared with what get() gives for the item.
   upsert(dto) {
     let it = dto.uid ? this.items.get(String(dto.uid)) : null;
+    const was = it ? this.get(dto.uid) : null;
+    const oldStart = it ? startOf(it.master) : null;
     const wantName = dto.kind === 'todo' ? 'vtodo' : 'vevent';
     let c;
     let isNew = false;
@@ -487,10 +589,12 @@ class Store {
     c.removeAllProperties('x-reminderfox-categories');
     const cats = uniq((dto.categories || []).map((x) => String(x).trim()).filter(Boolean));
     if (cats.length) { const p = new ICAL.Property('categories'); p.setValues(cats); c.addProperty(p); }
-    // importance
-    c.removeAllProperties('priority');
-    c.removeAllProperties('x-reminderfox-priority');
-    if (dto.important) c.addPropertyWithValue('priority', 1);
+    // importance (1 to 4 count as important; a file's own level stays unless the star is changed)
+    if (!was || !!dto.important !== was.important || !c.hasProperty('priority') || c.hasProperty('x-reminderfox-priority')) {
+      c.removeAllProperties('priority');
+      c.removeAllProperties('x-reminderfox-priority');
+      if (dto.important) c.addPropertyWithValue('priority', 1);
+    }
     // the email it came from: written only when it changes, so the add-on's own form of the line is kept otherwise
     if (typeof dto.messageId === 'string' && dto.messageId.trim() !== str(c.getFirstPropertyValue(MESSAGEID_PROP))) {
       c.removeAllProperties(MESSAGEID_PROP);
@@ -501,50 +605,57 @@ class Store {
     if (wantName === 'vtodo' && dto.list && dto.list.trim() && dto.list.trim() !== DEFAULT_LIST) c.addPropertyWithValue('x-reminderfox-listid', dto.list.trim());
 
     // dates
-    const oldStart = startOf(c);
-    const oldStartStr = oldStart ? oldStart.toString() : null;
+    const time = dto.allDay ? null : (dto.time || '09:00');
+    const endDate = dto.endDate && dto.endDate !== dto.date ? dto.endDate : null;
+    const endTime = dto.allDay ? null : (dto.endTime || null);
+    const sameStart = !!(was && oldStart && dto.date && dto.date === was.date && !!dto.allDay === was.allDay && (dto.allDay || time === was.time));
+    const sameEnd = sameStart && was.kind === 'event' && endDate === was.endDate && endTime === was.endTime;
     let start = null;
     if (dto.date) {
-      start = dateTime(dto.date, dto.allDay ? null : (dto.time || '09:00'));
+      start = sameStart ? oldStart : timeLike(oldStart, dto.date, time);
       if (wantName === 'vtodo') {
-        const hadStart = c.hasProperty('dtstart');
-        const oldDue = c.getFirstPropertyValue('due');
-        if (hadStart || !oldDue) {
-          replaceTime(c, 'dtstart', start);
-          if (oldDue && oldStart) { const due = start.clone(); due.addDuration(oldDue.subtractDate(oldStart)); replaceTime(c, 'due', toKind(due, start)); }
-          else if (oldDue) replaceTime(c, 'due', start);
-        } else replaceTime(c, 'due', start);
+        if (!sameStart) {
+          const hadStart = c.hasProperty('dtstart');
+          const oldDue = c.getFirstPropertyValue('due');
+          if (hadStart || !oldDue) {
+            replaceTime(c, 'dtstart', start);
+            if (oldDue && oldStart) { const due = start.clone(); due.addDuration(oldDue.subtractDate(oldStart)); replaceTime(c, 'due', toKind(due, start)); }
+            else if (oldDue) replaceTime(c, 'due', start);
+          } else replaceTime(c, 'due', start);
+        }
       } else {
-        replaceTime(c, 'dtstart', start);
-        c.removeAllProperties('duration');
-        c.removeAllProperties('dtend');
-        if (dto.allDay) {
-          let endKey = dto.endDate && dto.endDate >= dto.date ? dto.endDate : dto.date;
-          replaceTime(c, 'dtend', dateTime(addDaysKey(endKey, 1)));
-        } else if (dto.endTime || (dto.endDate && dto.endDate !== dto.date)) {
-          const end = dateTime(dto.endDate || dto.date, dto.endTime || dto.time || '09:00');
-          if (end.compare(start) > 0) replaceTime(c, 'dtend', end);
+        if (!sameStart || !c.hasProperty('dtstart')) replaceTime(c, 'dtstart', start);
+        if (!sameEnd) {
+          c.removeAllProperties('duration');
+          c.removeAllProperties('dtend');
+          if (dto.allDay) {
+            const endKey = endDate && endDate >= dto.date ? endDate : dto.date;
+            replaceTime(c, 'dtend', dateTime(addDaysKey(endKey, 1)));
+          } else if (endTime || endDate) {
+            const end = timeLike(start, endDate || dto.date, endTime || dto.time || '09:00');
+            if (end.compare(start) > 0) replaceTime(c, 'dtend', end);
+          }
         }
       }
     } else {
       // undated (to-dos only); an event without a date keeps no start
       for (const p of ['dtstart', 'due', 'dtend', 'duration', 'rrule', 'rdate', 'exdate']) c.removeAllProperties(p);
     }
-    const startChanged = !!start && oldStartStr !== null && oldStartStr !== start.toString();
 
-    // repeat
-    if (!dto.repeat || !start) {
+    // repeat (an item with dates listed one by one, without a rule, shows as not repeating: it keeps them)
+    const listed = !!was && !was.repeat && c.hasProperty('rdate');
+    if (!start || (!dto.repeat && !listed)) {
       c.removeAllProperties('rrule'); c.removeAllProperties('exdate'); c.removeAllProperties('rdate');
       this._dropExceptions(it);
     } else {
-      const rule = buildRule(dto.repeat, start);
-      const old = c.getFirstPropertyValue('rrule');
-      c.removeAllProperties('rrule');
-      c.addPropertyWithValue('rrule', rule);
-      if (startChanged || (old && oldStart && oldStart.isDate !== start.isDate)) {
-        c.removeAllProperties('exdate'); c.removeAllProperties('rdate'); this._dropExceptions(it);
+      if (dto.repeat && !(sameStart && sameRepeat(dto.repeat, was.repeat))) {
+        const rule = buildRule(dto.repeat, start, c.getFirstPropertyValue('rrule'));
+        c.removeAllProperties('rrule');
+        c.addPropertyWithValue('rrule', rule);
       }
+      if (!sameStart && oldStart) this._followStart(it, oldStart, start);
     }
+    this._forget(it);
 
     // to-do completion
     if (wantName === 'vtodo') {
@@ -595,6 +706,42 @@ class Store {
     for (const ex of it.exceptions) this.root.removeSubcomponent(ex);
     it.exceptions = [];
   }
+  // The series has a new time or first day, and its rule is already the new one. The dates deleted (EXDATE), listed
+  // (RDATE) or changed (RECURRENCE-ID) one by one go along: each stays on its day when the series still falls on it, or
+  // moves by as many days as the first day did (every Monday made every Tuesday); one that fits neither way goes.
+  _followStart(it, oldStart, start) {
+    const c = it.master;
+    const time = start.isDate ? null : timeKey(jsDate(start));
+    const shift = Math.round((startOfDayMs(jsDate(start).getTime()) - startOfDayMs(jsDate(oldStart).getTime())) / DAY_MS);
+    const valuesOf = (name) => c.getAllProperties(name).flatMap((p) => p.getValues()).map((v) => (v && v.start) || v).filter((v) => v instanceof ICAL.Time);
+    const deleted = valuesOf('exdate').map((v) => dayKey(jsDate(v)));
+    const listed = valuesOf('rdate').map((v) => dayKey(jsDate(v)));
+    c.removeAllProperties('exdate');
+    c.removeAllProperties('rdate');
+    for (const day of uniq(listed)) addTime(c, 'rdate', timeLike(start, day, time));
+    const changed = it.exceptions.map((ex) => { const r = ex.getFirstPropertyValue('recurrence-id'); return { ex, r, day: r ? dayKey(jsDate(r)) : null }; });
+    // the days the series falls on now, as far as the last of those
+    const wanted = [...deleted, ...changed.map((x) => x.day).filter(Boolean)];
+    const last = wanted.reduce((m, d) => { const e = addDaysKey(d, Math.max(0, shift)); return e > m ? e : m; }, '');
+    const days = new Set();
+    if (last) for (const o of this._walk(c, [])) { const d = dayKey(o.startMs); if (d > last) break; days.add(d); }
+    const place = (day) => { const moved = shift ? addDaysKey(day, shift) : day; return days.has(day) ? day : days.has(moved) ? moved : null; };
+    for (const day of uniq(deleted.map(place).filter(Boolean))) addTime(c, 'exdate', timeLike(start, day, time));
+    for (const { ex, r, day } of changed) {
+      if (!r) continue;
+      const to = place(day);
+      if (!to) { this.root.removeSubcomponent(ex); it.exceptions.splice(it.exceptions.indexOf(ex), 1); continue; }
+      const id = timeLike(start, to, time);
+      const own = ex.getFirstPropertyValue('dtstart');
+      if (own && own.compare(r) === 0) { // only its text was changed, not its time: it goes along with the series
+        const end = endOf(ex, own);
+        ex.removeAllProperties('duration'); ex.removeAllProperties('dtend');
+        replaceTime(ex, 'dtstart', id);
+        if (end && !id.isDate) { const e = id.clone(); e.addDuration(end.subtractDate(own)); replaceTime(ex, 'dtend', e); }
+      }
+      replaceTime(ex, 'recurrence-id', id);
+    }
+  }
 
   setCompleted(uid, done, occurrenceStartMs) {
     const it = this.items.get(String(uid));
@@ -603,6 +750,7 @@ class Store {
     if (c.name === 'vtodo') {
       if (done && c.hasProperty('rrule') && startOf(c)) {
         const res = this._advanceTodo(it);
+        this._forget(it);
         touch(c, false, this._now());
         if (res) return 'advanced';
         markTodoDone(c, this._now());
@@ -618,13 +766,13 @@ class Store {
     if (!st0) return false;
     const occMs = occurrenceStartMs == null ? jsDate(st0).getTime() : ms(occurrenceStartMs);
     const D = dayKey(occMs);
-    const st = completionState(c);
+    const st = this._ticks(it);
     if (done) {
       if (!st.isDone(D)) addDone(c, D, this._now());
     } else {
       if (st.through && D <= st.through) {
         const have = new Set(st.done.keys());
-        this._iter(c, it.exceptions, (o) => {
+        this._iter(it, (o) => {
           const d = dayKey(o.startMs);
           if (d > st.through) return false;
           if (d !== D && !have.has(d)) { addDone(c, d, null); have.add(d); }
@@ -634,6 +782,7 @@ class Store {
       }
       for (const p of c.getAllProperties('x-reminderfox-done')) if (String(p.getFirstValue()).trim() === compact(D)) c.removeProperty(p);
     }
+    it.ticks = null;
     this._recomputeThrough(it);
     this._syncUntilDone(uid, it, this._now());
     touch(c, false, this._now());
@@ -647,13 +796,13 @@ class Store {
     if (m.name !== 'vevent' || !startOf(m)) return null;
     const today0 = startOfDayMs(nowMs);
     let last = null;
-    this._iter(m, it.exceptions, (o) => {
+    this._iter(it, (o) => {
       if (o.startMs >= today0) return false;
       if (o.endMs <= today0 || o.endMs === o.startMs) last = o;
       return true;
     });
     if (!last) return null;
-    if (completionState(m).isDone(dayKey(last.startMs))) return null;
+    if (this._ticks(it).isDone(dayKey(last.startMs))) return null;
     if (last.startMs < today0 - lookbackDays * DAY_MS) return null;
     return last;
   }
@@ -677,10 +826,10 @@ class Store {
   _carriedRow(uid, it, o, nowMs) {
     const base = this._row(uid, it, o);
     const sd = new Date(o.startMs); const now = new Date(nowMs);
-    const s = o.startT.isDate ? new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const s = o.allDay ? new Date(now.getFullYear(), now.getMonth(), now.getDate())
       : new Date(now.getFullYear(), now.getMonth(), now.getDate(), sd.getHours(), sd.getMinutes());
     let e;
-    if (o.startT.isDate) { e = new Date(s); e.setDate(e.getDate() + 1); } else e = new Date(s.getTime() + (o.endMs - o.startMs));
+    if (o.allDay) { e = new Date(s); e.setDate(e.getDate() + 1); } else e = new Date(s.getTime() + (o.endMs - o.startMs));
     return { ...base, summary: expandAges(rawSummary(o.item || it.master, it.master), s.getFullYear()),
       start: s.getTime(), end: e.getTime(), date: dayKey(s), occStart: o.startMs, carried: true, overdueSince: dayKey(o.startMs),
       completed: false, completedAt: null };
@@ -710,9 +859,9 @@ class Store {
 
   _recomputeThrough(it) {
     const c = it.master;
-    const st = completionState(c);
+    const st = this._ticks(it);
     let last = null;
-    this._iter(c, it.exceptions, (o) => {
+    this._iter(it, (o) => {
       const d = dayKey(o.startMs);
       if (!st.isDone(d)) return false;
       last = d;
@@ -720,6 +869,7 @@ class Store {
     });
     c.removeAllProperties('x-reminderfox-completed');
     if (last) c.addPropertyWithValue('x-reminderfox-completed', compact(last));
+    it.ticks = null;
   }
 
   _advanceTodo(it) {
@@ -727,7 +877,7 @@ class Store {
     const cur = startOf(c);
     const curMs = jsDate(cur).getTime();
     let next = null;
-    this._iter(c, it.exceptions, (o) => {
+    this._iter(it, (o) => {
       if (o.startMs > curMs) { next = o; return false; }
       return true;
     });
@@ -782,10 +932,11 @@ class Store {
   _todoRow(uid, it) {
     const m = it.master;
     const st = startOf(m);
-    if (!st) return { ...this._row(uid, it, { startT: ICAL.Time.fromJSDate(new Date(0)), startMs: 0, endMs: 0, item: m }), start: null, end: null, date: null, time: null, allDay: false };
+    if (!st) return this._undatedRow(uid, it);
     const s = jsDate(st).getTime();
-    return this._row(uid, it, { startT: st, startMs: s, endMs: s, item: m });
+    return this._row(uid, it, { allDay: !!st.isDate, startMs: s, endMs: s, item: m });
   }
+  _undatedRow(uid, it) { return { ...this._row(uid, it, { allDay: false, startMs: 0, endMs: 0, item: it.master }), start: null, end: null, date: null, time: null }; }
 
   remove(uid, occurrenceStartMs) {
     const it = this.items.get(String(uid));
@@ -795,23 +946,19 @@ class Store {
     if (occurrenceStartMs != null && repeating) {
       const target = ms(occurrenceStartMs);
       let hit = null;
-      this._iter(c, it.exceptions, (o) => {
+      this._iter(it, (o) => {
         if (o.startMs === target) { hit = o; return false; }
         return o.startMs < target;
       });
       if (hit) {
         const rid = (hit.recurrenceId || hit.startT).clone();
         const dtp = c.getFirstProperty('dtstart') || c.getFirstProperty('due');
-        const p = new ICAL.Property('exdate');
-        const tz = dtp && dtp.getParameter('tzid');
-        if (rid.isDate) p.resetType('date');
-        p.setValue(rid);
-        if (tz && !rid.isDate) p.setParameter('tzid', tz);
-        c.addProperty(p);
+        addTime(c, 'exdate', rid, dtp && dtp.getParameter('tzid'));
         for (const ex of [...it.exceptions]) {
           const r = ex.getFirstPropertyValue('recurrence-id');
           if (r && jsDate(r).getTime() === jsDate(rid).getTime()) { this.root.removeSubcomponent(ex); it.exceptions.splice(it.exceptions.indexOf(ex), 1); }
         }
+        this._forget(it);
         touch(c, false, this._now());
         return 'occurrence';
       }
@@ -823,8 +970,20 @@ class Store {
   }
 
   // ------------------------------------------------------------ occurrences
-  // Walks occurrences in order; fn({startT, endT, startMs, endMs, item, recurrenceId}) returns false to stop.
-  _iter(comp, exceptions, fn) {
+  // Goes over an item's occurrences (each a OneDate) in order; fn(o) returns false to stop. Each one is worked out once:
+  // the item keeps them, and goes on from the last one when more are asked for.
+  _iter(it, fn) {
+    const known = it.dates || (it.dates = { list: [], more: this._walk(it.master, it.exceptions) });
+    for (let i = 0; ; i++) {
+      if (i === known.list.length) {
+        const n = known.more ? known.more.next() : null;
+        if (!n || n.done) { known.more = null; return; }
+        known.list.push(n.value);
+      }
+      if (fn(known.list[i]) === false) return;
+    }
+  }
+  *_walk(comp, exceptions) {
     const startT = startOf(comp);
     if (!startT) return;
     let steps = 0;
@@ -838,7 +997,7 @@ class Store {
       };
       if (!ev.isRecurring()) {
         const s = ev.startDate; const e = span(s, endOf(comp, s));
-        fn({ startT: s, endT: e, startMs: jsDate(s).getTime(), endMs: jsDate(e).getTime(), item: comp, recurrenceId: null });
+        yield new OneDate(s, e, comp);
         return;
       }
       let iter;
@@ -848,17 +1007,17 @@ class Store {
         let d;
         try { d = ev.getOccurrenceDetails(t); } catch (e) { continue; }
         const s = d.startDate; const e = span(s, d.endDate);
-        if (fn({ startT: s, endT: e, startMs: jsDate(s).getTime(), endMs: jsDate(e).getTime(), item: d.item.component || comp, recurrenceId: d.recurrenceId }) === false) return;
+        yield new OneDate(s, e, d.item.component || comp, d.recurrenceId);
       }
       return;
     }
     // VTODO
-    const mk = (s) => { const e = s.clone(); if (s.isDate) e.day += 1; return { startT: s, endT: e, startMs: jsDate(s).getTime(), endMs: jsDate(e).getTime(), item: comp, recurrenceId: s }; };
-    if (!comp.hasProperty('rrule') && !comp.hasProperty('rdate')) { fn(mk(startT)); return; }
+    const mk = (s) => { const e = s.clone(); if (s.isDate) e.day += 1; return new OneDate(s, e, comp); };
+    if (!comp.hasProperty('rrule') && !comp.hasProperty('rdate')) { yield mk(startT); return; }
     let ex;
-    try { ex = new ICAL.RecurExpansion({ component: comp, dtstart: startT }); } catch (e) { fn(mk(startT)); return; }
+    try { ex = new ICAL.RecurExpansion({ component: comp, dtstart: startT }); } catch (e) { yield mk(startT); return; }
     let t;
-    while ((t = safeNext(ex)) && steps++ < MAX_STEPS) if (fn(mk(t)) === false) return;
+    while ((t = safeNext(ex)) && steps++ < MAX_STEPS) yield mk(t);
   }
 
   _row(uid, it, o) {
@@ -873,21 +1032,20 @@ class Store {
       const cd = m.getFirstPropertyValue('completed');
       if (completed && cd) completedAt = cd.toJSDate().getTime();
     } else {
-      const st = this._stCache && this._stCache.get(uid) || completionState(m);
+      const st = this._ticks(it);
       const d = dayKey(o.startMs);
       completed = st.isDone(d);
       completedAt = st.done.has(d) ? st.done.get(d) : null;
     }
-    const rr = m.getFirstPropertyValue('rrule');
     const startDateKey = dayKey(o.startMs);
     return {
       uid, kind,
       summary: expandAges(rawSummary(c, m), new Date(o.startMs).getFullYear()),
       start: o.startMs, end: o.endMs,
-      date: startDateKey, time: o.startT.isDate ? null : timeKey(o.startMs),
-      allDay: !!o.startT.isDate,
+      date: startDateKey, time: o.allDay ? null : timeKey(o.startMs),
+      allDay: o.allDay,
       repeating,
-      repeatText: rr ? describeRecur(parseRule(rr, startOf(m)), dayKey(jsDate(startOf(m)))) : '',
+      repeatText: this._repeatText(it),
       important: isImportant(c),
       categories: readCategories(c),
       hasAlarm: c.getAllSubcomponents('valarm').length > 0,
@@ -909,7 +1067,7 @@ class Store {
     for (const [uid, it] of this.items) {
       if (!includeTodos && it.master.name === 'vtodo') continue;
       const rows = [];
-      this._iter(it.master, it.exceptions, (o) => {
+      this._iter(it, (o) => {
         if (o.startMs >= b) return false;
         if (overlaps(o.startMs, o.endMs)) rows.push(this._row(uid, it, o));
         return true;
@@ -942,12 +1100,12 @@ class Store {
       if (carried) out.push(this._carriedRow(uid, it, carried, now));
       if (carried && count === 1) continue;
       if (!startOf(m)) {
-        out.push({ ...this._row(uid, it, { startT: ICAL.Time.fromJSDate(new Date(0)), startMs: 0, endMs: 0, item: m }), start: null, end: null, date: null, time: null, allDay: false });
+        out.push(this._undatedRow(uid, it));
         continue;
       }
       const found = []; let last = null;
       const want = carried ? count - 1 : count;
-      this._iter(m, it.exceptions, (o) => {
+      this._iter(it, (o) => {
         const ended = o.endMs > o.startMs ? o.endMs > a : o.startMs >= a;
         if (ended) {
           if (found.length && (o.startMs >= horizon)) return false; // the horizon itself is excluded
@@ -976,12 +1134,12 @@ class Store {
     for (const [uid, it] of this.items) {
       const m = it.master;
       if (m.name !== 'vevent' || !m.hasProperty('rrule')) continue;
-      const st = completionState(m);
+      const st = this._ticks(it);
       let latest = st.through;
       for (const d of st.done.keys()) if (!latest || d > latest) latest = d;
       if (!latest && !all) continue;
       const rows = [];
-      this._iter(m, it.exceptions, (o) => {
+      this._iter(it, (o) => {
         if (o.startMs >= b) return false;
         const d = dayKey(o.startMs);
         if (!all && d > latest) return false;
@@ -996,23 +1154,29 @@ class Store {
     return out.sort(byStart);
   }
 
+  // The alarms that fire in [from, to), each a row with its fire time (at) and its key (see alarmlist.js).
+  // opts.uids: a Set of the only items to look at.
   alarms(from, to, opts = {}) {
     const a = ms(from); const b = ms(to);
     const now = opts.now == null ? this._now() : ms(opts.now);
     const out = [];
+    const seen = new Set();
+    const add = (row, at, key) => { if (seen.has(key)) return; seen.add(key); row.at = at; row.key = key; out.push(row); };
     for (const [uid, it] of this.items) {
+      if (opts.uids && !opts.uids.has(uid)) continue;
       const m = it.master;
       if (m.name === 'vtodo' && todoDone(m)) continue;
+      const startT = startOf(m);
+      const fixed = isFixed(startT);
       const plan = m.name === 'vtodo' ? readRemind(m) : null;
       if (plan) {
         for (const at of this._remindFires(it, plan, a, b)) {
           const row = this._todoRow(uid, it);
-          row.at = at; row.key = `${uid}|${row.start == null ? 0 : row.start}|${at}`; row.remind = true;
-          out.push(row);
+          row.remind = true;
+          add(row, at, alarmKey(uid, row.start, at, fixed, false));
         }
         continue;
       }
-      const startT = startOf(m);
       if (!startT) continue;
       const defs = alarmDefs(m);
       for (const ex of it.exceptions) for (const d of alarmDefs(ex)) if (d.abs == null && !defs.some((x) => x.offset === d.offset && x.related === d.related)) defs.push(d);
@@ -1021,24 +1185,35 @@ class Store {
       const minOff = rel.length ? Math.min(...rel.map((d) => d.offset)) : 0;
       const maxOff = rel.length ? Math.max(...rel.map((d) => d.offset)) : 0;
       let first = true;
-      const st = m.name === 'vevent' ? completionState(m) : null;
+      const st = m.name === 'vevent' ? this._ticks(it) : null;
       const carried = this._carried(uid, it, now);
       if (carried) {
-        // the carried occurrence alarms again every day, at the same offset from today's copy
+        // the carried occurrence alarms again every day, at the same offset from today's copy. Until today's is due, the
+        // last one that rang still counts: yesterday's, or its own on the day after it was missed.
         const cr = this._carriedRow(uid, it, carried, now);
         const sd = new Date(cr.start);
-        const base = carried.startT.isDate ? ICAL.Time.fromData({ year: sd.getFullYear(), month: sd.getMonth() + 1, day: sd.getDate(), isDate: true })
-          : ICAL.Time.fromData({ year: sd.getFullYear(), month: sd.getMonth() + 1, day: sd.getDate(), hour: sd.getHours(), minute: sd.getMinutes(), second: 0, isDate: false });
-        const baseEnd = base.clone(); baseEnd.addDuration(carried.endT.subtractDate(carried.startT));
-        for (const d of rel) {
-          const at = fireAt(d.related === 'END' ? baseEnd : base, d.dur);
-          if (at >= a && at < b) out.push({ ...cr, at, key: `${uid}|${carried.startMs}|${at}` });
+        const own = startOfDayMs(carried.startMs);
+        for (const back of [0, 1]) {
+          const day = new Date(sd.getFullYear(), sd.getMonth(), sd.getDate() - back);
+          if (day.getTime() < own) break;
+          const base = carried.allDay ? ICAL.Time.fromData({ year: day.getFullYear(), month: day.getMonth() + 1, day: day.getDate(), isDate: true })
+            : ICAL.Time.fromData({ year: day.getFullYear(), month: day.getMonth() + 1, day: day.getDate(), hour: sd.getHours(), minute: sd.getMinutes(), second: 0, isDate: false });
+          const baseEnd = base.clone(); baseEnd.addDuration(carried.endT.subtractDate(carried.startT));
+          let hit = false;
+          for (const d of rel) {
+            const at = fireAt(d.related === 'END' ? baseEnd : base, d.dur);
+            if (at < a || at >= b) continue;
+            hit = true;
+            add({ ...cr }, at, alarmKey(uid, carried.startMs, at, fixed, fixed && day.getTime() === own));
+          }
+          if (hit) break;
         }
       }
-      this._iter(m, it.exceptions, (o) => {
+      this._iter(it, (o) => {
         if (carried && o.startMs === carried.startMs) return true; // replaced by today's copy
         if (o.startMs + minOff - 2 * DAY_MS >= b && !first) return false;
         const isFirst = first; first = false;
+        if (!isFirst && o.endMs + maxOff + 2 * DAY_MS < a) return true; // its alarms are long past
         const itemDefs = o.item && o.item !== m ? alarmDefs(o.item) : defs;
         const useDefs = itemDefs.length ? itemDefs : defs;
         if (st && st.isDone(dayKey(o.startMs))) return o.startMs + minOff - 2 * DAY_MS < b;
@@ -1046,17 +1221,21 @@ class Store {
           let at;
           if (d.abs != null) { if (!isFirst) continue; at = d.abs; }
           else at = fireAt(d.related === 'END' ? o.endT : o.startT, d.dur);
-          if (at >= a && at < b) {
-            const row = this._row(uid, it, o);
-            row.at = at; row.key = `${uid}|${o.startMs}|${at}`;
-            if (!out.some((x) => x.key === row.key)) out.push(row);
-          }
+          if (at >= a && at < b) add(this._row(uid, it, o), at, alarmKey(uid, o.startMs, at, fixed, fixed || d.abs != null));
         }
         // keep walking while a later occurrence could still fire inside the window
         return o.startMs + minOff - 2 * DAY_MS < b || o.endMs + maxOff - 2 * DAY_MS < b;
       });
     }
     return out.sort((x, y) => x.at - y.at || byStart(x, y));
+  }
+  // the key alarms() gives an item's alarm at these times (null: no such item), for keys kept from before 0.9.6
+  alarmKeyOf(uid, start, at) {
+    const it = this.items.get(String(uid));
+    if (!it) return null;
+    const fixed = isFixed(startOf(it.master));
+    const abs = !readRemind(it.master) && alarmDefs(it.master).some((d) => d.abs === at);
+    return alarmKey(uid, start > 0 ? start : null, at, fixed, fixed || abs);
   }
 
   // ------------------------------------------------------------ lists, categories, order
@@ -1305,9 +1484,9 @@ class Store {
       const rr = m.getFirstPropertyValue('rrule');
       if (rr && !rr.count && !rr.until) continue; // repeats forever
       let last = null; let steps = 0;
-      this._iter(m, it.exceptions, (o) => { last = o; return ++steps < MAX_STEPS; });
+      this._iter(it, (o) => { last = o; return ++steps < MAX_STEPS; });
       if (!last || last.endMs > b || (last.endMs === last.startMs && last.startMs >= b)) continue;
-      if (rucValue(m) && !completionState(m).isDone(dayKey(last.startMs))) continue;
+      if (rucValue(m) && !this._ticks(it).isDone(dayKey(last.startMs))) continue;
       out.push({ uid, kind: 'event', summary: rawSummary(m), reason: rr ? 'Series ended' : 'Expired' });
     }
     return out.sort((x, y) => x.summary.localeCompare(y.summary));
@@ -1457,11 +1636,44 @@ function setText(c, name, value) {
   const p = c.getFirstProperty(name);
   if (p) p.setValue(v); else c.addPropertyWithValue(name, v);
 }
+// a date or time as a property of its own (a time in a named zone with its TZID; tzid: one the zone itself doesn't tell)
+function timeProp(name, t, tzid) {
+  const p = new ICAL.Property(name);
+  const zone = t.isDate ? null : inNamedZone(t) ? t.zone.tzid : tzid;
+  if (t.isDate) p.resetType('date');
+  else if (zone) p.setParameter('tzid', zone);
+  p.setValue(t);
+  return p;
+}
+const addTime = (c, name, t, tzid) => c.addProperty(timeProp(name, t, tzid));
+// Deleted dates (EXDATE) written another way than the item's start don't match any date, so nothing is deleted: a time in
+// a time zone beside a start without one (what an edit before 0.9.6 left behind), a day beside a time… They are
+// rewritten the way the start is, meaning the same day and time.
+function alignDeleted(c) {
+  const start = c.hasProperty('exdate') && (c.hasProperty('rrule') || c.hasProperty('rdate')) ? startOf(c) : null;
+  if (!start) return;
+  const kind = (t) => (t.isDate ? 'day' : isFixed(t) ? 'fixed' : 'wall');
+  const want = kind(start);
+  for (const p of c.getAllProperties('exdate')) {
+    const vals = p.getValues();
+    if (!vals.length || vals.every((v) => !(v instanceof ICAL.Time) || kind(v) === want)) continue;
+    c.removeProperty(p);
+    for (const v of vals) {
+      if (!(v instanceof ICAL.Time)) continue;
+      let t = v;
+      if (kind(v) !== want) {
+        if (want === 'day') t = dateTime(dayKey(jsDate(v)));
+        else if (v.isDate) { t = start.clone(); t.year = v.year; t.month = v.month; t.day = v.day; } // that day's one
+        else if (want === 'wall') t = dateTime(dayKey(jsDate(v)), timeKey(jsDate(v)));
+        else { t = v.clone(); t.zone = start.zone; } // a bare time is one in the start's own zone
+      }
+      addTime(c, 'exdate', t);
+    }
+  }
+}
 function replaceTime(c, name, t) {
   const old = c.getFirstProperty(name);
-  const p = new ICAL.Property(name);
-  if (t.isDate) p.resetType('date');
-  p.setValue(t);
+  const p = timeProp(name, t);
   if (old) {
     // keep unknown parameters, drop the ones that describe the old value
     for (const [k, v] of Object.entries(old.jCal[1] || {})) if (!['tzid', 'value'].includes(k)) p.setParameter(k, v);

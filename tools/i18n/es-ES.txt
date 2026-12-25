@@ -328,7 +328,7 @@
 327| El mismo día, a las {time}
 328| El día anterior, a las {time}
 329| Se muestra como: {s}. <year> cuenta los años desde entonces; <year#> muestra solo el número.
-330| Importado en la zona horaria {zone}: se muestra en su hora local. Al guardar se almacenará en hora local.
+330| Este elemento conserva la zona horaria {zone}. Las horas que se muestran aquí están en su hora local.
 331| Escriba una descripción.
 332| Elija la fecha de vencimiento o marque «Sin fecha».
 333| Elija una fecha.
@@ -998,3 +998,19 @@
 997| Cada dos semanas
 998| Más opciones de repetición…
 999| {name}: {detail}
+1000| No se pudo leer su archivo histórico. Se ha conservado como {file}.
+1001| Su archivo de ajustes estaba dañado y no se pudo leer. ReminderFoxAgain usa en su lugar la copia del {date}. El archivo dañado se ha conservado como {file}.
+1002| Su archivo de ajustes estaba dañado y no se pudo leer, así que los ajustes, las listas vacías y las suscripciones a calendarios empiezan de cero. El archivo dañado se ha conservado como {file}.
+1003| Su archivo de recordatorios estaba dañado y no se pudo leer. ReminderFoxAgain usa en su lugar la copia de seguridad del {date} ({items}); pueden faltar los cambios posteriores. El archivo dañado se ha conservado como {file}.
+1004| Su archivo de recordatorios estaba dañado y no se pudo leer, y no hay ninguna copia de seguridad que lo sustituya, así que su lista está vacía. El archivo dañado se ha conservado como {file}.
+1005| Ahora mismo no se han podido abrir sus recordatorios. ReminderFoxAgain sigue intentándolo y no se ha cambiado nada. Si este mensaje no desaparece, reinicie {app}.
+1006| ReminderFoxAgain no puede abrir sus recordatorios
+1007| Puede que otro programa esté usando el archivo, como un antivirus o una copia de seguridad. No se ha cambiado nada. ({why})
+1008| Reintentar
+1009| Salir
+1010| ReminderFoxAgain no pudo iniciarse
+1011| Sus últimos cambios aún no se han guardado. ReminderFoxAgain sigue intentándolo; déjelo abierto, por favor.
+1012| Guardar una copia…
+1013| No se pudo leer uno de sus archivos
+1014| También perdidos: {dates}
+1015| También perdidos: {dates} y {n} más

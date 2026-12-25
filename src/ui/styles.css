@@ -92,6 +92,10 @@ header.top {
 .search input { width: 100%; padding-left: 30px; }
 .search::before { content: "⌕"; position: absolute; left: 10px; top: 5px; font-size: 17px; color: var(--ink-3); }
 
+.app:has(> .notice:not(.hidden)) { grid-template-rows: auto auto 1fr auto; }
+.notice { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 14px; background: var(--surface); border-bottom: 2px solid var(--danger); color: var(--danger); font-weight: 600; }
+.notice span { flex: 1; min-width: 240px; }
+.lines { white-space: pre-line; }
 .body { display: grid; grid-template-columns: 1fr 300px; min-height: 0; }
 main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 aside.side { border-left: 1px solid var(--line); background: var(--surface-2); overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }

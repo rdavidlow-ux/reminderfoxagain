@@ -23,8 +23,14 @@
     }
     if (a.allDay) return { late: !!a.carried, html: `<b>${esc(day)}</b> · all day${overdue(a)}` };
     const late = a.start < now - 60000;
-    const rel = late ? `started ${fmt.rel(a.start, now)}` : fmt.rel(a.start, now);
-    return { late: late || !!a.carried, html: `<b>${esc(day)}, ${esc(fmt.time(a.start))}</b> · ${esc(rel)}${overdue(a)}` };
+    return { late: late || !!a.carried, html: `<b>${esc(day)}, ${esc(fmt.time(a.start))}</b> · ${esc(fmt.rel(a.start, now))}${overdue(a)}` };
+  }
+  // earlier dates of the same reminder that rang, or were missed, and were not answered: one card stands for all of them
+  function missedText(a) {
+    const all = a.earlier || [];
+    if (!all.length) return '';
+    const dates = all.slice(0, 3).map((ms) => fmt.date(ms)).join(', ');
+    return all.length > 3 ? RF.T('Also missed: {dates} and {n} more', { dates, n: all.length - 3 }) : RF.T('Also missed: {dates}', { dates });
   }
   function defaults() { return snooze.fromSettings(settings); }
 
@@ -37,6 +43,7 @@
     return `<div class="card${a.important ? ' important' : ''}" data-key="${esc(a.key)}">` +
       `<h2>${a.important ? '<span class="star">★</span>' : ''}<span translate="no">${esc(a.summary || 'Reminder')}</span></h2>` +
       `<div class="when${w.late ? ' late' : ''}">${w.html}</div>` +
+      (missedText(a) ? `<div class="missed" translate="no">${esc(missedText(a))}</div>` : '') +
       (metaLines ? `<div class="meta" translate="no">${esc(metaLines)}</div>` : '') +
       '<div class="actions"><span class="snooze">' +
       `<input class="inp amount${until ? ' at' : ''}" data-act="snoozeAmount" type="text" inputmode="${until ? 'text' : 'numeric'}" maxlength="${until ? 8 : 3}" value="${esc(t.amount)}"${until ? ' placeholder="15:30"' : ''} aria-label="Snooze for how many, or until what time" title="${until ? 'A time such as 15:30 or 3:30 pm (earlier than now means tomorrow)' : 'A whole number from 1 to 999'}">` +

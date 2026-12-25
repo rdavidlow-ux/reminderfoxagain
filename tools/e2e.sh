@@ -13,6 +13,7 @@ run() { # name sample mainScript [alarmScript]   (env SIZE=WxH fixes the window 
   if [ -z "${KEEP:-}" ]; then rm -rf "$dir"; node tools/sample-data.js "$dir" "$2" >/dev/null; fi
   cp test/reminderfox-addon-sample.ics "$dir/addon-sample.ics"
   [ -n "${ARCHIVE:-}" ] && cp "$ARCHIVE" "$dir/archive.ics"   # an archive.ics left by an earlier version
+  [ -n "${BREAK:-}" ] && node tools/break-files.js "$dir" "$BREAK"   # damaged files, or alarms missed for days
   mkdir -p "$dir/addon-profile/reminderfox"   # an add-on profile: its file plus the prefs.js with its list names
   cp test/reminderfox-addon-full.ics "$dir/addon-profile/reminderfox/reminderfox.ics"; cp test/reminderfox-addon-prefs.js "$dir/addon-profile/prefs.js"
   echo "== $1"
@@ -50,6 +51,34 @@ run shortcuts basic shortcuts.js
 run import-month basic import-month.js
 run view-options basic view-options.js
 run place-themes bills place-themes.js
+# files that are damaged or can't be written or read, and alarms missed while the app was closed (0.9.6)
+BREAK=damaged run files-damaged basic files-damaged.js
+BREAK=lost run files-lost basic files-lost.js
+run files-refused basic files-refused.js
+BREAK=missed run alarm-missed basic none.js alarm-missed.js
+if [ -z "${ONLY:-}" ] || [[ " $ONLY " == *" files-locked "* ]]; then
+echo "== files-locked"   # a folder stands in for a file another program holds: asked twice, then the app quits; nothing is changed
+d="$TMP/files-locked"; node tools/sample-data.js "$d" basic >/dev/null; mv "$d/reminders.ics" "$TMP/kept.ics"; mkdir "$d/reminders.ics"; cp "$d/state.json" "$TMP/kept.json"
+XDG_CONFIG_HOME="$TMP/profile-locked" RF_DATA_DIR="$d" RF_ASK=1,0 RF_OPEN_WAIT=20 timeout 60 xvfb-run -a ./node_modules/.bin/electron . --no-sandbox --disable-gpu 2>/dev/null | grep '^RF_ASKED' > "$TMP/asked.txt"
+node -e '
+const fs = require("fs"); const [asked, a, b, dir] = process.argv.slice(1);
+const chk = (n, g, w) => console.log(`E2E locked file: ${n}: ${g} (expected ${w})${String(g) === String(w) ? "" : "  WRONG"}`);
+const q = fs.readFileSync(asked, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l.slice(9)));
+chk("the app asks, and asks again", q.length, 2);
+chk("what it says", (q[0] || []).join(" ").replace(/\(.*/, "").trim(), "ReminderFoxAgain can\u0027t open your reminders Another program may be using the file, such as a virus scanner or a backup. Nothing has been changed.");
+chk("the settings are as they were", fs.readFileSync(a, "utf8") === fs.readFileSync(b, "utf8"), true);
+chk("nothing new in the folder", fs.readdirSync(dir).sort().join(" "), "reminders.ics state.json");
+' "$TMP/asked.txt" "$TMP/kept.json" "$d/state.json" "$d" | tee "$TMP/files-locked.log"
+fi
+if [ -z "${ONLY:-}" ] || [[ " $ONLY " == *" no-connections "* ]]; then
+echo "== no-connections"   # started and used without a calendar subscription, the app contacts no address (0.9.6)
+d="$TMP/no-connections"; node tools/sample-data.js "$d" basic >/dev/null
+XDG_CONFIG_HOME="$TMP/profile-net" RF_DATA_DIR="$d" RF_SCREENSHOT="$TMP/net.png" RF_SCRIPT="$(pwd)/tools/ui/none.js" timeout 60 xvfb-run -a ./node_modules/.bin/electron tools/console-wrapper.js --no-sandbox --disable-gpu "--log-net-log=$TMP/net.json" >/dev/null 2>&1
+node -e '
+const t = require("fs").readFileSync(process.argv[1], "utf8"); const found = [...new Set(t.match(/https?:\/\/[^"\\ ]+/g) || [])].join(" ") || "none";
+console.log(`E2E addresses the app contacts by itself: ${found} (expected none)${found === "none" && t.length > 1000 ? "" : "  WRONG"}`);
+' "$TMP/net.json" | tee "$TMP/no-connections.log"
+fi
 # languages: chosen for the run, taken from the system locale, picked in Settings (used from the next start), right-to-left
 RF_LANG=de run i18n-de basic i18n.js
 LANG=fr_FR.UTF-8 LC_ALL=fr_FR.UTF-8 LANGUAGE=fr run i18n-system-fr basic i18n.js

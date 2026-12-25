@@ -106,7 +106,7 @@ test('4. alarm timing: 15 minutes before, and one day before at midnight', () =>
   const a = s.alarms(D(2026, 10, 20, 0, 0), D(2026, 10, 21, 0, 0)).filter((x) => x.uid === '2222');
   assert.equal(a.length, 1);
   assert.equal(a[0].at, D(2026, 10, 20, 14, 15).getTime());
-  assert.equal(a[0].key, `2222|${D(2026, 10, 20, 14, 30).getTime()}|${a[0].at}`);
+  assert.equal(a[0].key, '2222|20261020T143000|20261020T141500'); // the clock on the wall, so it holds in any time zone (0.9.6)
   const b = s.alarms(D(2027, 3, 13), D(2027, 3, 16)).filter((x) => x.uid === '1234567890');
   assert.equal(b.length, 1);
   assert.equal(b[0].at, D(2027, 3, 14).getTime());
@@ -269,9 +269,10 @@ test('9. a Google-style Europe/London zoned event lands on the right UTC instant
   // survives a save/reload
   const s2 = new Store(s.toString());
   assert.equal(rows(s2, 'g1@google.com', new Date(Date.UTC(2026, 9, 18)), new Date(Date.UTC(2026, 9, 23)))[0].start, Date.UTC(2026, 9, 20, 8, 0));
-  // saving stores it as floating local time, same instant
+  // saving keeps its time zone (0.9.6; before, it became local time), so the same instant
   s2.upsert(s2.get('g1@google.com'));
-  assert.equal(s2.get('g1@google.com').timezone, null);
+  assert.equal(s2.get('g1@google.com').timezone, 'Europe/London');
+  assert.match(s2.toString(), /DTSTART;TZID=Europe\/London:20261020T090000/);
   assert.equal(rows(s2, 'g1@google.com', new Date(Date.UTC(2026, 9, 18)), new Date(Date.UTC(2026, 9, 23)))[0].start, Date.UTC(2026, 9, 20, 8, 0));
 });
 

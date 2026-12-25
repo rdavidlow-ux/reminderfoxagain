@@ -10,11 +10,13 @@
 //   platform,                 // meta().platform, e.g. 'thunderbird'
 //   os,                       // 'windows' | 'macos' | 'linux' (the wording the pages use)
 //   version,                  // the app version
+//   appName,                  // what to restart when the storage can't be opened (default: Thunderbird in the add-on)
 //   dataLabel,                // what meta().dataFile shows (there is no file path in an add-on)
 //   files: {                  // names like 'reminders.ics', 'state.json', 'backups/reminders-2026-10-31.ics'
 //     read(name) → Promise<string|null>, write(name, text) → Promise, remove(name) → Promise,
 //     list() → Promise<[{name, size, mtime}]>,
-//   },
+//   },                        // each rejects when the storage can't do it: a write is then tried again and the window
+//                             // says so; at the start nothing is changed until the files can be read
 //   emit(channel, payload, target),   // to the pages; target 'main' | 'alarm' | 'slider' | undefined (all)
 //   windows: { showMain() → Promise, alarm: { show(), raise(), close(), hide() }, slider: { show(corner), close() } },
 //   notify(title, body),      // a desktop notification for new alarms
@@ -25,7 +27,8 @@
 const { Store, dayKey, timeKey, setPhrases } = require('../core/store');
 const I18N = require('../ui/i18n.js');
 const { reminderFromEmail } = require('./maildate');
-const { listAlarms, keepDismissed } = require('../core/alarmlist');
+const { listAlarms, dueAlarms, dismissAlarm, snoozeAlarm, upgradeKeys, keyParts } = require('../core/alarmlist');
+const { openFiles, noteTexts } = require('../core/startup');
 const { createSubscriptions, subscriptionChannels, guardReadOnly, isSubUid } = require('../core/subscriptions');
 
 const APP_NAME = 'ReminderFoxAgain';
@@ -36,6 +39,11 @@ const STATE_FILE = 'state.json';
 const ARCHIVE_FILE = 'archive.ics';
 const BACKUP_DIR = 'backups/';
 const SOUND_FILE = 'sounds/alarm-sound';
+const OPEN_WAITS = [300, 700, 1500, 3000, 5000]; // between the tries to open the files at the start
+const TRY_AGAIN = 15000;                          // and after those, until it works
+// what a page may ask while the files can't be opened: looking, nothing that would change or save anything
+const WHILE_CLOSED = new Set(['data:range', 'data:next', 'data:history', 'data:all', 'data:get', 'data:meta', 'subs:list', 'subs:range', 'subs:next', 'alarms:list', 'alarm:state',
+  'slider:state', 'slider:close', 'quick:list', 'suspend:get', 'sound:data', 'rf:findOld', 'badge:set', 'open:url', 'host:t', 'host:i18n', 'menu:click', 'alarm:closed', 'alarm:hide']);
 const ARCHIVE_LIST = 'Terminated or Suspended';
 const SOUND_TYPES = { mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', webm: 'audio/webm' };
 
@@ -69,7 +77,9 @@ function createHost(ad) {
   let store = new Store('');
   let archive = new Store('');
   let state = { settings: { ...DEFAULT_SETTINGS }, dismissed: {}, snoozed: {}, quickAlarms: [], suspend: null };
-  let loadError = null;
+  let loadError = null;   // what the person should know about the files read at the start
+  let loadFiles = [];     // which ones it is about: 'reminders', 'settings', 'archive'
+  let closed = 'starting'; // why the files can't be opened yet: until they are, nothing is changed or saved
   let archiveBroken = false;
   let archiveMoved = 0;
   let currentAlarms = [];
@@ -83,7 +93,8 @@ function createHost(ad) {
     Store, newId: () => newId(), now: () => now(),
     fetchText: (url) => { if (!ad.fetchText) throw new Error('Calendar subscriptions are not available here.'); return ad.fetchText(url); },
     getList: () => state.settings.subscriptions || [],
-    setList: (l) => { state.settings.subscriptions = l; saveState(true); broadcast('settings:changed', state.settings); },
+    // quietly: only noted, nothing to show
+    setList: (l, quietly) => { state.settings.subscriptions = l; saveState(true); if (!quietly) broadcast('settings:changed', state.settings); },
     // ticks on items from subscriptions, kept in state.json (not in the calendars, which each refresh replaces)
     getDone: () => state.subsDone || {},
     setDone: (m) => { state.subsDone = m; saveState(true); },
@@ -99,14 +110,24 @@ function createHost(ad) {
   let queue = Promise.resolve();
   const exists = (name) => (name in disk ? disk[name] != null : index.has(name));
   function put(name, text) {
+    if (closed) return queue;
     disk[name] = text;
     index.set(name, { size: text.length, mtime: now() });
-    queue = queue.then(() => ad.files.write(name, text)).catch((e) => console.error('write', name, e && e.message));
+    queue = queue.then(() => ad.files.write(name, text)).then(() => written(name), (e) => notWritten(name, e));
     return queue;
   }
+  // A write the storage refused: what was to be saved is still in memory (disk), it is tried again with every alarm
+  // check, and the window says that the last changes aren't saved yet.
+  const unsaved = new Set();
+  let saveProblem = false;
+  function setSaveProblem(on) { if (on !== saveProblem) { saveProblem = on; broadcast('save:state', on); } }
+  function written(name) { if (unsaved.delete(name) && !unsaved.size) setSaveProblem(false); }
+  function notWritten(name, e) { console.error('write', name, e && e.message); unsaved.add(name); setSaveProblem(true); }
+  function writeAgain() { for (const name of [...unsaved]) { if (disk[name] != null) put(name, disk[name]); else written(name); } }
   function drop(name) {
     delete disk[name];
     index.delete(name);
+    written(name);
     queue = queue.then(() => ad.files.remove(name)).catch(() => {});
   }
   async function read(name) {
@@ -172,24 +193,15 @@ function createHost(ad) {
   }
   function saveState(immediately) {
     T.clear(timers.state);
-    const write = () => put(STATE_FILE, JSON.stringify(state, null, 2));
+    const write = () => { if (!closed) { backupIfNeeded(STATE_FILE, 'state', '.json'); put(STATE_FILE, JSON.stringify(state, null, 2)); } };
     if (immediately) write(); else timers.state = T.set(write, 300);
   }
-  function loadStore(name, text, label) {
-    if (text == null) return { store: new Store(''), broken: false };
-    try { return { store: new Store(text), broken: false }; } catch (e) {
-      let keep = `${name}.unreadable`;
-      for (let n = 2; exists(keep) && disk[keep] !== text; n++) keep = `${name}.unreadable-${n}`;
-      if (!exists(keep)) put(keep, text);
-      loadError = (loadError ? `${loadError} ` : '') + `Your ${label} file could not be read (${e.message}). It was kept as ${keep}.`;
-      return { store: new Store(''), broken: true };
-    }
-  }
-  function backupIfNeeded(file = DATA_FILE, prefix = 'reminders') {
+  // one copy a day, of the file as it was before the day's first change; the last 30 are kept
+  function backupIfNeeded(file = DATA_FILE, prefix = 'reminders', ext = '.ics') {
     if (!exists(file) || disk[file] == null) return;
-    const name = `${BACKUP_DIR}${prefix}-${today()}.ics`;
+    const name = `${BACKUP_DIR}${prefix}-${today()}${ext}`;
     if (!exists(name)) put(name, disk[file]);
-    const re = new RegExp(`^${BACKUP_DIR}${prefix}-\\d{4}-\\d{2}-\\d{2}\\.ics$`);
+    const re = new RegExp(`^${BACKUP_DIR}${prefix}-\\d{4}-\\d{2}-\\d{2}\\${ext}$`);
     const daily = [...index.keys()].filter((f) => re.test(f)).sort();
     for (const f of daily.slice(0, Math.max(0, daily.length - 30))) drop(f);
   }
@@ -235,7 +247,7 @@ function createHost(ad) {
       categories: allCategories(), todoLists: orderedLists(), settings: state.settings, suspend: suspendedUntil(),
       listCounts: store.listCounts(), categoryCounts: store.categoryCounts(),
       dataFile: ad.dataLabel || DATA_FILE, count: store.count(), archiveCount: archive.count(), archiveFile: ad.dataLabel || ARCHIVE_FILE,
-      loadError, version: ad.version, archiveMoved, platform: ad.platform, trayMissing: false,
+      loadError: closed || loadError, loadFiles, closed: !!closed, saveProblem, version: ad.version, archiveMoved, platform: ad.platform, trayMissing: false,
     };
   }
 
@@ -328,32 +340,15 @@ function createHost(ad) {
 
   // ------------------------------------------------------------ alarms
   function checkAlarms() {
+    if (closed) return;
     const at = now();
+    if (unsaved.size) writeAgain();
+    if ([store.checkZone(), subs.checkZone()].includes(true)) broadcast('data:changed'); // travelled to another time zone
     try { if (store.syncUntilDone(at)) { saveData(); broadcast('data:changed'); } } catch (e) { console.error('until-done', e.message); }
-    let fired = [];
-    try { fired = store.alarms(at - 48 * HOUR, at + 1); } catch (e) { console.error('alarms', e.message); }
-    for (const q of state.quickAlarms) if (q.at <= at) fired.push(quickRow(q));
-    for (const [k, t] of Object.entries(state.dismissed)) if (!keepDismissed(k, t, at)) delete state.dismissed[k];
-    for (const k of Object.keys(state.snoozed)) if (!itemExists(k)) delete state.snoozed[k];
-    const due = [];
-    const seen = new Set();
-    for (const a of fired) {
-      if (state.dismissed[a.key]) continue;
-      const sn = state.snoozed[a.key];
-      if (sn && sn.until > at) continue;
-      seen.add(a.key);
-      due.push(a);
-    }
-    for (const [k, sn] of Object.entries(state.snoozed)) {
-      if (sn.until > at || seen.has(k) || state.dismissed[k]) continue;
-      const a = sn.alarm;
-      if (!a || !itemExists(k)) continue;
-      if (fired.some((f) => f.key === k)) continue;
-      seen.add(k);
-      due.push(a);
-    }
-    due.sort((x, y) => x.at - y.at);
-    currentAlarms = due;
+    let stateChanged = false;
+    try { const r = dueAlarms({ store, state, at, quickRow }); currentAlarms = r.due; stateChanged = r.changed; } catch (e) { console.error('alarms', e.message); }
+    const due = currentAlarms;
+    const seen = new Set(due.map((a) => a.key));
     const sus = suspendedUntil(at);
     const fresh = due.filter((a) => !shownKeys.has(a.key));
     if (sus) {
@@ -373,7 +368,7 @@ function createHost(ad) {
     armSnoozeTimer(at);
     armQuickTimer(at);
     updateTray();
-    saveState();
+    if (stateChanged) saveState(); // (only then: this runs every 15 seconds)
   }
   function notifyFresh(fresh) {
     if (!fresh.length || !ad.notify) return;
@@ -382,11 +377,6 @@ function createHost(ad) {
   }
   // the alarm window was closed by the user (its own close button): what is due shows again with the next new alarm
   function alarmClosed() { alarmOpen = false; shownKeys = new Set(); }
-  function itemExists(key) {
-    const [uid, id] = String(key).split('|');
-    if (uid === 'quick') return state.quickAlarms.some((q) => q.id === id);
-    return !!store.get(uid);
-  }
   function quickRow(q) {
     return { key: `quick|${q.id}|${q.at}`, uid: `quick|${q.id}`, quick: true, kind: 'event', summary: q.text || 'Quick alarm', notes: q.notes || '',
       location: '', start: q.at, end: q.at, at: q.at, date: dayKey(q.at), time: timeKey(q.at), allDay: false, important: false, categories: [] };
@@ -431,9 +421,7 @@ function createHost(ad) {
   function snooze(key, seconds) {
     if (typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds < 1 || seconds > 999 * 3600) return false;
     if (typeof key !== 'string' || !key) return false;
-    const alarm = findAlarm(key) || { key, uid: key.split('|')[0], start: Number(key.split('|')[1]), at: Number(key.split('|')[2]), summary: '' };
-    state.snoozed[key] = { until: now() + seconds * 1000, alarm };
-    delete state.dismissed[key];
+    snoozeAlarm(state, key, findAlarm(key) || { ...keyParts(key), key, summary: '' }, now() + seconds * 1000);
     shownKeys.delete(key);
     saveState(true);
     checkAlarms();
@@ -441,8 +429,7 @@ function createHost(ad) {
   }
   function dismiss(key) {
     if (removeQuick(key)) { saveState(true); checkAlarms(); return true; }
-    state.dismissed[key] = now();
-    delete state.snoozed[key];
+    dismissAlarm(state, key, findAlarm(key), now());
     saveState(true);
     checkAlarms();
     return true;
@@ -682,21 +669,25 @@ function createHost(ad) {
     'alarm:dismiss': (key) => dismiss(key),
     'alarm:dismissAll': () => {
       const at = now();
-      for (const a of currentAlarms) { if (!removeQuick(a.key)) { state.dismissed[a.key] = at; delete state.snoozed[a.key]; } }
+      for (const a of currentAlarms) if (!removeQuick(a.key)) dismissAlarm(state, a.key, a, at);
       saveState(true);
       checkAlarms();
       return true;
     },
     'alarm:complete': (key) => {
-      const [uid, start] = String(key).split('|');
+      const { uid, start } = keyParts(key);
       if (uid === 'quick') return dismiss(key);
-      if (store.get(uid)) { store.setCompleted(uid, true, Number(start)); state.dismissed[key] = now(); delete state.snoozed[key]; changed(); } else dismiss(key);
+      if (!store.has(uid)) return dismiss(key);
+      dismissAlarm(state, key, findAlarm(key), now());
+      store.setCompleted(uid, true, start);
+      saveState(true);
+      changed();
       return true;
     },
     'alarm:open': async (key) => {
-      const [uid, start] = String(key).split('|');
+      const { uid, start } = keyParts(key);
       await ad.windows.showMain();
-      if (uid === 'quick') send('main', 'ui:quick'); else send('main', 'ui:edit', { uid, start: Number(start) });
+      if (uid === 'quick') send('main', 'ui:quick'); else send('main', 'ui:edit', { uid, start: Number.isFinite(start) ? start : null });
       return true;
     },
     'alarm:hide': () => { ad.windows.alarm.hide(); return true; },
@@ -874,7 +865,8 @@ function createHost(ad) {
         repeat: { freq: 'YEARLY', interval: 1, end: 'never' }, categories: old ? old.categories : [tr('Birthday')], alarm: old ? old.alarm : null });
       if (old) out.updated++; else out.added++;
     }
-    if (all) for (const d of store.list()) if (/^contact-.*@reminderfoxagain$/.test(d.uid) && !seen.has(d.uid)) { store.remove(d.uid); out.removed++; }
+    // (address books without a single contact are ones that weren't read: nothing is removed for that)
+    if (all && contacts.length) for (const d of store.list()) if (/^contact-.*@reminderfoxagain$/.test(d.uid) && !seen.has(d.uid)) { store.remove(d.uid); out.removed++; }
     if (out.added || out.updated || out.removed) changed();
     return out;
   }
@@ -885,29 +877,72 @@ function createHost(ad) {
   async function call(ch, args) {
     const fn = H[ch];
     if (!fn) throw new Error(`Unknown channel ${ch}`);
+    if (closed && !WHILE_CLOSED.has(ch)) throw new Error(closed);
     return fn(...(args || []));
   }
 
   // ------------------------------------------------------------ start
-  async function start() {
-    for (const f of await ad.files.list()) index.set(f.name, { size: f.size, mtime: f.mtime });
-    for (const name of [STATE_FILE, DATA_FILE, ARCHIVE_FILE]) disk[name] = await ad.files.read(name);
-    let saved = null;
-    try { saved = disk[STATE_FILE] ? JSON.parse(disk[STATE_FILE]) : null; } catch (e) { /* defaults */ }
-    upgradeState(saved);
+  const MAIN_FILES = [STATE_FILE, DATA_FILE, ARCHIVE_FILE];
+  // reads the files and starts from them; rejects, with nothing changed, when the storage can't be read just now
+  async function openAll() {
+    const list = await ad.files.list();
+    const texts = {};
+    const copied = [];
+    const got = await openFiles({
+      Store,
+      files: {
+        list: async () => list,
+        read: async (n) => { const t = await ad.files.read(n); if (MAIN_FILES.includes(n)) texts[n] = t; return t; },
+        copy: async (from, to) => { copied.push([to, texts[from]]); },
+      },
+    });
+    index.clear();
+    for (const f of list) index.set(f.name, { size: f.size, mtime: f.mtime });
+    Object.assign(disk, texts);
+    closed = null;
+    for (const [name, text] of copied) put(name, text);
+    // a damaged file isn't worth a daily copy
+    if (got.stateBad) disk[STATE_FILE] = null;
+    if (got.storeBad) disk[DATA_FILE] = null;
+    upgradeState(got.state);
     await loadLanguage();
-    store = loadStore(DATA_FILE, disk[DATA_FILE], 'reminders').store;
-    const a = loadStore(ARCHIVE_FILE, disk[ARCHIVE_FILE], 'archive');
-    archive = a.store; archiveBroken = a.broken;
+    store = got.store; archive = got.archive; archiveBroken = got.archiveBroken;
+    const when = (ms) => `${new Date(ms).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })}, ${fmtTime(ms)}`;
+    loadError = got.notes.length ? noteTexts(got.notes, tr, when).join('\n\n') : null;
+    loadFiles = got.notes.map((n) => n.file);
+    if (got.recovered.store) put(DATA_FILE, store.toString());
+    if (upgradeKeys(state, store) || got.stateBad) saveState(true);
     try { archiveMoved = archiveToList(); } catch (e) { console.error('archive to list', e.message); }
     await subs.load();
     subs.refresh().catch((e) => console.error('subscriptions', e && e.message));
     refreshTrayMenu();
     checkAlarms();
-    timers.check = T.every(checkAlarms, 15000);
     if (ad.onSettings) { try { ad.onSettings(state.settings, null); } catch (e) { console.error('settings hook', e); } }
     armSlider();
     T.set(() => showSlider(false), 8000);
+    if (loadError) { // not only in a window that may not be open
+      try { ad.notify(APP_NAME, loadError.replace(/\s+/g, ' ')); } catch (e) { /* optional */ }
+      Promise.resolve(ad.windows.showMain()).catch(() => { /* shown when the window is opened */ });
+    }
+  }
+  async function start() {
+    timers.check = T.every(checkAlarms, 15000);
+    for (let i = 0; ; i++) {
+      try { await openAll(); return; } catch (e) {
+        console.error('open', e && e.message);
+        if (i < OPEN_WAITS.length) { await new Promise((r) => T.set(r, OPEN_WAITS[i])); continue; }
+      }
+      break;
+    }
+    // Still not: the window says so, nothing can be changed (an empty list saved now would replace the real one), and it
+    // is tried again until it works; then the pages load afresh.
+    closed = 'closed';
+    upgradeState(null);
+    await loadLanguage();
+    closed = tr('Your reminders could not be opened just now. ReminderFoxAgain keeps trying, and nothing has been changed. If this message stays, restart {app}.', { app: ad.appName || (ad.platform === 'thunderbird' ? 'Thunderbird' : APP_NAME) });
+    refreshTrayMenu();
+    const again = () => { openAll().then(() => broadcast('host:reload'), (e) => { console.error('open', e && e.message); T.set(again, TRY_AGAIN); }); };
+    T.set(again, TRY_AGAIN);
   }
 
   return {

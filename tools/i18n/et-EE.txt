@@ -328,7 +328,7 @@
 327| Samal päeval kell {time}
 328| Eelmisel päeval kell {time}
 329| Kuvatakse nii: {s}. <year> loeb aastaid sellest ajast; <year#> näitab ainult arvu.
-330| Imporditud ajavööndis {zone} — kuvatakse sinu kohaliku aja järgi. Salvestamisel talletatakse kohalikus ajas.
+330| See kirje säilitab ajavööndi {zone}. Siin näidatud ajad on sinu kohaliku aja järgi.
 331| Sisesta kirjeldus.
 332| Vali tähtaeg või märgi „Kuupäev puudub“.
 333| Vali kuupäev.
@@ -998,3 +998,19 @@
 997| Ülenädalati
 998| Rohkem kordamise valikuid…
 999| {name}: {detail}
+1000| Arhiivifaili ei õnnestunud lugeda. See säilitati nimega {file}.
+1001| Sätete fail oli rikutud ja seda ei õnnestunud lugeda. ReminderFoxAgain kasutab selle asemel koopiat ajast {date}. Rikutud fail säilitati nimega {file}.
+1002| Sätete fail oli rikutud ja seda ei õnnestunud lugeda, seega algavad sätted, tühjad loendid ja kalendritellimused otsast peale. Rikutud fail säilitati nimega {file}.
+1003| Meeldetuletuste fail oli rikutud ja seda ei õnnestunud lugeda. ReminderFoxAgain kasutab selle asemel varukoopiat ajast {date} ({items}); hilisemad muudatused võivad puududa. Rikutud fail säilitati nimega {file}.
+1004| Meeldetuletuste fail oli rikutud ja seda ei õnnestunud lugeda ning selle asemel pole ka varukoopiat, seega on sinu loend tühi. Rikutud fail säilitati nimega {file}.
+1005| Sinu meeldetuletusi ei õnnestunud praegu avada. ReminderFoxAgain proovib edasi ja midagi pole muudetud. Kui see teade ei kao, taaskäivita {app}.
+1006| ReminderFoxAgain ei saa sinu meeldetuletusi avada
+1007| Võib-olla kasutab faili mõni teine programm, näiteks viirusetõrje või varundamine. Midagi pole muudetud. ({why})
+1008| Proovi uuesti
+1009| Sulge
+1010| ReminderFoxAgaini ei õnnestunud käivitada
+1011| Sinu viimased muudatused pole veel salvestatud. ReminderFoxAgain proovib edasi, seega jäta see avatuks.
+1012| Salvesta koopia…
+1013| Üht sinu failidest ei õnnestunud lugeda
+1014| Jäid samuti vahele: {dates}
+1015| Jäid samuti vahele: {dates} ja veel {n}

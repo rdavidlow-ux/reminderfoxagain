@@ -1,7 +1,9 @@
 'use strict';
 // Runs the built Thunderbird add-on (dist/thunderbird) in Chromium with a mock of Thunderbird's WebExtension API
 // (mock-browser.js), and runs UI check scripts from tools/ui/ in its pages, as tools/e2e.sh does for the desktop app.
-//   node thunderbird/test/run.js [--size 1180x760] [--lang de] [--sample basic|bills] [--alarm alarm-script.js] main-script.js
+//   node thunderbird/test/run.js [--size 1180x760] [--lang de] [--sample basic|bills] [--alarm alarm-script.js]
+//     [--break damaged|lost|missed|closed] main-script.js[,script after the page loaded afresh.js]
+// --break: damaged files (tools/break-files.js), or a storage that can't be read at the start (closed).
 // Prints the scripts' "E2E …" lines plus the add-on's own checks ("E2E TB …"). Not a real Thunderbird: see
 // docs/technical-system-design.md (Tried in a real Thunderbird) for what is still to be tried there.
 const fs = require('fs');
@@ -19,7 +21,8 @@ const SIZE = opt('size', '1180x760').split('x').map(Number);
 const LANG = opt('lang', '');
 const SAMPLE = opt('sample', 'basic');
 const ALARM = opt('alarm', '');
-const SCRIPT = args[0] || 'none.js';
+const BREAK = opt('break', '');
+const [SCRIPT, AFTER] = (args[0] || 'none.js').split(',');
 const sleep = (t) => new Promise((r) => setTimeout(r, t));
 const line = (name, got, want) => console.log(`E2E TB ${name}: ${got} (expected ${want})${String(got) === String(want) ? '' : '  WRONG'}`);
 
@@ -55,13 +58,15 @@ function serve() {
   // the same made-up sample data as the desktop checks, put into the add-on's storage
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rf-tb-'));
   if (SAMPLE !== 'empty') execFileSync('node', [path.join(ROOT, 'tools', 'sample-data.js'), tmp, SAMPLE], { stdio: 'ignore' }); // empty: a brand-new installation
+  if (BREAK && BREAK !== 'closed') execFileSync('node', [path.join(ROOT, 'tools', 'break-files.js'), tmp, BREAK]);
   const storage = { 'f-index': {} };
-  for (const f of ['reminders.ics', 'state.json']) {
+  const backups = fs.existsSync(path.join(tmp, 'backups')) ? fs.readdirSync(path.join(tmp, 'backups')).map((f) => `backups/${f}`) : [];
+  for (const f of ['reminders.ics', 'state.json', ...backups]) {
     if (!fs.existsSync(path.join(tmp, f))) continue;
     let text = fs.readFileSync(path.join(tmp, f), 'utf8');
     if (f === 'state.json' && LANG) { const s = JSON.parse(text); s.settings = { ...(s.settings || {}), language: LANG }; text = JSON.stringify(s); }
     storage[`f:${f}`] = text;
-    storage['f-index'][f] = { size: text.length, mtime: Date.now() };
+    storage['f-index'][f] = { size: text.length, mtime: fs.statSync(path.join(tmp, f)).mtimeMs };
   }
   if (!storage['f:state.json'] && LANG) { const t = JSON.stringify({ settings: { language: LANG } }); storage['f:state.json'] = t; storage['f-index']['state.json'] = { size: t.length, mtime: Date.now() }; }
 
@@ -83,17 +88,20 @@ function serve() {
     { id: 'c-cy', type: 'contact', vCard: 'BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Cy Moore\r\nEMAIL:cy@example.com\r\nEND:VCARD' },
   ] }];
   const displayed = { id: 7, headerMessageId: 'lunch.7@example.com', subject: 'Plans', date: new Date().toISOString() };
-  await ctx.addInitScript({ content: `window.__seed = ${JSON.stringify({ storage, os: 'linux', uiLanguage: 'en-CA', messages, knownMessageIds: ['car-service.42@dealer.example.com'], library, account, addressBooks, displayed })};\n${fs.readFileSync(path.join(__dirname, 'mock-browser.js'), 'utf8')}` });
+  await ctx.addInitScript({ content: `window.__seed = ${JSON.stringify({ storage, os: 'linux', uiLanguage: 'en-CA', messages, knownMessageIds: ['car-service.42@dealer.example.com'], library, account, addressBooks, displayed, refuse: BREAK === 'closed' ? 'get' : '' })};\n${fs.readFileSync(path.join(__dirname, 'mock-browser.js'), 'utf8')}` });
   const pages = new Map(); // tab or window id → page
   const errors = [];
+  let refused = BREAK === 'closed'; // the storage was made to refuse something: its errors in the log are expected
+  const REFUSAL = /QuotaExceededError|An unexpected error occurred/;
   const watch = (page, label) => {
-    page.on('console', (m) => { const t = m.text(); if (t.startsWith('E2E')) console.log(expected(t)); else if (m.type() === 'error' && !/favicon|Failed to load resource/.test(t)) errors.push(`${label}: ${t}`); });
+    page.on('console', (m) => { const t = m.text(); if (t.startsWith('E2E')) console.log(expected(t)); else if (t.startsWith('FILES ')) refuse(t === 'FILES block' ? 'set' : ''); else if (m.type() === 'error' && !/favicon|Failed to load resource/.test(t) && !(refused && REFUSAL.test(t))) errors.push(`${label}: ${t}`); });
     page.on('pageerror', (e) => errors.push(`${label}: ${e.message}`));
   };
   const bg = await ctx.newPage();
+  const refuse = (what) => { refused = true; return bg.evaluate((w) => { window.__mock.refuse = w; }, what); }; // the storage refuses to write or read
   watch(bg, 'background');
   await bg.goto(`${origin}/_bg.html`);
-  for (let i = 0; i < 100 && !(await bg.evaluate(() => window.__mock && window.__mock.state.menus.length > 0)); i++) await sleep(100);
+  for (let i = 0; i < 200 && !(await bg.evaluate(() => window.__mock && window.__mock.state.menus.length > 0)); i++) await sleep(100);
 
   // open the pages the background page asks for (a tab, or a popup window at the size it asked for)
   let pumping = true;
@@ -153,6 +161,12 @@ function serve() {
   const code = fs.readFileSync(path.isAbsolute(SCRIPT) ? SCRIPT : fs.existsSync(path.join(__dirname, SCRIPT)) ? path.join(__dirname, SCRIPT) : path.join(ROOT, 'tools', 'ui', SCRIPT), 'utf8');
   try { await main.evaluate(`(async () => {\n${code}\n})()`); } catch (e) { console.log(`E2E ERROR ${SCRIPT}: ${e.message.split('\n')[0]}`); }
   await sleep(1200);
+  if (AFTER) { // the page loads afresh by itself; then the second script
+    await main.waitForNavigation({ timeout: 30000 }).catch(() => console.log('E2E ERROR the page did not load afresh'));
+    await main.waitForFunction(() => window.__rf && document.querySelector('.tabs'), null, { timeout: 15000 });
+    await sleep(2000);
+    try { await main.evaluate(`(async () => {\n${fs.readFileSync(path.join(ROOT, 'tools', 'ui', AFTER), 'utf8')}\n})()`); } catch (e) { console.log(`E2E ERROR ${AFTER}: ${e.message.split('\n')[0]}`); }
+  }
   if (ALARM) {
     const alarm = await waitFor('alarm');
     line('the alarm window opened', !!alarm, true);

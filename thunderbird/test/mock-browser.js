@@ -51,6 +51,7 @@
   if (!IS_BG) for (const t of ['click', 'keydown', 'keyup', 'mousedown', 'mouseup', 'submit']) window.addEventListener(t, () => { userInput++; queueMicrotask(() => { userInput--; }); }, true);
   window.__mock = {
     state,
+    refuse: (window.__seed || {}).refuse || '', // 'get' or 'set': the storage can't do that just now
     // the runner: a page it opened, or one the person closed
     opened: (kind, id, url) => { if (kind === 'tab') state.tabs.set(id, { id, url, windowId: 1 }); },
     closed: (kind, id) => { if (kind === 'tab') { state.tabs.delete(id); onRemovedTab._fire(id); } else { state.windows.delete(id); onRemovedWin._fire(id); } },
@@ -80,8 +81,8 @@
     },
     i18n: { getUILanguage: () => seed.uiLanguage || 'en-CA' },
     storage: { local: {
-      get: (k) => { const out = {}; for (const key of k == null ? [...store.keys()] : [].concat(k)) if (store.has(key)) out[key] = JSON.parse(JSON.stringify(store.get(key))); return ok(out); },
-      set: (o) => { for (const [k, v] of Object.entries(o)) store.set(k, JSON.parse(JSON.stringify(v))); return ok(); },
+      get: (k) => { if (window.__mock.refuse === 'get') return Promise.reject(new Error('An unexpected error occurred')); const out = {}; for (const key of k == null ? [...store.keys()] : [].concat(k)) if (store.has(key)) out[key] = JSON.parse(JSON.stringify(store.get(key))); return ok(out); },
+      set: (o) => { if (window.__mock.refuse === 'set') return Promise.reject(new Error('QuotaExceededError')); for (const [k, v] of Object.entries(o)) store.set(k, JSON.parse(JSON.stringify(v))); return ok(); },
       remove: (k) => { for (const key of [].concat(k)) store.delete(key); return ok(); },
     } },
     tabs: {

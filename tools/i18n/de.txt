@@ -328,7 +328,7 @@
 327| Am Tag selbst, um {time}
 328| Am Vortag, um {time}
 329| Wird angezeigt als: {s}. <year> zählt die Jahre seitdem; <year#> zeigt nur die Zahl.
-330| In der Zeitzone {zone} importiert — wird in Ihrer Ortszeit angezeigt. Beim Speichern wird die Ortszeit gespeichert.
+330| Dieser Eintrag behält die Zeitzone {zone}. Die Zeiten hier sind in Ihrer Ortszeit angegeben.
 331| Bitte eine Beschreibung eingeben.
 332| Bitte das Fälligkeitsdatum wählen oder „Kein Datum“ ankreuzen.
 333| Bitte ein Datum wählen.
@@ -998,3 +998,19 @@
 997| Alle zwei Wochen
 998| Weitere Wiederholungsoptionen…
 999| {name}: {detail}
+1000| Ihre Archivdatei konnte nicht gelesen werden. Sie wurde als {file} aufbewahrt.
+1001| Ihre Einstellungsdatei war beschädigt und konnte nicht gelesen werden. ReminderFoxAgain verwendet stattdessen die Kopie vom {date}. Die beschädigte Datei wurde als {file} aufbewahrt.
+1002| Ihre Einstellungsdatei war beschädigt und konnte nicht gelesen werden. Einstellungen, leere Listen und Kalenderabonnements beginnen daher von vorn. Die beschädigte Datei wurde als {file} aufbewahrt.
+1003| Ihre Erinnerungsdatei war beschädigt und konnte nicht gelesen werden. ReminderFoxAgain verwendet stattdessen die Sicherung vom {date} ({items}); spätere Änderungen fehlen möglicherweise. Die beschädigte Datei wurde als {file} aufbewahrt.
+1004| Ihre Erinnerungsdatei war beschädigt und konnte nicht gelesen werden, und es gibt keine Sicherung, die sie ersetzen könnte. Ihre Liste ist daher leer. Die beschädigte Datei wurde als {file} aufbewahrt.
+1005| Ihre Erinnerungen konnten gerade nicht geöffnet werden. ReminderFoxAgain versucht es weiter, und nichts wurde geändert. Wenn diese Meldung bleibt, starten Sie {app} neu.
+1006| ReminderFoxAgain kann Ihre Erinnerungen nicht öffnen
+1007| Vielleicht verwendet ein anderes Programm die Datei, etwa ein Virenscanner oder eine Datensicherung. Nichts wurde geändert. ({why})
+1008| Erneut versuchen
+1009| Beenden
+1010| ReminderFoxAgain konnte nicht starten
+1011| Ihre letzten Änderungen sind noch nicht gespeichert. ReminderFoxAgain versucht es weiter; bitte lassen Sie es geöffnet.
+1012| Kopie speichern…
+1013| Eine Ihrer Dateien konnte nicht gelesen werden
+1014| Auch verpasst: {dates}
+1015| Auch verpasst: {dates} und {n} weitere

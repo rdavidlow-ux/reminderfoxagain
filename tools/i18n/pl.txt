@@ -328,7 +328,7 @@
 327| W tym samym dniu, o {time}
 328| Dzień wcześniej, o {time}
 329| Wyświetla się jako: {s}. <year> liczy lata od tamtej pory; <year#> pokazuje samą liczbę.
-330| Zaimportowane w strefie czasowej {zone} — wyświetlane w czasie lokalnym. Zapis zachowa je w czasie lokalnym.
+330| Ta pozycja zachowuje strefę czasową {zone}. Godziny są tu pokazane w czasie lokalnym.
 331| Wpisz opis.
 332| Wybierz termin lub zaznacz „Bez daty”.
 333| Wybierz datę.
@@ -998,3 +998,19 @@
 997| Co dwa tygodnie
 998| Więcej opcji powtarzania…
 999| {name}: {detail}
+1000| Nie udało się odczytać pliku archiwum. Zachowano go jako {file}.
+1001| Plik ustawień był uszkodzony i nie udało się go odczytać. ReminderFoxAgain używa zamiast niego kopii z {date}. Uszkodzony plik zachowano jako {file}.
+1002| Plik ustawień był uszkodzony i nie udało się go odczytać, dlatego ustawienia, puste listy i subskrypcje kalendarzy zaczynają się od nowa. Uszkodzony plik zachowano jako {file}.
+1003| Plik przypomnień był uszkodzony i nie udało się go odczytać. ReminderFoxAgain używa zamiast niego kopii zapasowej z {date} ({items}); może brakować późniejszych zmian. Uszkodzony plik zachowano jako {file}.
+1004| Plik przypomnień był uszkodzony i nie udało się go odczytać, a nie ma kopii zapasowej, która mogłaby go zastąpić, więc lista jest pusta. Uszkodzony plik zachowano jako {file}.
+1005| Nie udało się teraz otworzyć przypomnień. ReminderFoxAgain próbuje dalej i nic nie zostało zmienione. Jeśli ten komunikat nie zniknie, uruchom ponownie {app}.
+1006| ReminderFoxAgain nie może otworzyć przypomnień
+1007| Być może pliku używa inny program, na przykład antywirus lub kopia zapasowa. Nic nie zostało zmienione. ({why})
+1008| Spróbuj ponownie
+1009| Zakończ
+1010| Nie udało się uruchomić ReminderFoxAgain
+1011| Ostatnie zmiany nie są jeszcze zapisane. ReminderFoxAgain próbuje dalej, więc pozostaw go otwartego.
+1012| Zapisz kopię…
+1013| Nie udało się odczytać jednego z plików
+1014| Pominięto też: {dates}
+1015| Pominięto też: {dates} i jeszcze {n}

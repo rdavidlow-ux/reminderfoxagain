@@ -328,7 +328,7 @@
 327| Aynı gün, saat {time}
 328| Bir gün önce, saat {time}
 329| Şöyle görünür: {s}. <year> o zamandan beri geçen yılları sayar; <year#> yalnızca sayıyı gösterir.
-330| {zone} saat diliminde içe aktarıldı — yerel saatinizle gösteriliyor. Kaydedince yerel saatle saklanır.
+330| Bu öğe {zone} saat dilimini korur. Burada gösterilen saatler yerel saatinizdir.
 331| Lütfen bir açıklama girin.
 332| Lütfen son tarihi seçin veya “Tarih yok”u işaretleyin.
 333| Lütfen bir tarih seçin.
@@ -998,3 +998,19 @@
 997| İki haftada bir
 998| Diğer yineleme seçenekleri…
 999| {name}: {detail}
+1000| Arşiv dosyanız okunamadı. {file} olarak saklandı.
+1001| Ayar dosyanız hasarlıydı ve okunamadı. ReminderFoxAgain onun yerine {date} tarihli kopyasını kullanıyor. Hasarlı dosya {file} olarak saklandı.
+1002| Ayar dosyanız hasarlıydı ve okunamadı; bu yüzden ayarlarınız, boş listeleriniz ve takvim abonelikleriniz baştan başlıyor. Hasarlı dosya {file} olarak saklandı.
+1003| Hatırlatıcı dosyanız hasarlıydı ve okunamadı. ReminderFoxAgain onun yerine {date} tarihli yedeği kullanıyor ({items}); sonradan yapılan değişiklikler eksik olabilir. Hasarlı dosya {file} olarak saklandı.
+1004| Hatırlatıcı dosyanız hasarlıydı ve okunamadı; yerine kullanılacak bir yedek de yok, bu yüzden listeniz boş. Hasarlı dosya {file} olarak saklandı.
+1005| Hatırlatıcılarınız şu anda açılamadı. ReminderFoxAgain denemeye devam ediyor ve hiçbir şey değiştirilmedi. Bu ileti kaybolmazsa {app} uygulamasını yeniden başlatın.
+1006| ReminderFoxAgain hatırlatıcılarınızı açamıyor
+1007| Dosyayı başka bir program kullanıyor olabilir; örneğin bir virüs tarayıcısı ya da yedekleme. Hiçbir şey değiştirilmedi. ({why})
+1008| Yeniden dene
+1009| Çık
+1010| ReminderFoxAgain başlatılamadı
+1011| Son değişiklikleriniz henüz kaydedilmedi. ReminderFoxAgain denemeye devam ediyor, lütfen açık bırakın.
+1012| Bir kopyasını kaydet…
+1013| Dosyalarınızdan biri okunamadı
+1014| Bunlar da kaçırıldı: {dates}
+1015| Bunlar da kaçırıldı: {dates} ve {n} tane daha

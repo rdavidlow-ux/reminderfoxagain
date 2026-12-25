@@ -328,7 +328,7 @@
 327| Samana päivänä klo {time}
 328| Edellisenä päivänä klo {time}
 329| Näkyy näin: {s}. <year> laskee vuodet siitä lähtien; <year#> näyttää vain luvun.
-330| Tuotu aikavyöhykkeellä {zone} — näytetään paikallisessa ajassa. Tallennettaessa se tallennetaan paikallisena aikana.
+330| Tämä kohta säilyttää aikavyöhykkeen {zone}. Tässä näkyvät ajat ovat paikallista aikaasi.
 331| Anna kuvaus.
 332| Valitse määräpäivä tai valitse ”Ei päivämäärää”.
 333| Valitse päivämäärä.
@@ -998,3 +998,19 @@
 997| Joka toinen viikko
 998| Lisää toistovalintoja…
 999| {name}: {detail}
+1000| Arkistotiedostoa ei voitu lukea. Se säilytettiin nimellä {file}.
+1001| Asetustiedosto oli vahingoittunut, eikä sitä voitu lukea. ReminderFoxAgain käyttää sen sijaan kopiota ajalta {date}. Vahingoittunut tiedosto säilytettiin nimellä {file}.
+1002| Asetustiedosto oli vahingoittunut, eikä sitä voitu lukea, joten asetukset, tyhjät listat ja kalenteritilaukset alkavat alusta. Vahingoittunut tiedosto säilytettiin nimellä {file}.
+1003| Muistutustiedosto oli vahingoittunut, eikä sitä voitu lukea. ReminderFoxAgain käyttää sen sijaan varmuuskopiota ajalta {date} ({items}); myöhemmät muutokset voivat puuttua. Vahingoittunut tiedosto säilytettiin nimellä {file}.
+1004| Muistutustiedosto oli vahingoittunut, eikä sitä voitu lukea, eikä sen tilalle ole varmuuskopiota, joten listasi on tyhjä. Vahingoittunut tiedosto säilytettiin nimellä {file}.
+1005| Muistutuksiasi ei voitu avata juuri nyt. ReminderFoxAgain yrittää edelleen, eikä mitään ole muutettu. Jos tämä viesti ei katoa, käynnistä {app} uudelleen.
+1006| ReminderFoxAgain ei voi avata muistutuksiasi
+1007| Jokin toinen ohjelma saattaa käyttää tiedostoa, esimerkiksi virustorjunta tai varmuuskopiointi. Mitään ei ole muutettu. ({why})
+1008| Yritä uudelleen
+1009| Lopeta
+1010| ReminderFoxAgainin käynnistys ei onnistunut
+1011| Viimeisimpiä muutoksiasi ei ole vielä tallennettu. ReminderFoxAgain yrittää edelleen, joten jätä se auki.
+1012| Tallenna kopio…
+1013| Yhtä tiedostoistasi ei voitu lukea
+1014| Jäi myös väliin: {dates}
+1015| Jäi myös väliin: {dates} ja {n} muuta

@@ -149,7 +149,8 @@
     if (!ALARM_SPANS.some(([v]) => v === span)) span = '7';
     q(d, '#alSpan').value = span;
     const kindText = (a) => (a.quick ? 'Quick alarm' : a.kind === 'todo' ? 'List item' : 'Reminder');
-    const stateText = (a) => (a.status === 'ringing' ? RF.T('Ringing since {time}', { time: whenText(a.at) })
+    const missed = (a) => { const d = (a.earlier || []).slice(0, 3).map((x) => fmt.date(x)).join(', '); const more = (a.earlier || []).length - 3; return !d ? '' : ` · ${more > 0 ? RF.T('Also missed: {dates} and {n} more', { dates: d, n: more }) : RF.T('Also missed: {dates}', { dates: d })}`; };
+    const stateText = (a) => (a.status === 'ringing' ? RF.T('Ringing since {time}', { time: whenText(a.at) }) + missed(a)
       : a.status === 'snoozed' ? RF.T('Snoozed until {time}', { time: whenText(a.when) })
         : a.status === 'skipped' ? RF.T('Skipped: {time}', { time: whenText(a.at) }) : `${whenText(a.at)} (${untilText(a.at)})`);
     const btn = (act, label, title) => `<button type="button" class="btn ghost" data-al="${act}"${title ? ` title="${esc(title)}"` : ''}>${esc(label)}</button>`;

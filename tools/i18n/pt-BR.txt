@@ -328,7 +328,7 @@
 327| No próprio dia, às {time}
 328| No dia anterior, às {time}
 329| Aparece como: {s}. <year> conta os anos desde então; <year#> mostra só o número.
-330| Importado no fuso horário {zone} — exibido no seu horário local. Ao salvar, será guardado no horário local.
+330| Este item mantém o fuso horário {zone}. Os horários mostrados aqui estão no seu horário local.
 331| Digite uma descrição.
 332| Escolha o prazo ou marque “Sem data”.
 333| Escolha uma data.
@@ -998,3 +998,19 @@
 997| Quinzenal
 998| Mais opções de repetição…
 999| {name}: {detail}
+1000| Não foi possível ler seu arquivo morto. Ele foi guardado como {file}.
+1001| Seu arquivo de configurações estava danificado e não foi possível lê-lo. O ReminderFoxAgain está usando no lugar a cópia de {date}. O arquivo danificado foi guardado como {file}.
+1002| Seu arquivo de configurações estava danificado e não foi possível lê-lo; por isso, as configurações, as listas vazias e as assinaturas de calendário começam do zero. O arquivo danificado foi guardado como {file}.
+1003| Seu arquivo de lembretes estava danificado e não foi possível lê-lo. O ReminderFoxAgain está usando no lugar o backup de {date} ({items}); alterações feitas depois podem estar faltando. O arquivo danificado foi guardado como {file}.
+1004| Seu arquivo de lembretes estava danificado e não foi possível lê-lo, e não há um backup para usar no lugar; por isso, sua lista está vazia. O arquivo danificado foi guardado como {file}.
+1005| Não foi possível abrir seus lembretes agora. O ReminderFoxAgain continua tentando e nada foi alterado. Se esta mensagem continuar, reinicie o {app}.
+1006| O ReminderFoxAgain não consegue abrir seus lembretes
+1007| Outro programa pode estar usando o arquivo, como um antivírus ou um backup. Nada foi alterado. ({why})
+1008| Tentar de novo
+1009| Sair
+1010| Não foi possível iniciar o ReminderFoxAgain
+1011| Suas últimas alterações ainda não foram salvas. O ReminderFoxAgain continua tentando; deixe-o aberto, por favor.
+1012| Salvar uma cópia…
+1013| Não foi possível ler um dos seus arquivos
+1014| Também perdidos: {dates}
+1015| Também perdidos: {dates} e mais {n}

@@ -1,7 +1,7 @@
 {
   "name": "reminderfoxagain",
   "productName": "ReminderFoxAgain",
-  "version": "0.9.5.2",
+  "version": "0.9.6",
   "description": "Reminders, to-dos and pop-up alarms for Windows, macOS and Linux — a tribute to the original ReminderFox add-on.",
   "main": "src/main.js",
   "author": "ReminderFoxAgain",
@@ -16,7 +16,7 @@
     "ical.js": "2.2.1"
   },
   "devDependencies": {
-    "@electron/packager": "20.3.0",
-    "electron": "44.10.2"
+    "@electron/packager": "20.3.1",
+    "electron": "44.13.3"
   }
 }
