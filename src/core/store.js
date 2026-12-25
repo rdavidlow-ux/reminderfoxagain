@@ -1748,6 +1748,26 @@ class Store {
     return out.length ? out : null;
   }
 
+  // ------------------------------------------------------------ undo support (undo.js)
+  // a whole item as plain data: itself, then its dates changed on their own
+  copyOf(uid) {
+    const it = this.items.get(String(uid));
+    return it ? { uid: String(uid), comps: JSON.parse(JSON.stringify([it.master, ...it.exceptions].map((c) => c.jCal))) } : null;
+  }
+  // the descriptions of the time zones in this calendar
+  zones() { return this.root.getAllSubcomponents('vtimezone'); }
+  // Puts items back as copyOf gave them, in place of what is here now: entries [uid, data], data null: there was none.
+  putBack(entries, zones = []) {
+    for (const [uid, data] of entries) {
+      const it = this.items.get(uid);
+      if (it) for (const c of [it.master, ...it.exceptions]) this.root.removeSubcomponent(c);
+      for (const j of (data && data.comps) || []) this.root.addSubcomponent(new ICAL.Component(j));
+    }
+    const have = new Set(this.zones().map((z) => String(z.getFirstPropertyValue('tzid'))));
+    for (const z of zones) if (!have.has(String(z.getFirstPropertyValue('tzid')))) this.root.addSubcomponent(new ICAL.Component(JSON.parse(JSON.stringify(z.jCal))));
+    this._reindex();
+  }
+
   // ------------------------------------------------------------ archive support
   // Takes an item out of this calendar, whole (master, exceptions and the time zones it uses), as plain jCal data.
   extract(uid) {

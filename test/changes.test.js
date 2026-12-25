@@ -431,3 +431,139 @@ test('one date 9. an import takes the newer copy, a copy and a move to another f
   assert.deepEqual(dates(third, ...OCT), now);
   assert.deepEqual(dates(new Store(third.export()), ...OCT), now);
 });
+
+// ---------------------------------------------------------------- undo
+async function undoable(more) {
+  const tb = fakeThunderbird(new Map(), T(2026, 10, 20, 9), more);
+  await tb.host.start();
+  const list = async () => (await tb.call('data:all')).map((d) => d.summary).sort().join(', ');
+  const last = async () => { const u = await tb.call('undo:get'); return u && `${u.what}${u.title ? ` “${u.title}”` : ''}`; };
+  return { tb, list, last };
+}
+test('undo 1. a delete, an edit, a tick and a new item are taken back, the newest first', async () => {
+  const { tb, list, last } = await undoable();
+  assert.equal(await last(), null);
+  assert.equal(await tb.call('undo:run'), null);
+  const a = await tb.call('data:save', { kind: 'event', summary: 'Dentist', date: '2026-10-21', time: '09:00', allDay: false, notes: 'Bring the card', alarms: [{ minutes: 60 }], categories: ['Health'] });
+  const b = await tb.call('data:save', weekly({ summary: 'Stand-up' }));
+  await tb.call('data:delete', b, T(2026, 10, 26, 9, 30));
+  await tb.host.flush();
+  const file = tb.files.get('reminders.ics').text;
+  const occ = T(2026, 10, 19, 9, 30);
+  await tb.call('data:save', { ...(await tb.call('data:get', b, occ)), time: '11:00', endTime: '11:15' }, { occ, only: true });
+  await tb.call('data:save', { ...(await tb.call('data:get', a)), summary: 'Dentist, Dr. Lee', notes: '' });
+  await tb.call('data:complete', a, true, T(2026, 10, 21, 9));
+  await tb.call('data:delete', a);
+  await tb.call('data:delete', b);
+  assert.equal(await list(), '');
+  const back = async () => { const u = await tb.call('undo:run'); return `${u.what} “${u.title}”`; };
+  assert.deepEqual([await last(), await back(), await list()], ['Delete “Stand-up”', 'Delete “Stand-up”', 'Stand-up']);
+  assert.deepEqual([await back(), (await tb.call('data:get', a)).completed], ['Delete “Dentist, Dr. Lee”', true]);
+  assert.deepEqual([await back(), (await tb.call('data:get', a)).completed], ['Completed “Dentist, Dr. Lee”', false]);
+  assert.deepEqual([await back(), (await tb.call('data:get', a)).notes, (await tb.call('data:get', a)).summary], ['Edit “Dentist”', 'Bring the card', 'Dentist']);
+  assert.equal(await back(), 'Edit “Stand-up”');
+  // exactly as it was, also in the file (the items may stand in another order)
+  await tb.host.flush();
+  const items = (t) => t.split('BEGIN:VEVENT').slice(1).map((x) => x.replace(/END:VCALENDAR[\s\S]*/, '').trim()).sort();
+  assert.deepEqual(items(tb.files.get('reminders.ics').text), items(file));
+  assert.deepEqual([await back(), await back(), await list(), await back(), await list(), await last()], ['Delete “Stand-up”', 'New reminder “Stand-up”', 'Dentist', 'New reminder “Dentist”', '', null]);
+});
+
+test('undo 2. lists, categories, the order, copies, moves and an import', async () => {
+  const { tb, list, last } = await undoable();
+  const uids = [];
+  for (const t of ['Milk', 'Bread', 'Eggs']) uids.push(await tb.call('data:save', { kind: 'todo', summary: t, list: 'Groceries', categories: ['Home'] }));
+  await tb.call('settings:set', { lists: ['Errands', 'Groceries', 'Books'], categories: ['Home', 'Travel'] });
+  const seen = async () => JSON.stringify([(await tb.call('data:meta')).todoLists, (await tb.call('data:meta')).categories, (await tb.call('data:all')).map((d) => [d.summary, d.list, d.categories, d.order]).sort()]);
+  const steps = [
+    ['Order', () => tb.call('data:order', [uids[2], uids[0], uids[1]])],
+    ['Rename list “Groceries”', () => tb.call('lists:rename', 'Groceries', 'Shop')],
+    ['Rename category “Home”', () => tb.call('categories:rename', 'Home', 'House')],
+    ['Delete “House”', () => tb.call('categories:rename', 'House', '')],
+    ['Move “Milk”', () => tb.call('data:moveToList', uids[0], 'Books')],
+    ['Duplicate “Eggs”', () => tb.call('data:duplicate', uids[2], { suffix: ' (copy)' })],
+    ['Delete “Shop”', () => tb.call('lists:remove', 'Shop', { deleteItems: true })],
+    ['Import', async () => { const [f] = await tb.call('upload', [{ name: 'a.ics', text: cal(todo('n1', 'X-REMINDERFOX-LISTID:New list'), event('n2', 'DTSTART:20261024T100000')) }, { name: 'prefs.js', text: 'user_pref("extensions.reminderFox.todoLists", "Movies");' }]); return tb.call('ics:importPaths', [f], { category: 'Imported' }); }],
+    ['Import', async () => { const [f] = await tb.call('upload', [{ name: 'b.ics', text: cal(event('only', 'DTSTART:20261024T100000')) }]); return tb.call('ics:importPaths', [f], { mode: 'replace' }); }],
+  ];
+  const states = [];
+  for (const [name, go] of steps) { states.push(await seen()); await go(); assert.equal(await last(), name); }
+  assert.equal(await list(), 'only');
+  for (const [name] of [...steps].reverse()) { const u = await tb.call('undo:run'); assert.equal(`${u.what}${u.title ? ` “${u.title}”` : ''}`, name); assert.equal(await seen(), states.pop(), `after undoing ${name}`); }
+  // a list made meanwhile stays when an older rename is taken back
+  await tb.call('lists:rename', 'Groceries', 'Shop');
+  await tb.call('settings:set', { lists: [...(await tb.call('data:meta')).settings.lists, 'Made later'] });
+  await tb.call('undo:run');
+  assert.deepEqual((await tb.call('data:meta')).settings.lists, ['Errands', 'Groceries', 'Books', 'Made later']);
+});
+
+test('undo 3. alarms: what was snoozed or ringing is again, also after Done in the alarm window', async () => {
+  const { tb } = await undoable({ ticking: 60000 });
+  const uid = await tb.call('data:save', { kind: 'event', summary: 'Call the bank', date: '2026-10-20', time: '09:05', allDay: false, alarms: [{ minutes: 0 }] });
+  await tb.advance(6 * 60000);
+  const on = async () => (await tb.call('alarm:state')).alarms.map((a) => a.summary).join();
+  assert.equal(await on(), 'Call the bank');
+  await tb.call('alarm:complete', (await tb.call('alarm:state')).alarms[0].key);
+  assert.deepEqual([await on(), (await tb.call('undo:get')).what], ['', 'Completed']);
+  await tb.call('undo:run');
+  assert.deepEqual([await on(), (await tb.call('data:get', uid)).completed], ['Call the bank', false]);
+  // snoozed, then deleted by mistake: still snoozed
+  await tb.call('alarm:snooze', (await tb.call('alarm:state')).alarms[0].key, 3600);
+  await tb.call('data:delete', uid); await tb.advance(120000);
+  await tb.call('undo:run'); await tb.advance(120000);
+  assert.equal(await on(), '');
+  await tb.advance(3600000);
+  assert.equal(await on(), 'Call the bank');
+});
+
+test('undo 4. a tick in a calendar you subscribe to; a copy of its event', async () => {
+  const { tb, last } = await undoable();
+  tb.log.web.set('https://cal.example.com/team.ics', TEAM);
+  const sub = await tb.call('subs:add', { url: 'https://cal.example.com/team.ics' });
+  const uid = `sub:${sub.id}:match`;
+  const ticked = async () => (await tb.call('subs:range', T(2026, 10, 20), T(2026, 11, 1), 'month'))[0].completed;
+  await tb.call('data:complete', uid, true, T(2026, 10, 24, 10));
+  assert.deepEqual([await ticked(), await last()], [true, 'Completed “match”']);
+  await tb.call('data:duplicate', uid, {});
+  await tb.call('undo:run'); assert.equal((await tb.call('data:all')).length, 0);
+  await tb.call('undo:run'); assert.equal(await ticked(), false);
+});
+
+test('undo 5. what the person did not do is not undone, and not lost: replies, birthdays, a restore', async () => {
+  const { tb, last } = await undoable();
+  const uid = await tb.call('data:save', { kind: 'event', summary: 'Book club', date: '2026-11-05', time: '19:00', allDay: false });
+  await tb.call('mail:invite', uid, { email: 'leo@example.com', name: 'Leo' }, ['ana@example.com']);
+  assert.equal(await last(), null); // taking back the reminder would take back who was invited
+  await tb.call('data:save', { ...(await tb.call('data:get', uid)), location: 'Library' });
+  assert.equal(await last(), 'Edit “Book club”');
+  await tb.call('mail:reply', cal('METHOD:REPLY', event(uid, 'ATTENDEE;PARTSTAT=ACCEPTED:mailto:ana@example.com')));
+  assert.deepEqual([await last(), (await tb.call('data:get', uid)).attendees[0].status], [null, 'accepted']);
+  const other = await tb.call('data:save', { kind: 'event', summary: 'Other', date: '2026-11-06', allDay: true });
+  await tb.call('contacts:sync', [{ id: 'c1', vcard: 'BEGIN:VCARD\r\nFN:Ana Lima\r\nBDAY:19900314\r\nEND:VCARD' }], true);
+  assert.equal(await last(), 'New reminder “Other”');
+  await tb.call('data:delete', other);
+  await tb.call('backup:restore', await tb.call('backup:now'));
+  assert.equal(await last(), null); // a restore has a way back of its own
+});
+
+test('undo 6. one certain step, when nothing later touched the same; the last twenty', async () => {
+  const { tb, list, last } = await undoable();
+  const add = (summary) => tb.call('data:save', { kind: 'event', summary, date: '2026-10-21', allDay: true });
+  const a = await add('A'); const b = await add('B');
+  await tb.call('data:delete', a); const { id } = await tb.call('undo:get');
+  await tb.call('data:save', { ...(await tb.call('data:get', b)), notes: 'x' });
+  assert.equal((await tb.call('undo:run', id)).title, 'A');
+  assert.deepEqual([await list(), await last()], ['A, B', 'Edit “B”']);
+  assert.equal(await tb.call('undo:run', id), null); // gone: not another one instead
+  await tb.call('data:save', { ...(await tb.call('data:get', b)), notes: 'y' }); const first = (await tb.call('undo:get')).id;
+  await tb.call('data:save', { ...(await tb.call('data:get', b)), notes: 'z' });
+  assert.equal(await tb.call('undo:run', first), null); // a later edit of the same one has to go first
+  assert.equal((await tb.call('data:get', b)).notes, 'z');
+  for (let i = 0; i < 30; i++) await add(`n${i}`);
+  let n = 0; while (await tb.call('undo:run')) n++;
+  assert.equal(n, 20);
+  // nothing that went wrong is a step
+  await assert.rejects(tb.call('lists:rename', 'x', 'a,b'));
+  await tb.call('data:order', []);
+  assert.equal(await last(), null);
+});

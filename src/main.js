@@ -10,6 +10,7 @@ const { listAlarms, dueAlarms, dismissAlarm, snoozeAlarm, upgradeKeys, keyParts 
 const { openFiles, noteTexts } = require('./core/startup');
 const { createSubscriptions, subscriptionChannels, guardReadOnly, isSubUid } = require('./core/subscriptions');
 const { addSettings, readSettings } = require('./core/settingsfile');
+const { createUndo } = require('./core/undo');
 const { writeAtomic, folderFiles } = require('./host/diskfiles');
 const I18N = require('./ui/i18n.js');
 
@@ -251,6 +252,7 @@ function meta() {
     listCounts: store.listCounts(), categoryCounts: store.categoryCounts(),
     dataFile: DATA_FILE, count: store.count(), archiveCount: archive.count(), archiveFile: ARCHIVE_FILE,
     loadError, loadFiles, closed: false, saveProblem, version: VERSION, archiveMoved, platform: OS_NAME, trayMissing,
+    undo: history.newest(),
   };
 }
 
@@ -866,6 +868,7 @@ async function restoreBackup(file, opts = {}) {
     writeAtomic(ARCHIVE_FILE, archive.toString());
   }
   const language = saved ? await takeSettings(saved) : null;
+  history.clear(); // the copy saved first is the way back
   const moved = archiveToList();
   if (moved) broadcast('settings:changed', state.settings);
   broadcast('data:changed');
@@ -1009,9 +1012,11 @@ const ICS_FILTERS_EN = [{ name: 'iCalendar files', extensions: ['ics', 'ical', '
 const icsFilters = () => ICS_FILTERS_EN.map((f) => ({ ...f, name: tr(f.name) }));
 
 // ---------------------------------------------------------------- IPC
+// the last changes, to be taken back (src/core/undo.js)
+const history = createUndo({ getStore: () => store, getState: () => state, titleOf: (uid) => { const d = isSubUid(uid) ? subs.get(uid) : store.get(uid); return d && (d.display || d.summary); } });
 function handle(ch, fn) {
   ipcMain.handle(ch, async (e, ...args) => {
-    try { return { ok: true, value: await fn(e, ...args) }; } catch (err) { return { ok: false, error: (err && err.message) || String(err) }; }
+    try { return { ok: true, value: await history.run(ch, args, () => fn(e, ...args)) }; } catch (err) { return { ok: false, error: (err && err.message) || String(err) }; }
   });
 }
 function parentOf(e) { return BrowserWindow.fromWebContents(e.sender) || mainWin; }
@@ -1071,8 +1076,27 @@ function setupIpc() {
     return store.completedHistory(before, { since });
   });
   handle('data:all', () => store.list());
-  handle('data:get', (e, uid) => (isSubUid(uid) ? subs.get(uid) : store.get(uid)));
-  handle('data:save', (e, dto) => { (dto && dto.uid) ? guardReadOnly(dto.uid) : null; const uid = store.upsert(dto); changed(); return uid; });
+  handle('data:get', (e, uid, occ) => (isSubUid(uid) ? subs.get(uid, occ) : store.get(uid, occ)));
+  // opts.occ: it was one date of a repeating reminder that was edited; only: just that one is changed, else all of them
+  handle('data:save', (e, dto, opts) => {
+    if (dto && dto.uid) guardReadOnly(dto.uid);
+    const occ = opts && dto && dto.uid ? opts.occ : null;
+    const uid = occ == null ? store.upsert(dto) : opts.only ? store.upsertOne(dto, occ) : store.upsertAll(dto, occ);
+    changed();
+    return uid;
+  });
+  // the whole reminder with what was changed on one of its dates, not saved
+  handle('data:series', (e, dto, occ) => { guardReadOnly(dto.uid); return store.seriesWith(dto, occ); });
+  // the newest change that can be taken back, { id, what, title }; and taking it back (id: that one, when it can be)
+  handle('undo:get', () => history.newest());
+  handle('undo:run', (e, id) => {
+    const u = history.undo(id);
+    if (!u) return null;
+    saveState(true);
+    changed();
+    if (u.names) broadcast('settings:changed', state.settings);
+    return { what: u.what, title: u.title };
+  });
   handle('data:delete', (e, uid, occ) => { guardReadOnly(uid); const r = store.remove(uid, occ); changed(); return r; });
   handle('data:complete', (e, uid, done, occ) => { if (isSubUid(uid)) return subs.markDone(uid, done, occ); const r = store.setCompleted(uid, done, occ); changed(); return r; });
   // calendar subscriptions (read-only calendars from a web address)

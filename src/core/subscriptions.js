@@ -223,11 +223,12 @@ function createSubscriptions({ Store, getList, setList, read, write, remove, fet
   const range = (from, to, view) => rows(view, (st) => st.occurrences(from, to, { includeTodos: false }));
   const next = (from, opts, view) => rows(view, (st) => st.nextOccurrences(from, opts || {}));
   // one item, for the editor (read-only) or to copy into your own reminders
-  function get(uid) {
+  // (occ: one date of a repeating one, by its start)
+  function get(uid, occ) {
     const { id, uid: inner } = splitUid(uid);
     const s = find(id);
     const store = stores.get(id);
-    const d = s && store ? store.get(inner) : null;
+    const d = s && store ? store.get(inner, occ) : null;
     if (!d) return null;
     return { ...d, uid, sub: id, subName: s.name, subColor: s.color, readOnly: true, alarm: null, alarms: [] };
   }
