@@ -42,6 +42,8 @@ BREAK=missed shot 60-alarm-missed basic; mv "$OUT/60-alarm-missed-alarm.png" "$O
 BREAK=cut shot 61-file-damaged basic
 shot 62-not-saved basic 62-not-saved.js
 shot 63-save-your-changes basic 63-save-your-changes.js   # Escape with something typed (0.9.7)
+# one date of a repeat, several alarms, undo, the last day of the month, subscribed calendars, settings in a backup (0.9.8)
+for n in 64-one-date 65-only-this-one 66-undo 67-last-day 68-subscriptions 69-restore-settings; do shot "$n" basic "$n.js"; done
 # languages: German, Japanese settings, Arabic right to left (RF_LANG sets the language for one run)
 RF_LANG=de shot 48-german-reminders basic
 RF_LANG=ja-JP shot 50-japanese-settings basic 27-settings-display.js

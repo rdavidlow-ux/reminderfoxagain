@@ -11,8 +11,8 @@ PART_SIZE=$((28 * 1024 * 1024))
 
 echo "== 1. unit tests"
 for tz in America/Toronto UTC America/Los_Angeles Asia/Kolkata Australia/Sydney Pacific/Auckland Pacific/Honolulu; do
-  printf '%-22s' "$tz"; TZ=$tz npm test --silent 2>&1 | grep -E '^# (pass|fail)' | tr '\n' ' '; echo
-  TZ=$tz npm test --silent >/dev/null 2>&1 || { echo "unit tests failed in $tz"; exit 1; }
+  out="$(TZ=$tz npm test --silent 2>&1)" || { tail -60 <<< "$out"; echo "unit tests failed in $tz"; exit 1; }
+  printf '%-22s' "$tz"; grep -E '^# (pass|fail)' <<< "$out" | tr '\n' ' '; echo
 done
 
 echo "== 2. package (win32 x64)"
