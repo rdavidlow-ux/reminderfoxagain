@@ -229,7 +229,7 @@ function createSubscriptions({ Store, getList, setList, read, write, remove, fet
     const store = stores.get(id);
     const d = s && store ? store.get(inner) : null;
     if (!d) return null;
-    return { ...d, uid, sub: id, subName: s.name, subColor: s.color, readOnly: true, alarm: null };
+    return { ...d, uid, sub: id, subName: s.name, subColor: s.color, readOnly: true, alarm: null, alarms: [] };
   }
   // what to save as your own copy of it
   function copyOf(uid) {

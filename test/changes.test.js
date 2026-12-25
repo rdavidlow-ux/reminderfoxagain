@@ -155,3 +155,279 @@ test('backups 3. what a file says about settings is checked: a strange or damage
   assert.deepEqual(readSettings(reread(s), DEFAULT_SETTINGS).settings.lists, names.filter((n) => !/[,:]/.test(n)));
   assert.equal('startWithWindows' in readSettings(reread(s), DEFAULT_SETTINGS).settings, false);
 });
+
+// ---------------------------------------------------------------- several alarms for one reminder
+const rings = (s, from, to, uid) => s.alarms(from, to).filter((a) => !uid || a.uid === uid).map((a) => when(a.at));
+test('alarms 1. several alarms are read, changed, added and taken away one by one', () => {
+  const s = new Store('');
+  const uid = s.upsert({ kind: 'event', summary: 'Flight', date: '2026-11-20', time: '14:00', allDay: false, alarms: [{ minutes: 1440 }, { minutes: 180 }, { minutes: 30 }] });
+  assert.deepEqual(rings(s, T(2026, 11, 1), T(2026, 12, 1)), ['2026-11-19 14:00', '2026-11-20 11:00', '2026-11-20 13:30']);
+  let d = reread(s).get(uid);
+  assert.deepEqual([d.alarms, d.alarm], [[{ minutes: 1440 }, { minutes: 180 }, { minutes: 30 }], { minutes: 1440 }]);
+  s.upsert({ ...d, alarms: [{ minutes: 180 }, { minutes: 15 }] });
+  d = s.get(uid);
+  assert.deepEqual(d.alarms.map((a) => a.minutes).sort((a, b) => b - a), [180, 15]);
+  // the same one twice is one; none at all; and a save that says nothing about them leaves them
+  s.upsert({ ...s.get(uid), alarms: [{ minutes: 5 }, { minutes: 5 }] });
+  assert.equal(line(s, 'BEGIN:VALARM').length, 1);
+  const { alarm: a1, alarms: a2, ...rest } = s.get(uid);
+  s.upsert({ ...rest, alarm: a1, notes: 'x' });
+  assert.deepEqual([s.get(uid).alarms, a2], [[{ minutes: 5 }], [{ minutes: 5 }]]);
+  s.upsert({ ...s.get(uid), alarms: [] });
+  assert.deepEqual([s.get(uid).alarm, s.get(uid).alarms, line(s, 'BEGIN:VALARM').length], [null, [], 0]);
+  assert.equal(s.occurrences(T(2026, 11, 1), T(2026, 12, 1))[0].hasAlarm, false);
+});
+
+test('alarms 2. alarms from other programs: those the editor cannot show stay, and can be taken away', () => {
+  const file = () => new Store(cal(event('e', 'DTSTART:20261120T140000', 'DTEND:20261120T150000',
+    alarm('TRIGGER:-PT15M', 'X-SOUND:ping'), alarm('TRIGGER;RELATED=END:-PT5M'), alarm('TRIGGER;VALUE=DATE-TIME:20261119T200000Z'),
+    ['BEGIN:VALARM', 'ACTION:EMAIL', 'SUMMARY:x', 'DESCRIPTION:x', 'ATTENDEE:mailto:leo@example.com', 'TRIGGER:-PT15M', 'END:VALARM'], alarm('TRIGGER:-P1D'))));
+  let s = file();
+  const d = s.get('e');
+  // (two at the same time are one to the editor)
+  assert.deepEqual(d.alarms.map((a) => (a.keep ? 'keep' : a.minutes)), [15, 'keep', 'keep', 1440]);
+  assert.match(d.alarms[2].text, /^At 2026-11-(19|20) \d\d:\d\d$/);
+  const before = s.toString();
+  s.upsert({ ...d, notes: 'x' });
+  assert.deepEqual(line(s, 'TRIGGER'), line(new Store(before), 'TRIGGER'));
+  assert.equal(line(s, 'X-SOUND').length, 1);
+  // one the editor cannot show goes, another is added, the rest is as it was
+  s.upsert({ ...s.get('e'), alarms: [d.alarms[0], d.alarms[2], { minutes: 60 }] });
+  assert.deepEqual(line(s, 'TRIGGER').sort(), ['TRIGGER:-PT15M', 'TRIGGER:-PT15M', 'TRIGGER:-PT1H', 'TRIGGER;VALUE=DATE-TIME:20261119T200000Z']);
+  assert.equal(line(s, 'ACTION:EMAIL').length, 1);
+  // the first one alone, as before 0.9.8: the others stay
+  s = file();
+  const { alarms: _none, ...old } = s.get('e');
+  s.upsert({ ...old, alarm: { minutes: 45 } });
+  assert.deepEqual(s.get('e').alarms.map((a) => (a.keep ? 'keep' : a.minutes)), [45, 'keep', 'keep', 15, 1440]);
+  // "no alarm" as Apple's calendar writes it
+  s = new Store(cal(event('none', 'DTSTART:20261120T140000', ['BEGIN:VALARM', 'ACTION:NONE', 'TRIGGER;VALUE=DATE-TIME:19760401T005545Z', 'END:VALARM'])));
+  assert.deepEqual([s.get('none').alarms, s.occurrences(T(2026, 11, 1), T(2026, 12, 1))[0].hasAlarm], [[], false]);
+});
+
+test('alarms 3. they are one card at a time: the next one rings after the first was answered', async () => {
+  const tb = fakeThunderbird(new Map(), T(2026, 11, 18, 12), { ticking: 60000 });
+  await tb.host.start();
+  await tb.call('data:save', { kind: 'event', summary: 'Flight', date: '2026-11-20', time: '14:00', allDay: false, alarms: [{ minutes: 1440 }, { minutes: 30 }] });
+  await tb.advance(26 * 3600000 + 60000);
+  let on = (await tb.call('alarm:state')).alarms;
+  assert.deepEqual(on.map((a) => when(a.at)), ['2026-11-19 14:00']);
+  await tb.call('alarm:dismiss', on[0].key);
+  assert.equal((await tb.call('alarm:state')).alarms.length, 0);
+  await tb.advance(23.5 * 3600000);
+  on = (await tb.call('alarm:state')).alarms;
+  assert.deepEqual(on.map((a) => `${when(a.at)} ${a.folded.length}`), ['2026-11-20 13:30 0']);
+  // nobody answered the first: both are one card
+  const t2 = fakeThunderbird(new Map(), T(2026, 11, 18, 12), { ticking: 60000 });
+  await t2.host.start();
+  await t2.call('data:save', { kind: 'event', summary: 'Flight', date: '2026-11-20', time: '14:00', allDay: false, alarms: [{ minutes: 1440 }, { minutes: 30 }] });
+  await t2.advance(50 * 3600000);
+  on = (await t2.call('alarm:state')).alarms;
+  assert.deepEqual(on.map((a) => `${when(a.at)} ${a.folded.length}`), ['2026-11-20 13:30 1']);
+  await t2.call('alarm:dismiss', on[0].key);
+  assert.equal((await t2.call('alarm:state')).alarms.length, 0);
+});
+
+// ---------------------------------------------------------------- one date of a repeating reminder
+const weekly = (more = {}) => ({ kind: 'event', summary: 'Team stand-up', date: '2026-10-05', time: '09:30', endTime: '10:00', allDay: false, notes: 'Room 4', alarms: [{ minutes: 10 }],
+  repeat: { freq: 'WEEKLY', interval: 1, byday: ['MO'], end: 'never' }, ...more });
+const rows = (s, from, to) => s.occurrences(from, to).map((r) => `${r.date} ${r.time || 'all day'} ${r.summary}`);
+const OCT = [T(2026, 10, 1), T(2026, 11, 1)];
+
+test('one date 1. it is shown with its own day, and changed alone', () => {
+  const s = new Store('');
+  const uid = s.upsert(weekly());
+  const occ = T(2026, 10, 19, 9, 30);
+  const d = s.get(uid, occ);
+  assert.deepEqual([d.date, d.time, d.endTime, d.occ.start, d.occ.changed, d.repeatText], ['2026-10-19', '09:30', '10:00', occ, false, 'Weekly on Mon']);
+  assert.equal(s.get(uid).date, '2026-10-05');
+  // an hour later, in another room
+  assert.equal(s.upsertOne({ ...d, time: '10:30', endTime: '11:00', location: 'Room 7' }, occ), uid);
+  assert.deepEqual(rows(s, ...OCT), ['2026-10-05 09:30 Team stand-up', '2026-10-12 09:30 Team stand-up', '2026-10-19 10:30 Team stand-up', '2026-10-26 09:30 Team stand-up']);
+  const now = T(2026, 10, 19, 10, 30);
+  const one = reread(s).get(uid, now);
+  assert.deepEqual([one.time, one.endTime, one.location, one.notes, one.occ.changed, one.alarms], ['10:30', '11:00', 'Room 7', 'Room 4', true, [{ minutes: 10 }]]);
+  assert.deepEqual([s.get(uid).location, s.get(uid).time], ['', '09:30']);
+  assert.deepEqual(rings(s, T(2026, 10, 18), T(2026, 10, 27)), ['2026-10-19 10:20', '2026-10-26 09:20']);
+  // written the way calendar programs do
+  assert.deepEqual([line(s, 'RECURRENCE-ID'), line(s, 'BEGIN:VEVENT').length, line(s, 'RRULE').length], [['RECURRENCE-ID:20261019T093000'], 2, 1]);
+  // put back as the others: it is no date of its own any more
+  s.upsertOne({ ...s.get(uid, now), time: '09:30', endTime: '10:00', location: '' }, now);
+  assert.deepEqual([line(s, 'BEGIN:VEVENT').length, line(s, 'RECURRENCE-ID').length], [1, 0]);
+  // deleted: only that one
+  s.upsertOne({ ...s.get(uid, occ), summary: 'Kick-off' }, occ);
+  s.remove(uid, occ);
+  assert.deepEqual(rows(s, ...OCT), ['2026-10-05 09:30 Team stand-up', '2026-10-12 09:30 Team stand-up', '2026-10-26 09:30 Team stand-up']);
+});
+
+test('one date 2. moved to another day, also far away: every list has it once, in its place, and the others stay', () => {
+  const s = new Store('');
+  const uid = s.upsert(weekly());
+  const move = (from, to) => { s.upsertOne({ ...s.get(uid, from), date: to }, from); };
+  move(T(2026, 10, 12, 9, 30), '2026-11-24'); // past the end of the month looked at
+  assert.deepEqual(dates(s, ...OCT), ['2026-10-05 09:30', '2026-10-19 09:30', '2026-10-26 09:30']);
+  assert.deepEqual(dates(s, T(2026, 11, 1), T(2026, 12, 1)), ['2026-11-02 09:30', '2026-11-09 09:30', '2026-11-16 09:30', '2026-11-23 09:30', '2026-11-24 09:30', '2026-11-30 09:30']);
+  move(T(2026, 12, 14, 9, 30), '2026-10-07'); // before others of the series
+  assert.deepEqual(dates(s, ...OCT), ['2026-10-05 09:30', '2026-10-07 09:30', '2026-10-19 09:30', '2026-10-26 09:30']);
+  assert.deepEqual(s.nextOccurrences(T(2026, 10, 6), { count: 3 }).map((r) => r.date), ['2026-10-07', '2026-10-19', '2026-10-26']);
+  assert.deepEqual(rings(s, T(2026, 10, 1), T(2026, 12, 20)).map((x) => x.slice(5, 10)), ['10-05', '10-07', '10-19', '10-26', '11-02', '11-09', '11-16', '11-23', '11-24', '11-30', '12-07']);
+  assert.deepEqual(s.completedHistory(T(2026, 10, 20), { since: null }).map((r) => r.date), ['2026-10-05', '2026-10-07', '2026-10-19']);
+  // each can be found again by where it is now, and deleted
+  for (const [at, left] of [[T(2026, 10, 7, 9, 30), 3], [T(2026, 10, 26, 9, 30), 2]]) { assert.equal(s.get(uid, at).occ.start, at); s.remove(uid, at); assert.equal(dates(s, ...OCT).length, left); }
+  s.remove(uid, T(2026, 11, 24, 9, 30));
+  assert.deepEqual(dates(s, T(2026, 11, 20), T(2026, 12, 20)), ['2026-11-23 09:30', '2026-11-30 09:30', '2026-12-07 09:30']);
+  assert.deepEqual(dates(reread(s), T(2026, 11, 20), T(2026, 12, 20)), dates(s, T(2026, 11, 20), T(2026, 12, 20)));
+});
+
+test('one date 3. a tick goes with the date it belongs to', () => {
+  const s = new Store(''); s.clock = () => T(2026, 10, 20, 12);
+  const uid = s.upsert(weekly());
+  const done = () => s.occurrences(...OCT).filter((r) => r.completed).map((r) => r.date);
+  for (const day of [5, 12]) s.setCompleted(uid, true, T(2026, 10, day, 9, 30));
+  s.upsertOne({ ...s.get(uid, T(2026, 10, 12, 9, 30)), date: '2026-10-14' }, T(2026, 10, 12, 9, 30));
+  assert.deepEqual(done(), ['2026-10-05', '2026-10-14']);
+  // one that is not done, moved before the ones that are: still not done
+  s.upsertOne({ ...s.get(uid, T(2026, 10, 19, 9, 30)), date: '2026-10-08' }, T(2026, 10, 19, 9, 30));
+  assert.deepEqual(done(), ['2026-10-05', '2026-10-14']);
+  s.setCompleted(uid, true, T(2026, 10, 8, 9, 30));
+  assert.deepEqual(done(), ['2026-10-05', '2026-10-08', '2026-10-14']);
+  assert.deepEqual(reread(s).occurrences(...OCT).map((r) => `${r.date} ${r.completed}`), ['2026-10-05 true', '2026-10-08 true', '2026-10-14 true', '2026-10-26 false']);
+});
+
+test('one date 4. alarms: none for one date, others for another, and as the series again', () => {
+  const s = new Store('');
+  const uid = s.upsert(weekly());
+  const [a, b] = [T(2026, 10, 12, 9, 30), T(2026, 10, 19, 9, 30)];
+  s.upsertOne({ ...s.get(uid, a), alarms: [] }, a);
+  s.upsertOne({ ...s.get(uid, b), alarms: [{ minutes: 60 }, { minutes: 5 }] }, b);
+  assert.deepEqual(rings(s, ...OCT), ['2026-10-05 09:20', '2026-10-19 08:30', '2026-10-19 09:25', '2026-10-26 09:20']);
+  assert.deepEqual([s.get(uid, a).alarms, s.get(uid, b).alarms, s.get(uid).alarms], [[], [{ minutes: 60 }, { minutes: 5 }], [{ minutes: 10 }]]);
+  assert.deepEqual(s.occurrences(...OCT).map((r) => r.hasAlarm), [true, false, true, true]);
+  assert.deepEqual(rings(reread(s), ...OCT), rings(s, ...OCT));
+  s.upsertOne({ ...s.get(uid, a), alarms: [{ minutes: 10 }] }, a);
+  assert.deepEqual([line(s, 'RECURRENCE-ID').length, rings(s, T(2026, 10, 12), T(2026, 10, 13))], [1, ['2026-10-12 09:20']]);
+  // a changed date from a file without alarms of its own rings as the series does, and shows so
+  const f = new Store(cal(event('x', 'DTSTART:20261005T093000', 'RRULE:FREQ=WEEKLY', alarm('TRIGGER:-PT10M')), event('x', 'RECURRENCE-ID:20261012T093000', 'DTSTART:20261012T110000')));
+  assert.deepEqual([f.get('x', T(2026, 10, 12, 11)).alarms, f.occurrences(T(2026, 10, 12), T(2026, 10, 13))[0].hasAlarm], [[{ minutes: 10 }], true]);
+});
+
+test('one date 5. all of them, from the one shown: the changes go to every date', () => {
+  const s = new Store('');
+  const uid = s.upsert(weekly({ endDate: null }));
+  const own = T(2026, 10, 12, 9, 30);
+  s.upsertOne({ ...s.get(uid, own), time: '11:00', endTime: '11:30' }, own); // the 12th is at 11 this once
+  s.remove(uid, T(2026, 10, 26, 9, 30));
+  const occ = T(2026, 10, 19, 9, 30);
+  // only what was changed on it: its title and its notes; its day is not the first day of the series
+  s.upsertAll({ ...s.get(uid, occ), summary: 'Stand-up', notes: 'Room 5' }, occ);
+  assert.deepEqual([s.get(uid).date, s.get(uid).summary, s.get(uid).notes], ['2026-10-05', 'Stand-up', 'Room 5']);
+  assert.deepEqual(rows(s, ...OCT), ['2026-10-05 09:30 Stand-up', '2026-10-12 11:00 Stand-up', '2026-10-19 09:30 Stand-up']); // the changed date too, at its own time
+  // another time for all: the one changed on its own keeps its own
+  s.upsertAll({ ...s.get(uid, occ), time: '09:00', endTime: '09:30', alarms: [{ minutes: 5 }] }, occ);
+  assert.deepEqual(rows(s, ...OCT), ['2026-10-05 09:00 Stand-up', '2026-10-12 11:00 Stand-up', '2026-10-19 09:00 Stand-up']);
+  assert.deepEqual(rings(s, ...OCT), ['2026-10-05 08:55', '2026-10-12 10:55', '2026-10-19 08:55']);
+  // a day later for all: Tuesdays, with the deleted one
+  s.upsertAll({ ...s.get(uid, T(2026, 10, 19, 9)), date: '2026-10-20' }, T(2026, 10, 19, 9));
+  assert.deepEqual([s.get(uid).repeatText, dates(s, T(2026, 10, 1), T(2026, 11, 12))], ['Weekly on Tue', ['2026-10-06 09:00', '2026-10-12 11:00', '2026-10-20 09:00', '2026-11-03 09:00', '2026-11-10 09:00']]);
+  // from the date changed on its own: what is changed there goes to all, its own time stays unless that was changed
+  const at11 = T(2026, 10, 12, 11);
+  s.upsertAll({ ...s.get(uid, at11), location: 'Online' }, at11);
+  assert.deepEqual([s.get(uid).location, s.get(uid, at11).location, s.get(uid).time, s.get(uid, at11).time], ['Online', 'Online', '09:00', '11:00']);
+});
+
+test('one date 6. all of them, for the other kinds of repeat, all-day and with a time zone', () => {
+  const s = new Store('');
+  const add = (date, repeat, more = {}) => s.upsert({ kind: 'event', summary: 'x', date, allDay: true, repeat: { interval: 1, end: 'never', ...repeat }, ...more });
+  const shift = (uid, from, to) => { const occ = new Date(`${from}T00:00`).getTime(); s.upsertAll({ ...s.get(uid, occ), date: to }, occ); return `${s.get(uid).date} ${s.get(uid).repeatText}`; };
+  assert.equal(shift(add('2026-01-13', { freq: 'MONTHLY', mode: 'weekday', nth: 2, wd: 'TU' }), '2026-10-13', '2026-10-14'), '2026-01-14 Monthly on the 2nd Wed');
+  assert.equal(shift(add('2026-01-15', { freq: 'MONTHLY', mode: 'date' }), '2026-10-15', '2026-10-17'), '2026-01-17 Monthly on day 17');
+  assert.equal(shift(add('2026-01-31', { freq: 'MONTHLY', mode: 'lastday' }), '2026-09-30', '2026-09-28'), '2026-01-29 Monthly on day 29');
+  assert.equal(shift(add('2026-01-05', { freq: 'WEEKLY', byday: ['MO', 'TH'] }), '2026-10-08', '2026-10-09'), '2026-01-06 Weekly on Tue, Fri');
+  assert.equal(shift(add('2026-01-05', { freq: 'WEEKLY', byday: ['MO'], end: 'until', until: '2026-10-19' }), '2026-10-12', '2026-10-13'), '2026-01-06 Weekly on Tue, until 2026-10-20');
+  assert.equal(shift(add('2020-10-17', { freq: 'YEARLY', mode: 'date' }), '2026-10-17', '2026-10-16'), '2020-10-16 Yearly on Oct 16');
+  assert.equal(shift(add('2026-10-01', { freq: 'DAILY' }), '2026-10-17', '2026-10-17'), '2026-10-01 Daily');
+  // a day longer, for all
+  const trip = add('2026-10-02', { freq: 'WEEKLY', byday: ['FR'] }, { endDate: '2026-10-03' });
+  const fri = T(2026, 10, 16);
+  assert.equal(s.get(trip, fri).endDate, '2026-10-17');
+  s.upsertAll({ ...s.get(trip, fri), endDate: '2026-10-18' }, fri);
+  assert.deepEqual([s.get(trip).date, s.get(trip).endDate], ['2026-10-02', '2026-10-04']);
+  // a series in another time zone stays in it, one date changed or all
+  const z = new Store(cal(event('z', 'DTSTART;TZID=Europe/Paris:20261005T150000', 'DTEND;TZID=Europe/Paris:20261005T160000', 'RRULE:FREQ=WEEKLY')));
+  const d = z.occurrences(T(2026, 10, 12), T(2026, 10, 14))[0];
+  z.upsertOne({ ...z.get('z', d.start), location: 'Lyon' }, d.start);
+  assert.deepEqual([line(z, 'RECURRENCE-ID'), line(z, 'DTSTART').slice(-1)], [['RECURRENCE-ID;TZID=Europe/Paris:20261012T150000'], ['DTSTART;TZID=Europe/Paris:20261012T150000']]);
+  assert.deepEqual(reread(z).occurrences(T(2026, 10, 1), T(2026, 10, 21)).map((r) => r.location), ['', 'Lyon', '']);
+});
+
+test('one date 7. what belongs to the whole series, and what has no single dates', () => {
+  const s = new Store(''); s.clock = () => T(2026, 10, 20, 12);
+  const uid = s.upsert(weekly());
+  const occ = T(2026, 10, 26, 9, 30);
+  s.upsertOne({ ...s.get(uid, occ), untilDone: true, important: true }, occ); // "remind me daily until completed" is for all of them
+  assert.deepEqual([s.get(uid).untilDone, s.get(uid).important, s.get(uid, occ).important, line(s, 'X-REMINDERFOX-REMIND').length], [true, false, true, 1]);
+  assert.throws(() => s.upsertOne({ ...s.get(uid, occ) }, T(2026, 10, 27, 9, 30)), /no longer exists/);
+  // a list item, and a reminder that does not repeat, have no single dates: they are changed whole
+  const t = s.upsert({ kind: 'todo', summary: 'Water the plants', date: '2026-10-21', allDay: true, repeat: { freq: 'WEEKLY', interval: 1, end: 'never' } });
+  assert.equal(s.get(t, T(2026, 10, 21)).occ, undefined);
+  s.upsertAll({ ...s.get(t, T(2026, 10, 21)), notes: 'all' }, T(2026, 10, 21));
+  assert.equal(s.get(t).notes, 'all');
+  // made into a list item from one of its dates: due on that date
+  s.upsertAll({ ...s.get(uid, occ), kind: 'todo', list: null }, occ);
+  assert.deepEqual([s.get(uid).kind, s.get(uid).date, s.get(uid).repeatText, line(s, 'RECURRENCE-ID').length], ['todo', '2026-10-26', 'Weekly on Mon', 0]);
+  // dates listed one by one
+  const l = new Store(cal(event('l', 'DTSTART:20261005T090000', 'RDATE:20261012T090000,20261019T090000')));
+  assert.equal(l.get('l').repeating, true);
+  l.upsertOne({ ...l.get('l', T(2026, 10, 12, 9)), time: '10:00' }, T(2026, 10, 12, 9));
+  assert.deepEqual(dates(l, ...OCT), ['2026-10-05 09:00', '2026-10-12 10:00', '2026-10-19 09:00']);
+});
+
+test('one date 8. many made-up series with dates changed, moved and deleted, counted another way', () => {
+  let seed = 98; const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  const key = (d) => dayKey(new Date(d));
+  for (let round = 0; round < 60; round++) {
+    const s = new Store(''); s.clock = () => T(2026, 6, 1, 12);
+    const allDay = rnd(2) === 0; const time = allDay ? null : '09:30';
+    const rep = [{ freq: 'DAILY', interval: 1 + rnd(3) }, { freq: 'WEEKLY', interval: 1 + rnd(2), byday: ['MO', 'WE'] }, { freq: 'WEEKLY', interval: 1 }, { freq: 'MONTHLY', interval: 1, mode: 'date' }][rnd(4)];
+    const uid = s.upsert({ kind: 'event', summary: 'x', date: '2026-01-05', time, allDay, repeat: { ...rep, end: rnd(3) ? 'never' : 'count', count: 30 }, alarms: rnd(2) ? [{ minutes: allDay ? -540 : 15 }] : [] });
+    const [from, to] = [T(2026, 1, 1), T(2026, 9, 1)];
+    // the other way: a plain list of days, changed alongside
+    let want = s.occurrences(from, T(2027, 6, 1)).map((r) => ({ day: r.date, title: 'x' }));
+    for (let n = 0; n < 12; n++) {
+      const shown = want.filter((w) => want.filter((v) => v.day === w.day).length === 1 && w.day < '2026-09-01'); // (two on one day are told apart by nothing)
+      if (!shown.length) break;
+      const w = shown[rnd(shown.length)]; const occ = new Date(`${w.day}T${time || '00:00'}`).getTime();
+      const what = rnd(3);
+      if (what === 0) { s.remove(uid, occ); want = want.filter((v) => v !== w); continue; }
+      const d = s.get(uid, occ);
+      assert.equal(d.occ && d.occ.start, occ, `round ${round}: ${w.day} is not found`);
+      if (what === 1) { w.title = `t${n}`; s.upsertOne({ ...d, summary: w.title }, occ); continue; }
+      w.day = key(occ + (rnd(80) - 40) * DAY + 6 * 3600000);
+      s.upsertOne({ ...d, date: w.day }, occ);
+    }
+    const seen = want.filter((w) => w.day >= '2026-01-01' && w.day < '2026-09-01');
+    const expected = seen.map((w) => `${w.day} ${w.title}`).sort();
+    const got = (st) => st.occurrences(from, to).map((r) => `${r.date} ${r.summary}`).sort();
+    assert.deepEqual(got(s), expected, `round ${round}`);
+    assert.deepEqual(got(reread(s)), expected, `round ${round}, read again`);
+    if (s.get(uid).alarms.length) assert.equal(s.alarms(from - DAY, to - 1).filter((a) => a.start < to && a.start >= from).length, new Set(seen.map((w) => w.day)).size, `round ${round}, alarms`);
+  }
+});
+
+test('one date 9. an import takes the newer copy, a copy and a move to another file keep the changed dates', () => {
+  const s = new Store(''); let clock = T(2026, 10, 1, 8); s.clock = () => clock;
+  const uid = s.upsert(weekly());
+  const old = s.toString();
+  clock += 60000;
+  const occ = T(2026, 10, 19, 9, 30);
+  s.upsertOne({ ...s.get(uid, occ), time: '10:30', endTime: '11:00' }, occ);
+  const now = dates(s, ...OCT);
+  assert.deepEqual([s.import(old), dates(s, ...OCT)], [{ added: 0, updated: 0, skipped: 1 }, now]);
+  const other = new Store(old);
+  assert.deepEqual([other.import(s.toString()), dates(other, ...OCT)], [{ added: 0, updated: 1, skipped: 0 }, now]);
+  const copy = s.duplicate(uid, { suffix: ' (copy)' });
+  assert.deepEqual(dates(s, ...OCT, copy), now);
+  const third = new Store(''); third.insert(s.extract(uid), null);
+  assert.deepEqual(dates(third, ...OCT), now);
+  assert.deepEqual(dates(new Store(third.export()), ...OCT), now);
+});
