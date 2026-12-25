@@ -2075,8 +2075,7 @@
   // to ask: what belongs to the whole reminder is always for all of them.
   const OF_ONE_DATE = ['summary', 'notes', 'location', 'url', 'categories', 'important', 'allDay', 'date', 'time', 'endDate', 'endTime', 'alarms'];
   async function askWhich(dto) {
-    const plain = (v) => (typeof v === 'string' ? v.replace(/\r\n?/g, '\n').trim() : v == null ? null : v); // (a file may have a blank at the end)
-    const same = (k) => JSON.stringify(plain(dto[k])) === JSON.stringify(plain(E.dto[k]));
+    const same = (k) => JSON.stringify(dto[k] == null ? null : dto[k]) === JSON.stringify(E.dto[k] == null ? null : E.dto[k]);
     if (E.occ == null || dto.kind !== E.dto.kind || OF_ONE_DATE.every(same)) return 'all';
     return confirmDlg('Change repeating reminder',
       `<div>${esc(T('“{s}” repeats ({rule}).', { s: E.dto.summary || T('(no description)'), rule: E.dto.repeatText || T('Custom') }))}</div><div>${esc(T('Change just the one on {date}, or every occurrence?', { date: fmt.long(E.occ) }))}</div>`,
@@ -2104,12 +2103,16 @@
       if (endDate === date) endDate = null;
     }
     const alarms = kind === 'event' ? currentAlarms() : [];
+    // a text that wasn't touched stays as the file has it, also with a blank at its end
+    const plain = (v) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim();
+    const text = (k, v) => (E.dto[k] && plain(E.dto[k]) === plain(v) ? E.dto[k] : v);
     const dto = {
       ...E.dto,
-      kind, summary,
-      notes: $('edNotes').value,
-      location: $('edLocation').value.trim(),
-      url: $('edUrl').value.trim(),
+      kind,
+      summary: text('summary', summary),
+      notes: text('notes', $('edNotes').value),
+      location: text('location', $('edLocation').value.trim()),
+      url: text('url', $('edUrl').value.trim()),
       categories: $('edCats').value.split(',').map((s) => s.trim()).filter(Boolean),
       important: $('edImportant').getAttribute('aria-pressed') === 'true',
       allDay: !noDate && allDay, date, time, endDate, endTime,
