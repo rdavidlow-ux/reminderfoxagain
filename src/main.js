@@ -6,8 +6,10 @@ const os = require('os');
 const { app, BrowserWindow, ipcMain, Tray, Menu, shell, dialog, nativeImage, screen, powerMonitor, nativeTheme, Notification } = require('electron');
 const { execFileSync } = require('child_process');
 const { Store, dayKey, timeKey, setPhrases } = require('./core/store');
-const { listAlarms, keepDismissed } = require('./core/alarmlist');
+const { listAlarms, dueAlarms, dismissAlarm, snoozeAlarm, upgradeKeys, keyParts } = require('./core/alarmlist');
+const { openFiles, noteTexts } = require('./core/startup');
 const { createSubscriptions, subscriptionChannels, guardReadOnly, isSubUid } = require('./core/subscriptions');
+const { writeAtomic, folderFiles } = require('./host/diskfiles');
 const I18N = require('./ui/i18n.js');
 
 const VERSION = require('../package.json').version;
@@ -83,7 +85,8 @@ let state = { settings: { ...DEFAULT_SETTINGS }, bounds: null, dismissed: {}, sn
 let sliderWin = null;
 let sliderTimer = null;
 let resumeTimer = null;
-let loadError = null;
+let loadError = null; // what the person should know about the files read at the start
+let loadFiles = []; // which ones it is about: 'reminders', 'settings', 'archive'
 let mainWin = null;
 let alarmWin = null;
 let tray = null;
@@ -96,19 +99,10 @@ let checkTimer = null;
 const exists = (p) => { try { fs.accessSync(p); return true; } catch (e) { return false; } };
 const today = () => dayKey(new Date());
 
-function writeAtomic(file, text) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.tmp`;
-  fs.writeFileSync(tmp, text);
-  fs.renameSync(tmp, file);
-}
-
 // ---------------------------------------------------------------- state + data
-function loadState() {
-  try {
-    const s = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
-    state = { ...state, ...s };
-  } catch (e) { /* defaults */ }
+// s: what state.json holds (null: there is none yet)
+function upgradeState(s) {
+  state = { ...state, ...(s || {}) };
   const set = { ...(state.settings || {}) };
   if (set.snoozeMinutes != null && set.snoozeAmount == null) {
     const m = Number(set.snoozeMinutes);
@@ -128,54 +122,84 @@ function loadState() {
   state.suspend = state.suspend && typeof state.suspend === 'object' ? state.suspend : null;
   for (const k of ['lists', 'categories', 'views', 'remColumnsHidden', 'todoColumnsHidden', 'customThemes']) if (!Array.isArray(state.settings[k])) state.settings[k] = [];
 }
+// Saving. A file that can't be written (a full disk, another program holding it) doesn't lose the change: it is still
+// here, it is tried again with every alarm check, and the window says that the last changes aren't saved yet.
+const unsaved = new Set(); // 'data' | 'state'
+let saveProblem = false;
+function saved(what, err) {
+  if (err) { console.error('save', what, err.message); unsaved.add(what); } else unsaved.delete(what);
+  if (saveProblem === unsaved.size > 0) return;
+  saveProblem = unsaved.size > 0;
+  broadcast('save:state', saveProblem);
+}
 let stateTimer = null;
+function writeState() {
+  try { backupIfNeeded(STATE_FILE, 'state', '.json'); } catch (e) { console.error('backup', e.message); }
+  try { writeAtomic(STATE_FILE, JSON.stringify(state, null, 2)); damaged.delete(STATE_FILE); saved('state'); } catch (e) { saved('state', e); }
+}
 function saveState(now) {
   clearTimeout(stateTimer);
-  const write = () => { try { writeAtomic(STATE_FILE, JSON.stringify(state, null, 2)); } catch (e) { console.error('state', e.message); } };
-  if (now) write(); else stateTimer = setTimeout(write, 300);
+  if (now) writeState(); else stateTimer = setTimeout(writeState, 300);
 }
-function loadData() {
-  if (!exists(DATA_FILE)) { store = new Store(''); return; }
-  const text = fs.readFileSync(DATA_FILE, 'utf8');
-  try {
-    store = new Store(text);
-  } catch (e) {
-    let keep = `${DATA_FILE}.unreadable`;
-    for (let n = 2; exists(keep) && fs.readFileSync(keep, 'utf8') !== text; n++) keep = `${DATA_FILE}.unreadable-${n}`;
-    if (!exists(keep)) fs.copyFileSync(DATA_FILE, keep);
-    loadError = `Your reminders file could not be read (${e.message}). It was kept as ${path.basename(keep)}.`;
-    store = new Store('');
-  }
-}
-function backupIfNeeded(file = DATA_FILE, prefix = 'reminders') {
-  if (!exists(file)) return;
+// one copy a day, of the file as it was before the day's first change; the last 30 are kept
+const damaged = new Set(); // files that couldn't be read at the start: not worth a copy
+function backupIfNeeded(file = DATA_FILE, prefix = 'reminders', ext = '.ics') {
+  if (damaged.has(file) || !exists(file)) return;
   fs.mkdirSync(BACKUP_DIR, { recursive: true });
-  const name = path.join(BACKUP_DIR, `${prefix}-${today()}.ics`);
+  const name = path.join(BACKUP_DIR, `${prefix}-${today()}${ext}`);
   if (!exists(name)) fs.copyFileSync(file, name);
-  const re = new RegExp(`^${prefix}-\\d{4}-\\d{2}-\\d{2}\\.ics$`);
+  const re = new RegExp(`^${prefix}-\\d{4}-\\d{2}-\\d{2}\\${ext}$`);
   const daily = fs.readdirSync(BACKUP_DIR).filter((f) => re.test(f)).sort();
   for (const f of daily.slice(0, Math.max(0, daily.length - 30))) { try { fs.unlinkSync(path.join(BACKUP_DIR, f)); } catch (e) { /* ignore */ } }
 }
-function saveData() {
-  backupIfNeeded();
-  writeAtomic(DATA_FILE, store.toString());
+function writeData() {
+  try { writeAtomic(DATA_FILE, store.toString()); damaged.delete(DATA_FILE); saved('data'); } catch (e) { saved('data', e); }
 }
+function saveData() {
+  try { backupIfNeeded(); } catch (e) { console.error('backup', e.message); }
+  writeData();
+}
+function saveAgain() { if (unsaved.has('data')) saveData(); if (unsaved.has('state')) writeState(); }
 function saveArchive() {
   if (archiveBroken) throw new Error('The archive file could not be read, so it is not changed. It was kept as archive.ics.unreadable.');
   backupIfNeeded(ARCHIVE_FILE, 'archive');
   writeAtomic(ARCHIVE_FILE, archive.toString());
 }
 let archiveBroken = false;
-function loadArchive() {
-  if (!exists(ARCHIVE_FILE)) { archive = new Store(''); return; }
-  const text = fs.readFileSync(ARCHIVE_FILE, 'utf8');
-  try { archive = new Store(text); } catch (e) {
-    const keep = `${ARCHIVE_FILE}.unreadable`;
-    if (!exists(keep)) fs.copyFileSync(ARCHIVE_FILE, keep);
-    archive = new Store('');
-    archiveBroken = true;
-    loadError = (loadError ? `${loadError} ` : '') + `Your archive file could not be read (${e.message}). It was kept as archive.ics.unreadable.`;
+// Reads the settings, the reminders and the archive. While they can't be read (a virus scanner or a backup program may
+// hold them for a moment) it waits and tries again, then asks: starting with an empty list would put an empty file in
+// their place with the next save.
+async function openData() {
+  loadLanguage(); // for the question below; again with the settings once they are read
+  let got = null;
+  for (let i = 1; !got; i++) {
+    try { got = await openFiles({ files: folderFiles(DATA_DIR), Store }); } catch (e) {
+      console.error('open', e.message);
+      if (i % 20) { await sleep(OPEN_WAIT); continue; }
+      const again = await askStart(tr('ReminderFoxAgain can\'t open your reminders'),
+        tr('Another program may be using the file, such as a virus scanner or a backup. Nothing has been changed. ({why})', { why: e.message }));
+      if (!again) return false;
+    }
   }
+  if (got.stateBad) damaged.add(STATE_FILE);
+  if (got.storeBad) damaged.add(DATA_FILE);
+  upgradeState(got.state);
+  loadLanguage();
+  store = got.store; archive = got.archive; archiveBroken = got.archiveBroken;
+  const when = (t) => `${new Date(t).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })}, ${fmtTime(t)}`;
+  loadError = got.notes.length ? noteTexts(got.notes, tr, when).join(' ') : null;
+  loadFiles = got.notes.map((n) => n.file);
+  if (got.recovered.store) writeData();
+  if (upgradeKeys(state, store) || got.stateBad) saveState(true);
+  return true;
+}
+const OPEN_WAIT = Number(process.env.RF_OPEN_WAIT) || 250; // (shorter in the tests)
+// a message before there is a window, with "Try again" (true) and "Quit". RF_ASK=1,0… answers it in the tests.
+const asked = String(process.env.RF_ASK || '').split(',').filter(Boolean);
+async function askStart(message, detail) {
+  if (process.env.RF_ASK != null) { console.log(`RF_ASKED ${JSON.stringify([message, detail])}`); return asked.shift() === '1'; }
+  const r = await dialog.showMessageBox({ type: 'error', title: APP_NAME, message, detail, buttons: [tr('Try again'), tr('Quit')], defaultId: 0, cancelId: 1, noLink: true });
+  return r.response === 0;
 }
 // 0.6.0 has no Archive tab: archived items live in the "Terminated or Suspended" list. Anything still in archive.ics
 // (from an earlier version, or brought back by restoring an old backup) is moved there: a copy of archive.ics is kept
@@ -224,7 +248,7 @@ function meta() {
     categories: allCategories(), todoLists: orderedLists(), settings: state.settings, suspend: suspendedUntil(),
     listCounts: store.listCounts(), categoryCounts: store.categoryCounts(),
     dataFile: DATA_FILE, count: store.count(), archiveCount: archive.count(), archiveFile: ARCHIVE_FILE,
-    loadError, version: VERSION, archiveMoved, platform: OS_NAME, trayMissing,
+    loadError, loadFiles, closed: false, saveProblem, version: VERSION, archiveMoved, platform: OS_NAME, trayMissing,
   };
 }
 
@@ -591,34 +615,14 @@ function buildAppMenu() {
 // ---------------------------------------------------------------- alarms
 function checkAlarms() {
   const now = Date.now();
+  if (unsaved.size) saveAgain();
   // keep the add-on's "remind until completed" flag in step (1 = waiting, 2 = a missed occurrence is carried to today)
   try { if (store.syncUntilDone(now)) { saveData(); broadcast('data:changed'); } } catch (e) { console.error('until-done', e.message); }
-  let fired = [];
-  try { fired = store.alarms(now - 48 * HOUR, now + 1); } catch (e) { console.error('alarms', e.message); }
-  // quick alarms (kept in state.json, like the add-on kept them in its preferences)
-  for (const q of state.quickAlarms) if (q.at <= now) fired.push(quickRow(q));
-  // prune
-  for (const [k, t] of Object.entries(state.dismissed)) if (!keepDismissed(k, t, now)) delete state.dismissed[k];
-  for (const k of Object.keys(state.snoozed)) if (!itemExists(k)) delete state.snoozed[k];
-  const due = [];
-  const seen = new Set();
-  for (const a of fired) {
-    if (state.dismissed[a.key]) continue;
-    const sn = state.snoozed[a.key];
-    if (sn && sn.until > now) continue;
-    seen.add(a.key);
-    due.push(a);
-  }
-  for (const [k, sn] of Object.entries(state.snoozed)) {
-    if (sn.until > now || seen.has(k) || state.dismissed[k]) continue;
-    const a = sn.alarm;
-    if (!a || !itemExists(k)) continue;
-    if (fired.some((f) => f.key === k)) continue;
-    seen.add(k);
-    due.push(a);
-  }
-  due.sort((x, y) => x.at - y.at);
-  currentAlarms = due;
+  let stateChanged = false;
+  // (quick alarms are kept in state.json, like the add-on kept them in its preferences)
+  try { const r = dueAlarms({ store, state, at: now, quickRow }); currentAlarms = r.due; stateChanged = r.changed; } catch (e) { console.error('alarms', e.message); }
+  const due = currentAlarms;
+  const seen = new Set(due.map((a) => a.key));
   const sus = suspendedUntil(now);
   const fresh = due.filter((a) => !shownKeys.has(a.key));
   if (sus) {
@@ -645,12 +649,7 @@ function checkAlarms() {
   armSnoozeTimer(now);
   armQuickTimer(now);
   updateTray();
-  saveState();
-}
-function itemExists(key) {
-  const [uid, id] = String(key).split('|');
-  if (uid === 'quick') return state.quickAlarms.some((q) => q.id === id);
-  return !!store.get(uid);
+  if (stateChanged) saveState(); // (only then: this runs every 15 seconds)
 }
 function quickRow(q) {
   return { key: `quick|${q.id}|${q.at}`, uid: `quick|${q.id}`, quick: true, kind: 'event', summary: q.text || 'Quick alarm', notes: q.notes || '',
@@ -805,7 +804,7 @@ function restoreBackup(file) {
     for (const uid of live) next.insert(incoming.extract(uid), null);
     store = next;
     loadError = null;
-    writeAtomic(DATA_FILE, store.toString());
+    writeData();
   }
   if (replaceArchive) {
     const next = new Store('');
@@ -831,9 +830,7 @@ function findAlarm(key) { return currentAlarms.find((a) => a.key === key) || (st
 function snooze(key, seconds) {
   if (typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds < 1 || seconds > 999 * 3600) return false;
   if (typeof key !== 'string' || !key) return false;
-  const alarm = findAlarm(key) || { key, uid: key.split('|')[0], start: Number(key.split('|')[1]), at: Number(key.split('|')[2]), summary: '' };
-  state.snoozed[key] = { until: Date.now() + seconds * 1000, alarm };
-  delete state.dismissed[key];
+  snoozeAlarm(state, key, findAlarm(key) || { ...keyParts(key), key, summary: '' }, Date.now() + seconds * 1000);
   shownKeys.delete(key);
   saveState(true);
   checkAlarms();
@@ -841,8 +838,7 @@ function snooze(key, seconds) {
 }
 function dismiss(key) {
   if (removeQuick(key)) { saveState(true); checkAlarms(); return true; }
-  state.dismissed[key] = Date.now();
-  delete state.snoozed[key];
+  dismissAlarm(state, key, findAlarm(key), Date.now());
   saveState(true);
   checkAlarms();
   return true;
@@ -999,7 +995,8 @@ async function fetchText(url) {
 const subs = createSubscriptions({
   Store, newId: () => require('crypto').randomUUID().slice(0, 8), now: () => Date.now(), fetchText,
   getList: () => state.settings.subscriptions || [],
-  setList: (l) => { state.settings.subscriptions = l; saveState(true); broadcast('settings:changed', state.settings); },
+  // quietly: only noted, nothing to show
+  setList: (l, quietly) => { state.settings.subscriptions = l; saveState(true); if (!quietly) broadcast('settings:changed', state.settings); },
   // ticks on items from subscriptions, kept in state.json (not in the calendars, which each refresh replaces)
   getDone: () => state.subsDone || {},
   setDone: (m) => { state.subsDone = m; saveState(true); },
@@ -1080,23 +1077,25 @@ function setupIpc() {
   handle('alarm:dismiss', (e, key) => dismiss(key));
   handle('alarm:dismissAll', () => {
     const now = Date.now();
-    for (const a of currentAlarms) { if (!removeQuick(a.key)) { state.dismissed[a.key] = now; delete state.snoozed[a.key]; } }
+    for (const a of currentAlarms) if (!removeQuick(a.key)) dismissAlarm(state, a.key, a, now);
     saveState(true);
     checkAlarms();
     return true;
   });
   handle('alarm:complete', (e, key) => {
-    const [uid, start] = String(key).split('|');
-    if (uid === 'quick') return dismiss(key);
-    if (store.get(uid)) { store.setCompleted(uid, true, Number(start)); state.dismissed[key] = Date.now(); delete state.snoozed[key]; changed(); }
-    else dismiss(key);
+    const { uid, start } = keyParts(key);
+    if (uid === 'quick' || !store.has(uid)) return dismiss(key);
+    dismissAlarm(state, key, findAlarm(key), Date.now());
+    store.setCompleted(uid, true, start);
+    saveState(true);
+    changed();
     return true;
   });
   handle('alarm:open', (e, key) => {
-    const [uid, start] = String(key).split('|');
+    const { uid, start } = keyParts(key);
     showMain();
     if (uid === 'quick') { send(mainWin, 'ui:quick'); return true; }
-    send(mainWin, 'ui:edit', { uid, start: Number(start) });
+    send(mainWin, 'ui:edit', { uid, start: Number.isFinite(start) ? start : null });
     return true;
   });
   handle('alarm:hide', () => { if (alarmWin && !alarmWin.isDestroyed()) alarmWin.hide(); return true; });
@@ -1261,20 +1260,19 @@ async function screenshotMode(out) {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => showMain());
-  app.on('before-quit', () => { quitting = true; saveState(true); });
+  app.on('second-instance', () => { if (opened) showMain(); });
+  let opened = false; // until the files are read, there is nothing to save
+  app.on('before-quit', () => { quitting = true; if (opened) { state.lastCheck = Date.now(); saveAgain(); saveState(true); } });
   app.on('window-all-closed', () => { if (IS_MAC && !quitting) return; if (quitting || !tray) app.quit(); });
-  app.on('activate', () => { if (IS_MAC) showMain(); }); // the Dock icon
-  app.whenReady().then(() => {
+  app.on('activate', () => { if (IS_MAC && opened) showMain(); }); // the Dock icon
+  app.whenReady().then(async () => {
     // the pages need no browser permissions (camera, microphone, location, notifications…): every request is refused
     const { session } = require('electron');
     session.defaultSession.setPermissionRequestHandler((wc, permission, done) => done(false));
     session.defaultSession.setPermissionCheckHandler(() => false);
     fs.mkdirSync(DATA_DIR, { recursive: true });
-    loadState();
-    loadLanguage();
-    loadData();
-    loadArchive();
+    if (!(await openData())) { app.exit(0); return; }
+    opened = true;
     subs.load().then(() => subs.refresh()).catch((e) => console.error('subscriptions', e.message));
     try { archiveMoved = archiveToList(); } catch (e) { console.error('archive to list', e.message); }
     applyNativeTheme();
@@ -1283,7 +1281,8 @@ if (!app.requestSingleInstanceLock()) {
     buildAppMenu();
     if (process.env.RF_PRINT_MENU) { app.exit(0); return; }
     createTray();
-    const hidden = process.argv.includes('--hidden') && !process.env.RF_SCREENSHOT;
+    // started at log-in the window stays hidden, unless there is something the person should know
+    const hidden = process.argv.includes('--hidden') && !process.env.RF_SCREENSHOT && !loadError;
     createMain(!hidden);
     checkAlarms();
     checkTimer = setInterval(checkAlarms, 15000);
@@ -1292,5 +1291,10 @@ if (!app.requestSingleInstanceLock()) {
     powerMonitor.on('resume', () => setTimeout(checkAlarms, 3000));
     powerMonitor.on('unlock-screen', () => setTimeout(checkAlarms, 1000));
     if (process.env.RF_SCREENSHOT) screenshotMode(path.resolve(process.env.RF_SCREENSHOT)).catch((e) => { console.error(e); app.exit(1); });
+  }).catch(async (e) => {
+    // anything else that goes wrong while starting is said, instead of a program that runs without a window
+    console.error('start', e);
+    if (await askStart(tr('ReminderFoxAgain could not start'), String((e && e.message) || e)).catch(() => false)) app.relaunch();
+    app.exit(1);
   });
 }

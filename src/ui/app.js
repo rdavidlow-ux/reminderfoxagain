@@ -144,12 +144,24 @@
     $('statusCount').textContent = plural(S.meta.count, 'item', 'items');
     $('statusVersion').textContent = `ReminderFoxAgain ${S.meta.version}`;
     $('openFolder').title = S.meta.dataFile;
+    renderSaveState();
     fillSelect($('remCat'), [['', 'All'], ...S.meta.categories.map((c) => [c, c])], S.cat);
     fillSelect($('todoCat'), [['', 'All'], ...S.meta.categories.map((c) => [c, c])], S.todoCat);
     renderListPicker();
     S.cat = $('remCat').value; S.todoCat = $('todoCat').value;
     RF.setHTML($('catList'), S.meta.categories.map((c) => `<option value="${esc(c)}">`).join(''));
     RF.setHTML($('listList'), S.meta.todoLists.map((c) => `<option value="${esc(c)}">`).join(''));
+  }
+  // the last changes are not on the disk yet (the host tries again until they are)
+  function renderSaveState() { $('notSaved').classList.toggle('hidden', !S.meta.saveProblem); }
+  $('notSavedCopy').addEventListener('click', async () => { const p = await guard(window.rf.exportIcs({ kind: 'all' })); if (p) toast(`Exported to ${p}`, 4500); });
+  // Something about the files the app started from: a damaged one and what is used instead, or (S.meta.closed) that they
+  // can't be opened yet. Told in a dialog, and in the list as long as it is empty because of it.
+  async function tellAboutFiles() {
+    const lost = (S.meta.loadFiles || []).includes('reminders');
+    const go = await confirmDlg(lost || S.meta.closed ? 'Could not read your reminders file' : 'Could not read one of your files', `<div>${esc(S.meta.loadError)}</div>`,
+      [...(lost ? [{ label: 'Restore from a backup…', value: 'restore' }] : []), { label: 'OK', cls: 'primary', value: true }]);
+    if (go === 'restore') await FX('openRestore');
   }
   function renderFilterOptions() {
     const sel = $('remFilter');
@@ -540,7 +552,8 @@
     if (!rows.length) {
       RF.setHTML(listView, S.search.trim()
         ? '<div class="empty"><h3>Nothing matches your search</h3><div>Try different words.</div></div>'
-        : '<div class="empty"><h3>No reminders here</h3><div>Click ＋ Reminder to add one, or choose a different view.</div></div>');
+        : S.meta.loadError && !S.meta.count ? `<div class="empty"><h3>No reminders here</h3><div class="bad-text">${esc(S.meta.loadError)}</div></div>`
+          : '<div class="empty"><h3>No reminders here</h3><div>Click ＋ Reminder to add one, or choose a different view.</div></div>');
     } else {
       const sep = S.filter !== 'day' || S.search.trim();
       let html = `<table class="list">${HEAD_REM}<tbody>`;
@@ -1366,7 +1379,7 @@
     $('edEndDate').value = d.endDate || '';
     $('edEndTime').value = d.endTime || '';
     E.prevDate = $('edDate').value;
-    $('edTz').textContent = d.timezone ? `Imported in the ${d.timezone} time zone — shown in your local time. Saving will store it in local time.` : '';
+    $('edTz').textContent = d.timezone ? `This item keeps the ${d.timezone} time zone. The times shown here are your local time.` : '';
     $('edTz').classList.toggle('hidden', !d.timezone);
     // repeat
     const rp = d.repeat;
@@ -2187,6 +2200,7 @@
 
   // ---------------------------------------------------------------- events from main
   window.rf.on('data:changed', () => refresh());
+  window.rf.on('save:state', (on) => { S.meta.saveProblem = !!on; renderSaveState(); });
   window.rf.on('settings:changed', async (s) => {
     S.settings = s;
     updateCalButtons();
@@ -2244,8 +2258,6 @@
     let reopen = '';
     try { reopen = sessionStorage.getItem('rf-reopen') || ''; sessionStorage.removeItem('rf-reopen'); } catch (e) { /* none */ }
     if (reopen) { openSettings(); FX('showPanel', reopen); }
-    if (S.meta.loadError && S.meta.count > 0) {
-      await message('Could not read your reminders file', esc(S.meta.loadError));
-    }
+    if (S.meta.loadError && !S.welcome) await tellAboutFiles(); // (the welcome page shows it itself)
   })();
 })();

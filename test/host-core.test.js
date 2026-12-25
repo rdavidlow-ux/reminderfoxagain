@@ -1,68 +1,14 @@
 'use strict';
 // Unit tests for the host core (src/host/core.js), the platform-neutral host the Thunderbird add-on runs.
-// An in-memory adapter stands in for Thunderbird: files in a Map, a clock the test moves, timers it fires.
+// An in-memory adapter stands in for Thunderbird (fake-host.js): files in a Map, a clock the test moves, timers it fires.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { createHost } = require('../src/host/core');
+const { fakeThunderbird } = require('./fake-host');
 
 const FIXTURE = fs.readFileSync(path.join(__dirname, 'reminderfox-addon-sample.ics'), 'utf8');
 const PREFS = fs.readFileSync(path.join(__dirname, 'reminderfox-addon-prefs.js'), 'utf8');
-const LOCALES = path.join(__dirname, '..', 'src', 'ui', 'locales');
-
-function fakeThunderbird(files = new Map(), start = new Date(2026, 9, 20, 9, 0).getTime()) {
-  const log = { emits: [], notes: [], windows: [], badge: null, tooltip: '', menu: [], lang: null, urls: [] };
-  let clock = start;
-  let timers = [];
-  let tid = 0;
-  const ad = {
-    platform: 'thunderbird', os: 'linux', version: 'test', dataLabel: 'your Thunderbird profile',
-    files: {
-      read: async (n) => (files.has(n) ? files.get(n).text : null),
-      write: async (n, text) => { files.set(n, { text, mtime: clock }); },
-      remove: async (n) => { files.delete(n); },
-      list: async () => [...files].map(([name, f]) => ({ name, size: f.text.length, mtime: f.mtime })),
-    },
-    emit: (ch, payload, target) => log.emits.push({ ch, payload, target }),
-    windows: {
-      showMain: async () => { log.windows.push('main'); },
-      alarm: { show: () => log.windows.push('alarm:show'), raise: () => log.windows.push('alarm:raise'), close: () => log.windows.push('alarm:close'), hide: () => log.windows.push('alarm:hide') },
-      slider: { show: (c) => log.windows.push(`slider:${c}`), close: () => log.windows.push('slider:close') },
-    },
-    notify: (title, body) => log.notes.push({ title, body }),
-    badge: (n) => { log.badge = n; },
-    tooltip: (t) => { log.tooltip = t; },
-    menu: (items) => { log.menu = items; },
-    openUrl: (u) => log.urls.push(u),
-    openEmail: async (mid) => { if (mid === '<gone@example.com>') throw new Error('not found'); log.opened = mid; },
-    systemLocale: () => 'en-CA',
-    loadDict: async (lang) => JSON.parse(fs.readFileSync(path.join(LOCALES, `${lang}.json`), 'utf8')),
-    languageChanged: (info) => { log.lang = info; },
-    now: () => clock,
-    setTimeout: (fn, ms) => { timers.push({ id: ++tid, fn, at: clock + ms }); return tid; },
-    clearTimeout: (id) => { timers = timers.filter((t) => t.id !== id); },
-    setInterval: () => 0,
-    clearInterval: () => {},
-  };
-  // calendar subscriptions: the web as a Map of address → text (or an Error to throw)
-  log.web = new Map();
-  ad.fetchText = async (url) => { log.fetched = (log.fetched || []).concat(url); const v = log.web.get(url); if (v instanceof Error) throw v; if (v == null) throw new Error('The calendar could not be fetched.'); return v; };
-  const host = createHost(ad);
-  const call = (ch, ...args) => host.call(ch, args);
-  // move the clock and run the timers that came due (in order)
-  async function advance(ms) {
-    clock += ms;
-    for (;;) {
-      const due = timers.filter((t) => t.at <= clock).sort((a, b) => a.at - b.at)[0];
-      if (!due) break;
-      timers = timers.filter((t) => t !== due);
-      await due.fn();
-    }
-    await host.flush();
-  }
-  return { host, call, log, files, advance, now: () => clock };
-}
 
 test('host 1. starts empty, saves to reminders.ics, and a new start reads it back', async () => {
   const tb = fakeThunderbird();

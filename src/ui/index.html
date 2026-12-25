@@ -19,6 +19,12 @@
     <button class="btn ghost" id="settingsBtn" title="Settings">⚙ Settings</button>
   </header>
 
+  <!-- a change that couldn't be written to the disk (0.9.6): it is tried again until it is -->
+  <div class="notice hidden" id="notSaved" role="alert">
+    <span>Your last changes are not saved yet. ReminderFoxAgain keeps trying, so please leave it open.</span>
+    <button type="button" class="btn sm" id="notSavedCopy">Save a copy…</button>
+  </div>
+
   <div class="body">
     <main>
       <div class="tabs" role="tablist">
