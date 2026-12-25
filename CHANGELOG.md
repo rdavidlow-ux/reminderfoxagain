@@ -47,7 +47,10 @@ And:
 - New tests: 23 in `test/reliability.test.js`, each of which fails on 0.9.5.2, and `test/remember.test.js`, which makes
   640 random changes and compares every answer with a fresh reading of the file. UI checks `tools/ui/files-*.js` and
   `alarm-missed.js` for damaged, locked and unwritable files. Seventeen strings new or changed in all 33 languages
-  (`tools/i18n/add-0.9.6.py`).
+  (`tools/i18n/add-0.9.6.py`). Three new screenshots (60 to 62).
+- `tools/release.sh` builds every release file in one go, with the checksums; `tools/build-prompt-pack.sh` the build prompt
+  pack. The four guides, the build prompt pack and `docs/feature-gaps.xlsx` are up to date; the workbook's To do sheet also
+  has what the review found and left for later.
 
 ## 0.9.5.2 — the original ReminderFox's repeat choices
 

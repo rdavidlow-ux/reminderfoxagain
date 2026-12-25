@@ -1,6 +1,6 @@
-# ReminderFoxAgain 0.9.5.2 — User's Guide
+# ReminderFoxAgain 0.9.6 — User's Guide
 
-Nov 7, 2026 · David
+Dec 25, 2026 · David
 
 ReminderFoxAgain is a Thunderbird add-on for reminders, to-dos and pop-up alarms, and a tribute to the original [ReminderFox](https://github.com/tommut/reminderfox) add-on for Firefox and Thunderbird, created by Tom Mutdosch and Daniel Lee with Guenter Wahl. It reads and writes ReminderFox's own file, so everything you kept in ReminderFox comes across unchanged, and it turns emails into reminders.
 
@@ -12,7 +12,7 @@ Where Thunderbird isn't available or can't be used, the same app runs on its own
 
 You need Thunderbird 128 or later, on Windows, macOS or Linux.
 
-1.  Download **ReminderFoxAgain-0.9.5.2-thunderbird.xpi**.
+1.  Download **ReminderFoxAgain-0.9.6-thunderbird.xpi**.
 
 2.  In Thunderbird, open **≡ → Add-ons and Themes**, click **⚙ → Install Add-on From File…** and pick the .xpi.
 
@@ -34,22 +34,22 @@ Use the desktop app on a computer without Thunderbird, or where you can't add ad
 
 Put every release file in one folder, then double-click **Install or Update ReminderFoxAgain.bat**. No administrator rights are needed.
 
-| File                                                   | Needed for                                                                      |
-|--------------------------------------------------------|---------------------------------------------------------------------------------|
-| Install or Update ReminderFoxAgain.bat                 | Always                                                                          |
-| ReminderFoxAgain-Setup.ps1                             | Always                                                                          |
-| ReminderFoxAgain-app-0.9.5.2.asar                      | Always                                                                          |
-| ReminderFoxAgain-runtime-0.9.5.2.part1.bin … part6.bin | New installs, and updates from 0.9.5 or earlier (0.9.5.1 brought a new runtime) |
+| File                                                 | Needed for                                                                     |
+|------------------------------------------------------|--------------------------------------------------------------------------------|
+| Install or Update ReminderFoxAgain.bat               | Always                                                                         |
+| ReminderFoxAgain-Setup.ps1                           | Always                                                                         |
+| ReminderFoxAgain-app-0.9.6.asar                      | Always                                                                         |
+| ReminderFoxAgain-runtime-0.9.6.part1.bin … part6.bin | New installs, and updates from 0.9.5.2 or earlier (0.9.6 brings a new runtime) |
 
 - The app goes to %LOCALAPPDATA%\Programs\ReminderFoxAgain, with Start-menu and desktop shortcuts and an entry in Settings → Apps.
 
-- To update from 0.9.5.1, you only need the .bat, the .ps1 and the .asar: the setup reuses the installed runtime (Electron 44.10.2). Updating from 0.9.5 or earlier needs the runtime parts too, because 0.9.5.1 brought that new runtime. Without them the setup says so and changes nothing. When you update from 0.6.x, include the runtime parts too, so the date and time pickers follow your language (without them everything else is still translated).
+- Updating to 0.9.6 needs the runtime parts too, because it brings a new runtime (Electron 44.13.3). Without them the setup says so and changes nothing.
 
 - Your data lives in %APPDATA%\ReminderFoxAgain. Updating never touches it.
 
 #### On a Mac
 
-Since 0.9.0 there has been one app for Apple silicon and Intel Macs, macOS 13 Ventura or later: ReminderFoxAgain-0.9.5.2-macos-universal.zip.
+Since 0.9.0 there has been one app for Apple silicon and Intel Macs, macOS 13 Ventura or later: ReminderFoxAgain-0.9.6-macos-universal.zip.
 
 1.  Double-click the zip, then drag **ReminderFoxAgain.app** into **Applications**.
 
@@ -61,9 +61,9 @@ On a Mac the shortcuts use ⌥⇧ and the letter (⌥⇧A new reminder, ⌥⇧O 
 
 #### On Linux
 
-- **Debian, Ubuntu, Mint and similar:** download reminderfoxagain_0.9.5.2_amd64.deb (arm64 for ARM) and run sudo apt install ./reminderfoxagain_0.9.5.2_amd64.deb. Install a newer file the same way to update; sudo apt remove reminderfoxagain removes it.
+- **Debian, Ubuntu, Mint and similar:** download reminderfoxagain_0.9.6_amd64.deb (arm64 for ARM) and run sudo apt install ./reminderfoxagain_0.9.6_amd64.deb. Install a newer file the same way to update; sudo apt remove reminderfoxagain removes it.
 
-- **Any other distribution, without root:** unpack ReminderFoxAgain-0.9.5.2-linux-x64.tar.gz and run ./install.sh in its folder. Run it again from a newer download to update; ./uninstall.sh removes the app and keeps your reminders.
+- **Any other distribution, without root:** unpack ReminderFoxAgain-0.9.6-linux-x64.tar.gz and run ./install.sh in its folder. Run it again from a newer download to update; ./uninstall.sh removes the app and keeps your reminders.
 
 - **GNOME:** add the "AppIndicator and KStatusNotifierItem Support" extension to see the fox in the top bar. Without it, closing the window quits the app, and Settings says so.
 
@@ -124,6 +124,8 @@ A reminder is something that happens on a date: a one-off, a repeating event or 
 
 The coloured line under Repeat says the rule in words, for example “Every 2 weeks on Thu”. **Save** (or Alt+Shift+S) stores the reminder.
 
+Your reminders follow the clock on the wall: 9:00 stays 9:00 when you travel to another time zone. An imported reminder that belongs to a time zone keeps it, also after you edit it. The editor then names the zone, and the times you see are your local time.
+
 ### Examples
 
 - **Dentist next Monday at 2:30 PM, alarm an hour before.** Choose the date, untick All day, type 14:30, then set Alarm to “1 hour before”.
@@ -144,7 +146,7 @@ The coloured line under Repeat says the rule in words, for example “Every 2 we
 
 - Right-click a reminder for these choices: **Edit…**, **Mark completed**, **Remind daily until completed**, **Make it a to-do…**, **Copy to a list…**, **Show on a map**, **Duplicate** (Alt+Shift+D) and **Delete…**. Duplicate makes an exact copy titled “… (copy)”, with the same repeats, alarm, notes and categories; the copy starts not completed.
 
-- Deleting a repeating reminder asks whether to remove **only this one** or **all occurrences**.
+- Deleting a repeating reminder asks whether to remove **only this one** or **all occurrences**. A date you removed stays removed when you later change the reminder, also its time or day.
 
 - Keyboard: ↑/↓ select a row, Enter opens it, Delete deletes it (after asking).
 
@@ -381,7 +383,7 @@ Subscribe to any calendar with a web address: holidays, sports, a school or team
 
 - **Mark past events completed:** an option for each subscription in **Calendar subscriptions…** (off at first). Its events then count as completed once they are over, so past holidays or games don't stand out as open. You can still untick one, and it stays open.
 
-- **Kept up to date:** each subscription is fetched again every hour, 6 hours, 12 hours, day (at first) or week. If its site can't be reached, the last good copy stays and the dialog says why. **Calendar subscriptions…** also renames, recolours, refreshes and removes them.
+- **Kept up to date:** each subscription is fetched again every hour, 6 hours, 12 hours, day (at first) or week. If its site can't be reached, the last good copy stays, the dialog says why, and it is tried again: after 1, 5 and 15 minutes, then every half hour. **Calendar subscriptions…** also renames, recolours, refreshes and removes them.
 
 *Example:* paste the web address of your country's public holidays, click Subscribe, then in the Reminders toolbar's 📅 Calendars untick it: the holidays show in the Month tab only.
 
@@ -399,7 +401,11 @@ When an alarm is due, a window opens in the bottom-right corner of the screen, o
 | **Done**                    | Marks that occurrence completed                                                                |
 | **Dismiss**                 | Closes this alarm; the reminder itself stays                                                   |
 
-**Snooze all** and **Dismiss all** sit at the bottom. **–** hides the window until the next alarm. The default snooze is set in Settings → Alarms. Alarms that fell due while the PC was off or asleep (up to 48 hours back) show when it is on again.
+**Snooze all** and **Dismiss all** sit at the bottom. **–** hides the window until the next alarm. The default snooze is set in Settings → Alarms. An alarm stays until you answer it.
+
+**Missed alarms.** What fell due while the app was closed, or the PC was off or asleep, rings as soon as the app runs again, however long that was. The newest card is at the top. When several dates of one reminder were missed, they share one card, which names the earlier ones. **Snooze** and **Dismiss** answer all of them. **Done** ticks the date shown, and the others stay open under Show → **Past**.
+
+<img src="media/users-guide/image6.png" style="width:5.20833in;height:3.75in" alt="The alarm window after some days away, with made-up reminders: one card names the earlier dates that were missed" />
 
 *Example:* the dentist alarm goes off at 1:30 PM, but you want it again just before you leave. Choose **until…**, type 2:05 pm, and press Snooze.
 
@@ -407,7 +413,7 @@ When an alarm is due, a window opens in the bottom-right corner of the screen, o
 
 Every alarm in one place: **⏰ Alarms** in the status bar, **Alarms…** in the fox button's menu (the tray menu on the desktop), or **Alt+Shift+L**.
 
-<img src="media/users-guide/image6.png" style="width:6in;height:3.86441in" alt="The Alarms view with made-up reminders: one ringing, one snoozed, a quick alarm, alarms to come and one skipped" />
+<img src="media/users-guide/image7.png" style="width:6in;height:3.86441in" alt="The Alarms view with made-up reminders: one ringing, one snoozed, a quick alarm, alarms to come and one skipped" />
 
 It lists what is ringing, what is snoozed and until when, then every alarm still to ring in the next 24 hours, 7 days, 30 days or 12 months (the choice is remembered), in the order they ring, with quick alarms among them. It refreshes itself while open.
 
@@ -509,7 +515,7 @@ The Import dialog names the file, counts its reminders and list items, and says 
 | Duplicates | **Skip items with the same title and date as one I have**, or **Import them anyway**       |
 | Category   | None, or a category added to every imported item (pick one you have or type a new one)     |
 
-<img src="media/users-guide/image7.png" style="width:6in;height:3.86441in" alt="The Import dialog for an add-on file, with one likely duplicate and a category typed in" />
+<img src="media/users-guide/image8.png" style="width:6in;height:3.86441in" alt="The Import dialog for an add-on file, with one likely duplicate and a category typed in" />
 
 Replace everything asks once more. What you had is saved as “Saved before an import replaced everything”, so **Restore from a backup…** can bring it back. Duplicates only matter when adding: replacing brings in everything in the file.
 
@@ -521,13 +527,17 @@ Replace everything asks once more. What you had is saved as “Saved before an i
 
 ### Backups
 
-The app keeps three kinds of backup in the backups folder next to your data:
+The app keeps these backups in the backups folder next to your data:
 
-| Kind                   | When                                                  | Name                                                                    |
-|------------------------|-------------------------------------------------------|-------------------------------------------------------------------------|
-| Daily backup           | The first change each day (the last 30 days are kept) | reminders-YYYY-MM-DD.ics (archive-YYYY-MM-DD.ics from earlier versions) |
-| Backup made by you     | **Back up now**                                       | manual-\<date-time\>.ics (everything)                                   |
-| Saved before a restore | Every restore                                         | before-restore-\<date-time\>.ics                                        |
+| Kind                       | When                                                  | Name                                                                    |
+|----------------------------|-------------------------------------------------------|-------------------------------------------------------------------------|
+| Daily backup               | The first change each day (the last 30 days are kept) | reminders-YYYY-MM-DD.ics (archive-YYYY-MM-DD.ics from earlier versions) |
+| Daily copy of the settings | The first change each day (the last 30 days are kept) | state-YYYY-MM-DD.json                                                   |
+| Backup made by you         | **Back up now**                                       | manual-\<date-time\>.ics (everything)                                   |
+| Saved before a restore     | Every restore                                         | before-restore-\<date-time\>.ics                                        |
+| Saved before an import     | Every import that replaces everything                 | before-import-\<date-time\>.ics                                         |
+
+If your reminders or settings file is ever damaged, the app uses the newest good one of these by itself and tells you.
 
 In Settings → Data:
 
@@ -615,13 +625,13 @@ For even larger text, combine High contrast with Text size 125 % or 150 %.
 
 **Item text colours** (optional): tick a colour to use it for items that are **Completed**, **Not completed**, **Starred** or **Not starred**, and **Past**, **Today** or **Coming**. The most particular one wins: Completed, then Starred or Not starred, then Past, Today or Coming, then Not completed. Unticked ones follow the theme. They apply in the lists, the Month tab and the calendar panel's day list.
 
-<img src="media/users-guide/image8.png" style="width:6in;height:3.86441in" alt="The theme editor&#39;s item text colours, with Past and Today ticked" />
+<img src="media/users-guide/image9.png" style="width:6in;height:3.86441in" alt="The theme editor&#39;s item text colours, with Past and Today ticked" />
 
 In every built-in theme, a past reminder that is neither completed nor starred has the same colour as today's and coming ones.
 
-<img src="media/users-guide/image9.png" style="width:6in;height:3.86441in" alt="The theme editor with a dark green theme being made" />
+<img src="media/users-guide/image10.png" style="width:6in;height:3.86441in" alt="The theme editor with a dark green theme being made" />
 
-<img src="media/users-guide/image10.png" style="width:6in;height:3.86441in" alt="The main window in the new theme" />
+<img src="media/users-guide/image11.png" style="width:6in;height:3.86441in" alt="The main window in the new theme" />
 
 *Example — a calm dark theme:* ＋ New theme…, Start from Dark, set Accent to a soft teal (#4db6ac) and Starred items to amber (#ffca28), name it “Evening” and Save.
 
@@ -639,7 +649,7 @@ ReminderFoxAgain speaks the same 34 languages as the original ReminderFox add-on
 
 - Your own words — titles, notes, categories, list names — are never translated. The main list “To-Do's” shows under its name in your language (“Aufgaben” in German), but the file keeps the add-on's name, so the add-on still finds it.
 
-<img src="media/users-guide/image11.png" style="width:6in;height:3.86441in" alt="Settings → Display in Japanese, with the Language list" />
+<img src="media/users-guide/image12.png" style="width:6in;height:3.86441in" alt="Settings → Display in Japanese, with the Language list" />
 
 The translations were written for ReminderFoxAgain and have not yet been checked by native speakers; the Language setting says so too. Corrections are welcome.
 
@@ -649,7 +659,7 @@ The translations were written for ReminderFoxAgain and have not yet been checked
 
 **Settings → Display → Columns** chooses which columns the Reminders tab and the lists show. Each has a row of ticks: ✓ Completed, ★ Important, Date (Due by in the lists), Day (Reminders only), Time, Repeat, Category and 🔔 Alarm. Untick one to hide it; the Description always shows and takes the room. The two rows are separate, so the lists can be simpler than the Reminders tab.
 
-<img src="media/users-guide/image12.png" style="width:6in;height:3.86441in" alt="Settings → Display → Columns, with Day and Repeat hidden in the Reminders tab" />
+<img src="media/users-guide/image13.png" style="width:6in;height:3.86441in" alt="Settings → Display → Columns, with Day and Repeat hidden in the Reminders tab" />
 
 *Example — a cleaner shopping list:* in the Lists row, untick Due by, Time, Repeat and 🔔 Alarm. The lists now show just the tick, the star, the item and its category.
 
@@ -683,7 +693,13 @@ To change a shortcut in Thunderbird: Add-ons and Themes → ⚙ → Manage Exten
 
 - **An alarm keeps coming back every day.** The reminder has **Remind me daily until completed**. Tick it, or untick the option.
 
-- **“Your reminders file could not be read.”** The damaged file is kept as reminders.ics.unreadable. Restore the latest daily backup from Settings → Data → Restore from a backup…
+- **“Your reminders file was damaged and could not be read.”** The app uses the newest good backup and says from when it is; changes made after that may be missing. The damaged file is kept as reminders.ics.unreadable. To use another backup, click Restore from a backup… in that message. The settings file is looked after the same way.
+
+- **“Your last changes are not saved yet.”** The disk is full, or another program holds the file. Your changes are still in the window and are saved as soon as that works. Leave the app open until the message goes, or click **Save a copy…**
+
+- **“Your reminders could not be opened just now”** (add-on) or **“ReminderFoxAgain can’t open your reminders”** (desktop app). Another program, such as a virus scanner or a backup, holds the file, or Thunderbird’s storage isn’t ready yet. Nothing has been changed. The add-on keeps trying by itself; if the message stays, restart Thunderbird. The desktop app asks you: choose **Try again**.
+
+- **Many alarms at once after a break.** They are what fell due while the app was closed. **Dismiss all** answers them in one click.
 
 - **Will the original ReminderFox add-on still read my file?** Yes. ReminderFoxAgain writes the add-on's own properties.
 

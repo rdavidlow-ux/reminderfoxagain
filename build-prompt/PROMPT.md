@@ -1,9 +1,9 @@
-# Build ReminderFoxAgain 0.9.5.2
+# Build ReminderFoxAgain 0.9.6
 
 > **TARGET PLATFORM:** `thunderbird` ← change this word to `thunderbird`, `windows`, `linux`, `macos`, `android` or `ios` before sending.
 > If it is missing or unclear, ask the user which one, once, before doing anything else.
 
-Build **ReminderFoxAgain 0.9.5.2** for the target platform above: a Thunderbird add-on (the main platform) or a desktop or phone app for reminders, to-dos and pop-up alarms that
+Build **ReminderFoxAgain 0.9.6** for the target platform above: a Thunderbird add-on (the main platform) or a desktop or phone app for reminders, to-dos and pop-up alarms that
 is a tribute to the original **ReminderFox** add-on for Firefox and Thunderbird (https://github.com/tommut/reminderfox),
 created by Tom Mutdosch and Daniel Lee with Guenter Wahl. Honour its work: it must read and write ReminderFox's own
 iCalendar file so its users keep everything they built up, refer to it warmly in the UI and docs ("the original
@@ -19,8 +19,8 @@ Where both are silent, the reference source (below) decides.
 
 | Path | Use |
 | --- | --- |
-| `reference/source/` | The complete source of ReminderFoxAgain 0.9.5.2 (the Thunderbird add-on, Windows, macOS and Linux from one source): `src/` (store, alarm list, subscriptions, host core, main process, preload, UI), `thunderbird/` (the add-on's adapter, bridge, overlay, shortcuts, build and tests), `test/` (65 unit tests: the Store, translations, host core, the email date finder; two add-on fixtures and an add-on profile's `prefs.js`), `tools/` (sample data, UI checks, screenshot scripts, installer tests, and `tools/i18n/`: the string catalog, the 33 translation sources and the locale builder), `installer/`, `build.sh`, `package.json`, `package-lock.json`, `README.md` (full release notes 0.2.4–0.8.1). **This is the behavioural reference.** Reuse it: the Store (`src/core/store.js`) and the UI (`src/ui/*`) are platform-neutral and must be shared unchanged where possible; the host layer (`src/main.js`, `src/preload.js`) is what changes per platform. |
-| `reference/screenshots/*.png` | 72 screenshots of every screen, dialog, theme and the alarm and pop-up windows, made from `tools/sample-data.js` with a 1180×760 main window. The target look on desktop. Mobile layouts follow `platforms/mobile-common.md`. |
+| `reference/source/` | The complete source of ReminderFoxAgain 0.9.6 (the Thunderbird add-on, Windows, macOS and Linux from one source): `src/` (store, alarm list, opening the files, subscriptions, host core, files on disk, main process, preload, UI), `thunderbird/` (the add-on's adapter, bridge, overlay, shortcuts, build and tests), `test/` (90 unit tests: the Store, translations, host core, the email date finder, damaged and locked files, missed alarms, time zones, remembered dates; two add-on fixtures and an add-on profile's `prefs.js`), `tools/` (sample data, UI checks, screenshot scripts, installer tests, and `tools/i18n/`: the string catalog, the 33 translation sources and the locale builder), `installer/`, `build.sh`, `package.json`, `package-lock.json`, `README.md` and `CHANGELOG.md` (every release). **This is the behavioural reference.** Reuse it: the Store (`src/core/store.js`) and the UI (`src/ui/*`) are platform-neutral and must be shared unchanged where possible; the host layer (`src/main.js`, `src/preload.js`) is what changes per platform. |
+| `reference/screenshots/*.png` | 75 screenshots of every screen, dialog, theme and the alarm and pop-up windows, made from `tools/sample-data.js` with a 1180×760 main window. The target look on desktop. Mobile layouts follow `platforms/mobile-common.md`. |
 | `reference/assets/` | App icon (`icon.png` 256 px, `icon.ico` 16–256 px, `tray.png` 32 px), vector masters (`svg/`), and every platform's icon set already made: `png/` (16–1024 px), `linux/hicolor/…`, `macos/icon.icns` + `trayTemplate.png`/`@2x`, `ios/AppIcon-1024.png` (opaque, full bleed), `android/` (adaptive foreground/background, legacy mipmaps, white notification icons, Play Store 512 px). `sounds/<id>.wav` and `<id>.caf` are the five built-in sounds (chime, bell, marimba, beeps, clock) as files, rendered by `tools/sounds.js` (for notification sounds). |
 | `reference/fixtures/` | `reminderfox-addon-sample.ics` and `reminderfox-addon-full.ics`, plus `reminderfox-addon-prefs.js` (the add-on's list names, as its profile's `prefs.js` holds them; the UI checks put it beside a copy of the full file) and `archive-sample.ics` (an archive.ics as 0.2.6–0.5.0 left it, for the archive-to-list check): files written the way the add-on writes `reminderfox.ics`. Unit-test fixtures and the compatibility benchmark. |
 
@@ -51,12 +51,12 @@ re-design: same element ids, classes, wording, colours and behaviour.
   of repeating reminders** for the next 12 months (setting). All and Past show every past date, ticked or not. Month
   headings show a count. Month tab (calendar grid), calendar panel (1–3 mini months, agenda, overdue marks). There is no Archive tab:
   items kept for reference go on a list ("Terminated or Suspended").
-- **Alarms**: the alarm window (snooze for N seconds/minutes/hours or until a time, Open, Done, Dismiss, Snooze all,
+- **Alarms**: an alarm stays until it is answered, also one missed while the app was closed (0.9.6); the alarm window (snooze for N seconds/minutes/hours or until a time, Open, Done, Dismiss, Snooze all,
   Dismiss all), the reminder pop-up ("alert slider"), quick alarms, suspend alarms, five built-in sounds or the user's file, repeated every N minutes or
   continuously until the alarm is dealt with, a
   count on the tray/taskbar icon, a templated tray tooltip.
 - **Data**: the add-on's `.ics` format (unknown properties survive), import/export, daily, manual and
-  before-restore backups, restore with a safety copy, unreadable files kept.
+  before-restore backups, restore with a safety copy, damaged files kept and replaced by their newest good backup.
 - **Languages** (0.7.0): the same 34 languages as the original add-on (English plus 33 translations), following the
   system language by default, with a Language setting; Arabic and Hebrew right to left.
 - **Look**: six themes (Default, Fox, Light, Dark, Ocean, High contrast), starred colour, text size 90–150 %, date and
@@ -82,6 +82,14 @@ re-design: same element ids, classes, wording, colours and behaviour.
 - **0.9.5.2**: the original ReminderFox's repeat choices in the editor's Repeat menu (Yearly, Yearly by day, Monthly,
   Monthly by day, Weekly, Biweekly, Daily, each naming its day, and More repeat options… for the rest; §6.4). The
   stored rules are unchanged. New UI check `repeat-choices.js`.
+- **0.9.6**: alarms and files to rely on, and speed. An alarm stays until it is answered, and what was missed rings at
+  the next start (§4.3); alarm keys follow the clock on the wall (§4.2). A damaged file is replaced by its newest good
+  backup; files that can't be opened and changes that can't be saved are said, and nothing is overwritten (§4.1).
+  `state.json` has a daily copy and is written only when it changes. An edit writes only what changed (§3.1). The Store
+  remembers each item's dates (§3.5). A subscription that fails is tried again after 1, 5 and 15 minutes, then every 30
+  (`tried`, `fails`), and the same error again redraws nothing. Birthday reminders are removed only when contacts were
+  read. Electron 44.13.3, without its download of a spelling dictionary. New modules `src/core/startup.js` and
+  `src/host/diskfiles.js`; new tests `reliability.test.js`, `remember.test.js`, `tools/ui/files-*.js`, `alarm-missed.js`.
 - **Email (Thunderbird only)**: reminders and list items from an email (date, time and place found), Open email,
   Remind me after sending, tags, Send by email…, birthdays from address books, selected text and .ics links,
   invitations and replies. See `platforms/thunderbird.md`.
@@ -95,22 +103,23 @@ Host (Thunderbird: host core in the background page + adapter + bridge · deskto
    │  owns files, settings, alarm engine, notifications, tray/badge, dialogs
 Store (src/core/store.js on ical.js 2.2.1) — the calendar model, no platform code
    │
-Files: reminders.ics · state.json · sounds/ · backups/ (archive.ics only as left by earlier versions)
+Files: reminders.ics · state.json · subscriptions/ · sounds/ · backups/ (archive.ics only as left by earlier versions)
 ```
 
 - The **Store** is the only code that touches iCalendar. It has no Electron, DOM or Node-only dependencies except
   `crypto.randomUUID()` (available in Node 22 and every WebView this targets).
 - The **UI** talks only to `window.rf` (§5) and must not know which host it runs on, except through `meta().platform`
   (§5.1), which hides desktop-only settings on mobile.
-- The **host** implements `window.rf` exactly. On desktop that is the Electron main process plus `src/preload.js`. On
-  mobile, `platforms/mobile-common.md` asks you to extract the platform-neutral half of `src/main.js` into
-  `src/host/core.js` with an adapter interface, and run it inside the WebView.
+- The **host** implements `window.rf` exactly. On desktop that is the Electron main process plus `src/preload.js`. The
+  Thunderbird add-on and the phones run the platform-neutral `src/host/core.js` with an adapter for the platform.
+- **Shared by every host**: `src/core/alarmlist.js` (what is ringing, answering it, the Alarms view),
+  `src/core/startup.js` (opening the files) and `src/core/subscriptions.js`.
 
 ## 3. Data layer: `src/core/store.js`
 
 Exports `{ setPhrases, Store, DEFAULT_LIST, describeRecur, dayKey, timeKey, parseCalendars, expandAges, normRemind, remindFirst,
 remindAt, REMIND_STEPS }`. `DEFAULT_LIST` is `"To-Do's"`. Reuse the reference file. If you rewrite it, keep every
-behaviour below and pass all 30 Store unit tests unchanged. `setPhrases({t, weekday, month, monthDay, date})` lets the host give the
+behaviour below and pass all 31 Store unit tests unchanged. `setPhrases({t, weekday, month, monthDay, date})` lets the host give the
 Store the current language's text function and date formatters, so `describeRecur` and `repeatText` come out translated
 (null members = English).
 
@@ -124,8 +133,14 @@ Store the current language's text function and date formatters, so `describeRecu
 - Items are indexed by UID: `{master, exceptions[]}` (exceptions = components with RECURRENCE-ID).
 - `toString()` writes CRLF. PRODID `-//ReminderFoxAgain//ReminderFoxAgain 0.2//EN`. Every edit sets `DTSTAMP`,
   `LAST-MODIFIED` (from `store.clock` when set, for tests) and increments `SEQUENCE`. New UIDs are
-  `<crypto.randomUUID()>@reminderfoxagain`. Edited times are floating local time. Zoned imports show in local time and
+  `<crypto.randomUUID()>@reminderfoxagain`. New items' times are floating local time. Zoned imports show in local time and
   report `timezone`.
+- **An edit writes only what changed** (0.9.6). `upsert` compares the DTO with `get(uid)`; an unchanged start, end, repeat
+  or priority stays as the file has it (DTSTART with its TZID, DTEND or DURATION, EXDATE, RDATE, RECURRENCE-ID, WKST,
+  PRIORITY 2–9). A new time is written in the zone the item had. When a series gets a new time or first day, its EXDATEs,
+  RDATEs and RECURRENCE-IDs go along: each stays on its day when the series still falls on it, or moves by as many days
+  as the first day did, or goes. On load, EXDATEs written another way than DTSTART (left by an edit before 0.9.6) are
+  aligned with it.
 
 ### 3.2 Properties
 
@@ -136,7 +151,7 @@ Store the current language's text function and date formatters, so `describeRecu
 | All-day | VALUE=DATE; DTEND exclusive in the file, inclusive in the DTO |
 | Repeat | RRULE (+EXDATE, RECURRENCE-ID exceptions). Editable subset below; anything else is `{custom:true, rrule}`, labelled "Custom (…)", written back verbatim |
 | Categories | CATEGORIES (merged with X-REMINDERFOX-CATEGORIES on read; written as one CATEGORIES) |
-| Important | written PRIORITY:1; read PRIORITY 1–4 or X-REMINDERFOX-PRIORITY:1 |
+| Important | written PRIORITY:1; read PRIORITY 1–4 or X-REMINDERFOX-PRIORITY:1; a file's own level stays unless the star is changed |
 | Reminder completion | X-REMINDERFOX-COMPLETED:YYYYMMDD ("done through") and X-REMINDERFOX-DONE;X-COMPLETED-AT=<UTC>:YYYYMMDD per occurrence |
 | To-do completion | STATUS:COMPLETED + COMPLETED + PERCENT-COMPLETE:100; a repeating to-do advances DTSTART/DUE instead |
 | To-do list | X-REMINDERFOX-LISTID (absent = "To-Do's") |
@@ -169,8 +184,9 @@ hasAlarm, completed, completedAt, notes, location, list, untilDone, showInToolti
 occurrence via EXDATE), occurrences(from,to,{includeTodos,now}), nextOccurrences(from,{count,until,now}) (the next
 count occurrences starting before until, default 366 days, the next one always), completedHistory(before,{since})
 (without since: every occurrence up to the last ticked one; with since: every occurrence from since, ticked or not, plus
-older ticked ones; at most 2,000 per item), alarms(from,to,{now}) (key 'uid|occStart|fireAt'; to-do plans give only the
-latest fire in the window, key 'uid|dueMs|fireAt'), syncUntilDone, tooltipTodos, categoryCounts, listCounts,
+older ticked ones; at most 2,000 per item), alarms(from,to,{now,uids}) (key 'uid|occStart|fireAt', §4.2; `uids`: a Set of the only
+items to look at; to-do plans give only the latest fire in the window, key 'uid|due|fireAt'), has(uid),
+isDone(uid,occStart), alarmKeyOf(uid,start,at), checkZone(), syncUntilDone, tooltipTodos, categoryCounts, listCounts,
 renameCategory (to '' deletes), renameList, moveToList (a to-do: only X-REMINDERFOX-LISTID changes and it leaves the old
 list's order; an event becomes a to-do), duplicate(uid,{list,suffix}) (an exact copy of master and exceptions under a new
 UID, completion and archive marks cleared; on `list`, or right after the original in My order), removeListItems(name),
@@ -193,21 +209,37 @@ add-on profile's `prefs.js` two folders up from the file: `user_pref("extensions
 - **To-do plans**: fire k is computed on the local wall clock (days are calendar days; a month step keeps the day or
   uses the month's last day). Fires run from the first reminder to the end of the due date, or indefinitely with
   `overdue=1`, and stop when the to-do is done. "Before" without a due date becomes "from today".
+- **Remembered dates** (0.9.6): an item keeps its dates (`_iter`, `OneDate`), its ticks and its repeat text until
+  `_forget(it)`, which every method that changes one of its date, repeat or tick properties calls. The host asks
+  `checkZone()` with every alarm check: when the computer has moved to another time zone it forgets all dates and returns
+  true (then broadcast `data:changed`).
 
 ## 4. Host responsibilities (platform-neutral; desktop reference: `src/main.js`)
 
 ### 4.1 Files
 
 Data folder per platform (see the platform file), overridable with env `RF_DATA_DIR` on desktop. It holds
-`reminders.ics`, `archive.ics`, `state.json`, `sounds/alarm-sound.<ext>` and `backups/`. Every write is atomic (write
-`<file>.tmp`, then rename). Every data change: back up if needed, save, broadcast `data:changed`, refresh the
+`reminders.ics`, `archive.ics`, `state.json`, `subscriptions/<id>.ics`, `sounds/alarm-sound.<ext>` and `backups/`. Every
+write is atomic: write `<file>.tmp`, sync it to the disk, then rename it, trying again for a moment while another program
+has the file open (`src/host/diskfiles.js`). Every data change: back up if needed, save, broadcast `data:changed`, refresh the
 tray/badge, re-check alarms.
 
-- **Unreadable** `reminders.ics` → keep it as `reminders.ics.unreadable[-n]`, start empty, report `loadError`
-  "Your reminders file could not be read (<message>). It was kept as reminders.ics.unreadable." An unreadable archive
-  is kept the same way and blocks every archive write with a clear message.
-- **Backups**: daily `reminders-YYYY-MM-DD.ics` and `archive-YYYY-MM-DD.ics` before the first write of a day (keep 30
-  each); `manual-<stamp>.ics` (lists plus archive in one calendar, archived items keep their marks);
+- **Opening the files** (`openFiles` in `src/core/startup.js`, 0.9.6, every host): read `state.json`, `reminders.ics` and
+  `archive.ics` before anything is decided or written.
+  - *Damaged* (it can't be parsed, or is empty or only zeros): keep it as `<file>.unreadable[-n]` and use the newest good
+    copy in `backups/` (for the reminders one with an item in it, for the settings `state-YYYY-MM-DD.json`). `loadError`
+    says so: "Your reminders file was damaged and could not be read. ReminderFoxAgain is using the backup from <date>
+    instead (<n> items); changes made after it may be missing. The damaged file was kept as reminders.ics.unreadable."
+    The window shows it in a dialog with **Restore from a backup…**. Without a backup the list is empty and says why. An
+    unreadable archive is kept the same way and blocks every archive write with a clear message.
+  - *Can't be read just now* (another program has it open, the storage isn't ready): `openFiles` rejects, and the host
+    tries again instead of starting with an empty list. After a few seconds the desktop app asks "ReminderFoxAgain can't
+    open your reminders" (Try again / Quit). The host core says so in the window, refuses every call that would change or
+    save something (`WHILE_CLOSED` lists the others) and tries every 15 s.
+- **A write that fails** doesn't lose the change: it stays in memory, `meta().saveProblem` is true, `save:state` goes to
+  the windows, and it is written again with every alarm check until that works.
+- **Backups**: daily `reminders-YYYY-MM-DD.ics`, `archive-YYYY-MM-DD.ics` and `state-YYYY-MM-DD.json` (0.9.6) before the
+  first write of a day (keep 30 each); `manual-<stamp>.ics` (lists plus archive in one calendar, archived items keep their marks);
   `before-restore-<stamp>.ics`.
 - **Import** (0.7.0): `previewImport(files)` totals the Store's `previewImport` over the files plus `{files (names),
   current (items you have)}`. `importPaths(files,{mode,duplicates,category})` first parses every file (one bad file
@@ -225,8 +257,16 @@ tray/badge, re-check alarms.
 
 ### 4.2 `state.json`
 
-`{settings, bounds, dismissed:{key:ms}, snoozed:{key:{until, alarm}}, quickAlarms:[{id,text,notes,at}],
-suspend:{since,until|null}|null}`. Dismissed keys are pruned after 7 days. Settings defaults:
+`{settings, bounds, dismissed:{key:ms}, snoozed:{key:{until, alarm, under?}}, waiting:{key:1}, lastCheck:ms, keyFormat:2,
+quickAlarms:[{id,text,notes,at}], suspend:{since,until|null}|null, subsDone}`. It is written only when something changed.
+Dismissed keys are pruned after 7 days, or later while the alarm could still count as new.
+
+An alarm's **key** is `uid|occStart|fireAt`. Since 0.9.6 a time that follows the clock on the wall is written as that
+(`20261020T090000`), and one that belongs to a time zone in epoch ms, so an answered alarm stays answered when the
+computer moves to another time zone. `upgradeKeys()` converts the keys of earlier versions once (`keyFormat`), and a
+`state.json` from before 0.9.6 takes the time it was last written as its `lastCheck`.
+
+Settings defaults:
 
 ```
 startWithWindows:true, closeToTray:true, weekStart:0, defaultAlarm:null, snoozeAmount:10, snoozeUnit:'minutes',
@@ -254,13 +294,19 @@ Upgrades on load: `snoozeMinutes` → amount + unit; theme "light" from before 0
 `checkAlarms()` runs at start, every 15 s, after every change, after resume from sleep and after unlock. It also arms
 exact timers for the next snooze end, quick alarm and end of suspension.
 
-1. `syncUntilDone`. Then the Store's alarms for the last **48 hours** to now, so alarms missed while off still show.
-2. Add due quick alarms (key `quick|<id>|<at>`).
+1. Write again what couldn't be saved, `checkZone()`, `syncUntilDone`.
+2. `dueAlarms()` (`src/core/alarmlist.js`, 0.9.6): the Store's alarms since `lastCheck`, and at least the last **48
+   hours**, so what was missed while the app was closed rings at the next start, however long that was. Further back only
+   for items with an unanswered or snoozed alarm from then. Plus due quick alarms (key `quick|<id>|<at>`).
 3. Drop dismissed and still-snoozed keys. Add back snoozes that have ended, even if the item's alarm changed
-   (`snoozed[key].alarm` keeps a copy).
-4. Suspended → show nothing (what fell due shows after resuming). Otherwise new keys open or raise the alarm surface and
+   (`snoozed[key].alarm` keeps a copy); drop a snooze whose item is ticked or gone.
+4. What is left goes into `waiting` and stays until it is dismissed, snoozed or done, or its item no longer has it. The
+   newest comes first. Dates of one reminder that are over fold into its newest card: `earlier` holds their starts,
+   `folded` their keys, which Dismiss and Snooze answer together with it; Done ticks only the date shown.
+5. Suspended → show nothing (what fell due shows after resuming). Otherwise new keys open or raise the alarm surface and
    ring.
-5. Push the due list to the alarm surface (`alarms:update`) and refresh the tray tooltip and badge.
+6. Push the due list to the alarm surface (`alarms:update`), refresh the tray tooltip and badge, and save `state.json` if
+   something changed.
 
 Snooze accepts whole seconds from 1 to 999 × 3600. "Until a time" is converted in the UI (earlier than now = tomorrow).
 Done ticks the occurrence or to-do. A quick alarm's Done or Dismiss removes it.
@@ -295,15 +341,21 @@ no-ops or behave differently).
 **Alarms**: `alarmState()`, `snooze(key,seconds)`, `dismiss(key)`, `dismissAll()`, `completeAlarm(key)`, `openAlarm(key)`,
 `hideAlarm()`, `quickList()`, `quickAdd({text,notes,at})`, `quickRemove(id)`, `suspend(until|null|0)`, `suspended()`,
 `sliderState()`, `showSlider()`, `closeSlider()`, `openFromSlider(uid,start)`, `setBadge(trayUrl,overlayUrl,text,count)`.
+**Alarms view, subscriptions** (0.9.3): `alarmsList(days)`, `unskipAlarm(key)`, `subsList()`, `subsAdd({url})`,
+`subsUpdate(id,patch)`, `subsRemove(id)`, `subsRefresh(id)`, `subsRange(from,to,view)`, `subsNext(from,opts,view)`,
+`subsCopy(uid)`.
 **Language** (synchronous, read once at page load): `i18n` = `{lang, dict, dateLocale, collect, systemLang}` and
 `i18nMissing(text)` (records untranslated text when `RF_I18N_COLLECT` is set).
 **Events** (`on(channel, fn)` → unsubscribe): `data:changed`, `settings:changed`, `alarms:update`, `alarms:ring`,
-`ui:new {kind}`, `ui:edit {uid,start}`, `ui:quick`, `ui:suspend`, `slider:update`.
+`ui:new {kind}`, `ui:edit {uid,start}`, `ui:quick`, `ui:suspend`, `ui:alarms`, `slider:update`, `save:state` (true: a
+change couldn't be written; false: all is saved again, 0.9.6).
 
 ### 5.1 `meta()`
 
 `{categories, todoLists, settings, suspend, listCounts, categoryCounts, dataFile, count, archiveCount, archiveFile,
-loadError, version, archiveMoved, platform}`. **`platform`** is new in the multi-platform build:
+loadError, loadFiles, closed, saveProblem, version, archiveMoved, platform}`. Since 0.9.6 `loadFiles` names the files
+`loadError` is about (`reminders`, `settings`, `archive`), `closed` is true while they can't be opened, and `saveProblem`
+while the last changes aren't saved. **`platform`** is new in the multi-platform build:
 `'windows'|'linux'|'macos'|'android'|'ios'`. The UI uses it only to hide or relabel platform-specific controls (§6.12).
 
 ## 6. The UI
@@ -319,6 +371,8 @@ platform files are allowed. Behaviour summary (the reference source is exact):
 - Tabs: Reminders (open count), the **List dropdown** (`div.tab.tab-list[data-tab=todos]` holding `select#todoList`), Month;
   ◧ toggles the calendar panel (Alt+Shift+B).
 - Status bar: item count, version, "🔔 Alarms on" / "🔕 Alarms suspended until … · Resume", "Data file".
+- **Not saved** (`#notSaved`, 0.9.6): a bar under the top bar while `meta().saveProblem` is true: "Your last changes are
+  not saved yet. ReminderFoxAgain keeps trying, so please leave it open." with **Save a copy…** (an export of everything).
 - Calendar panel: 1–3 mini months (prev/next on the outer ones), dots for open items (starred colour for important), a
   red mark under past days with an open to-do or remind-until-completed reminder, Today / Go to… (Alt+Shift+J) / Show day in
   list, and the day agenda.
@@ -373,7 +427,8 @@ More repeat options…, or on "Custom (…)" for a kept rule), Alarm (reminders)
 it's done", "also after the due date", a summary line such as "Every day at 9:00 AM, from Tuesday, October 27, 2026,
 until it's done or due (Nov 3)."). Then remind-until-completed (reminders) or show-in-tooltip (to-dos), Category (▾
 picker), List, Location (🗺 map), Link (↗), Notes. Footer: Delete…, **Schedule as a reminder…**
-(to-dos), Completed (to-dos), Cancel, Save (Alt+Shift+S). Age preview for `<1960>`. Validation toasts as in the reference.
+(to-dos), Completed (to-dos), Cancel, Save (Alt+Shift+S). Age preview for `<1960>`. Validation toasts as in the reference. For an item with a time zone of its own: "This item keeps
+the <zone> time zone. The times shown here are your local time." (0.9.6)
 
 ### 6.5 Dialogs
 
@@ -418,8 +473,10 @@ view (`rangeWithSubs` / `nextWithSubs` in the renderer); its own list still show
 
 ### 6.8 Alarm window (`alarm.html`, `alarm.js`)
 
-One card per due alarm: ★ + title, the when-line ("**Today, 12:46 PM** · in 4 min"; late: "started …"; all-day;
-quick: "Quick alarm · set for …"; to-dos: "**To-do** · due by Thu, Oct 29" + "· overdue"), location and notes. Actions:
+One card per reminder with a due alarm, the newest first: ★ + title, the when-line ("**Today, 12:46 PM** · in 4 min"; late:
+"**Tue, Dec 22, 5:00 PM** · 2 days ago", the date in red; all-day; quick: "Quick alarm · set for …"; to-dos: "**To-do** · due by Thu, Oct
+29" + "· overdue"), then "Also missed: Dec 24, Dec 23, Dec 22 and 1 more" for earlier dates that share the card (0.9.6),
+location and notes. Actions:
 amount + unit (seconds, minutes, hours, until…) + Snooze, Open, Done, Dismiss. Footer: Snooze all <default>, Dismiss
 all; "–" hides the window. The controls fit on one row at 500 px with up to three cards (a scrollbar showing). Sound:
 the chosen built-in sound or the user's file, repeated every `resoundMinutes` while alarms are showing. With
@@ -435,7 +492,8 @@ per show.
 
 ### 6.10 Welcome page
 
-Shown when there are no items, nothing left in an old archive, and `welcomeDone` is unset. Subtitle "Your reminders, to-dos and alarms as a Windows app — a tribute to the
+Shown when there are no items, nothing left in an old archive, `welcomeDone` is unset, and `loadError` is empty (a list
+that is empty because of a damaged file isn't a new one). Subtitle "Your reminders, to-dos and alarms as a Windows app — a tribute to the
 original ReminderFox add-on." Options: one per found add-on file ("Import from your ReminderFox add-on"), "Import a
 reminderfox.ics or other calendar file…", "Start with an empty list" ("You can import later from Settings → Data.").
 
@@ -535,13 +593,15 @@ imports and to the reminders file itself. Unit test 31 checks it.
 
 ## 7. Tests (shared)
 
-- **Unit** (`test/store.test.js`, 30 tests, and `test/i18n.test.js`, 5 tests, `node --test test/`), passing in TZ America/Toronto, UTC,
+- **Unit** (90 tests, `node --test test/`: `store` 31, `reliability` 23, `host-core` 20, `maildate` 9, `i18n` 5, `remember` 2), passing in TZ America/Toronto, UTC,
   America/Los_Angeles, Asia/Kolkata, Australia/Sydney, Pacific/Auckland and Pacific/Honolulu: field mapping, repeat
   summaries, Thanksgiving dates, completed-through, alarm timing, edit round trip, exclusive DTEND, advancing to-dos,
   import/export, zones, unknown properties, nextOccurrences, the non-calendar error, history, ages, remind-until-
   completed, tooltip to-dos, extract/insert, finishedBefore, occurrence counts, lists/categories/order, past repeats,
   projecting repeats, to-do plans, the fuller add-on file, duplicate/copy/move between lists, import options (duplicates, category, preview); language choice, complete locale
-  files with matching placeholders, plurals and ordinals, composed text, translated repeat summaries.
+  files with matching placeholders, plurals and ordinals, composed text, translated repeat summaries. `reliability` has a
+  test for each fault fixed in 0.9.6; `remember` makes 640 random changes and compares every answer with a fresh reading
+  of the file.
 - **Compatibility benchmark**: load both fixtures and confirm that items, occurrences over two years, alarms over 17
   months, import counts, re-import, export and the written file are identical to what `reference/source` produces
   (snapshot it first; the reference has `tools/`-style helpers you can copy).
@@ -554,7 +614,9 @@ imports and to the reminders file itself. Unit test 31 checks it.
   `LANG=fr_FR.UTF-8` (system language) and a pick in Settings that survives a restart. `tools/ui/view-options.js` checks the 0.8.0 toolbars, columns,
   View section, saved filter wording, Order and sounds; `tools/ui/alarm-continuous.js` (in the alarm window) the
   continuous sound; `tools/ui/place-themes.js` (bills sample, 0.8.1) keeping your place, the mini-calendar start and
-  your own themes. The reference `main.js`
+  your own themes; `files-damaged.js`, `files-lost.js`, `files-refused.js` and `alarm-missed.js` (0.9.6; `tools/break-files.js`
+  damages the sample data first), and `files-locked` and `no-connections` in `tools/e2e.sh` (`RF_ASK=1,0` answers the
+  question asked when the files can't be opened). The reference `main.js`
   shows exactly how each works.
 - **Screenshots** (`tools/shots.sh`): compare with `reference/screenshots/` (same layout, colours and wording; dates
   differ).
@@ -564,7 +626,7 @@ imports and to the reminders file itself. Unit test 31 checks it.
 
 ## 8. Done when (all platforms)
 
-- All 65 unit tests pass in the seven time zones. The compatibility benchmark is identical.
+- All 90 unit tests pass in the seven time zones. The compatibility benchmark is identical.
 - The UI checks print no WRONG or ERROR. Screenshots match. The platform file's own checks pass.
 - The platform file's deliverables exist, two builds in a row are identical where the platform file says they can be,
   and a `README.md` for the build says how to install, update and uninstall on that platform.

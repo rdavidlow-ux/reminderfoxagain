@@ -19,11 +19,11 @@ in the same page and native plugins for files, notifications, sharing and the ba
 
 ## 1. Host core: `src/host/core.js`
 
-Extract the platform-neutral half of `reference/source/src/main.js` into a module with **no Electron or Node
-imports**: the file handling (load, save, backups, unreadable files, the archive-to-list move, restore), `state.json`, settings
+The reference has it: `reference/source/src/host/core.js`, which the Thunderbird add-on runs on. It is the platform-neutral
+half of `src/main.js` with **no Electron or Node imports**: the file handling (opening, damaged files, saving, backups, the archive-to-list move, restore), `state.json`, settings
 defaults and upgrades, the alarm engine (`checkAlarms`, snooze, dismiss, quick alarms, suspend), the pop-up data
 (`todayAndUpcoming`), the tooltip labels (unused on mobile, keep them for parity), import/export, and every `window.rf`
-call from PROMPT §5. It takes an **adapter**:
+call from PROMPT §5. It takes an **adapter**; extend the add-on's with what phones need:
 
 ```js
 createHost({
@@ -64,6 +64,7 @@ tests in a desktop browser (§6).
 A mobile app isn't running most of the time, so alarms must be **scheduled notifications**, computed by the host core
 whenever it runs.
 
+- **Due now** comes from `dueAlarms()` (PROMPT §4.3): what was missed stays in the sheet until it is answered.
 - **Schedule**: on start, resume, pause, every data or settings change, and from the background runner (every ~6 h,
   best effort). Cancel what's pending and schedule every alarm fire in the next **14 days**. Query
   `store.alarms(dayStart, dayStart + 1 day)` **day by day**, because to-do plans return only the latest fire per window.
@@ -151,7 +152,7 @@ Tablets (shortest side ≥ 720 px) keep the desktop layout with the calendar pan
 
 - Unit tests in seven zones, and the compatibility benchmark (unchanged).
 - **Host-core tests** (`test/host-core.test.js`, Node + `mock.js`), at least these 20: load and save atomically;
-  unreadable file kept; daily backup rotation (30); manual backup / restore / undo with the safety copy; an old archive moves into the "Terminated or Suspended" list with a backup first; settings defaults and upgrades; notification schedule for the next 14 days
+  damaged file kept and replaced by the newest good backup; daily backup rotation (30); manual backup / restore / undo with the safety copy; an old archive moves into the "Terminated or Suspended" list with a backup first; settings defaults and upgrades; notification schedule for the next 14 days
   (reminder alarms, carried RUC items, a daily to-do plan → one per day, quick alarms, snoozes); dismissed keys
   skipped; suspend for 2 h schedules nothing before the end; "until resumed" schedules nothing; the iOS cap (60 + the
   "open the app" notice); snooze from a notification action; Done from an action ticks the occurrence; resound repeats

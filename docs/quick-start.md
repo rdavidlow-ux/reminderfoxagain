@@ -1,6 +1,6 @@
-# ReminderFoxAgain 0.9.5.2 — Quick Start
+# ReminderFoxAgain 0.9.6 — Quick Start
 
-Nov 7, 2026 · David
+Dec 25, 2026 · David
 
 Install the Thunderbird add-on (or, without Thunderbird, the desktop app), bring in your old reminders or start empty, then add your first one-time and repeating reminders. Ten minutes covers it all.
 
@@ -8,15 +8,15 @@ Install the Thunderbird add-on (or, without Thunderbird, the desktop app), bring
 
 **In Thunderbird** (128 or later, on Windows, macOS or Linux):
 
-1.  Download ReminderFoxAgain-0.9.5.2-thunderbird.xpi.
+1.  Download ReminderFoxAgain-0.9.6-thunderbird.xpi.
 
 2.  In Thunderbird, open **≡ → Add-ons and Themes → ⚙ → Install Add-on From File…** and pick the .xpi.
 
 3.  Thunderbird asks you to confirm and lists what the add-on may do. Click **Add**. The fox button appears in the toolbar at the top right, and ReminderFoxAgain opens in a tab.
 
-**Without Thunderbird**, use the desktop app. It has the same features, except those that need email. **On Windows**, put the .bat, the .ps1, the .asar and the six runtime parts in one folder and double-click **Install or Update ReminderFoxAgain.bat** (no administrator rights needed). **On a Mac**, unzip ReminderFoxAgain-0.9.5.2-macos-universal.zip, drag the app into Applications, and open it once with System Settings → Privacy & Security → **Open Anyway** (macOS 15 and later), or Control-click → **Open** (macOS 13–14). **On Linux**, run sudo apt install ./reminderfoxagain_0.9.5.2_amd64.deb, or unpack the .tar.gz and run ./install.sh.
+**Without Thunderbird**, use the desktop app. It has the same features, except those that need email. **On Windows**, put the .bat, the .ps1, the .asar and the six runtime parts in one folder and double-click **Install or Update ReminderFoxAgain.bat** (no administrator rights needed). **On a Mac**, unzip ReminderFoxAgain-0.9.6-macos-universal.zip, drag the app into Applications, and open it once with System Settings → Privacy & Security → **Open Anyway** (macOS 15 and later), or Control-click → **Open** (macOS 13–14). **On Linux**, run sudo apt install ./reminderfoxagain_0.9.6_amd64.deb, or unpack the .tar.gz and run ./install.sh.
 
-Updating? Install the newer .xpi the same way, or, for the desktop app on Windows, run the .bat with the new .ps1 and .asar (updating from 0.9.5 or earlier needs the six runtime parts too, since 0.9.5.1 brought a new runtime). Your data is never touched by an update.
+Updating? Install the newer .xpi the same way, or, for the desktop app on Windows, run the .bat with the new .ps1, .asar and six runtime parts (0.9.6 brings a new runtime). Your data is never touched by an update.
 
 ## 2. Start with an existing reminder file
 
@@ -128,7 +128,7 @@ The alarm window opens in the bottom-right corner, with a sound. For each alarm 
 
 - **Dismiss:** close the alarm and keep the reminder.
 
-Alarms ring while Thunderbird is running. The desktop app keeps running in the system tray (the fox icon) when its window is closed, and starts when you log in. **⏰ Alarms** in the status bar (Alt+Shift+L) lists every alarm ringing, snoozed or to come.
+Alarms ring while Thunderbird is running. An alarm stays until you answer it, and what fell due while the app was closed rings at the next start. The desktop app keeps running in the system tray (the fox icon) when its window is closed, and starts when you log in. **⏰ Alarms** in the status bar (Alt+Shift+L) lists every alarm ringing, snoozed or to come.
 
 **Worth setting up next**
 

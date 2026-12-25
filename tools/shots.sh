@@ -9,6 +9,7 @@ shot() { # name sample [script]
   local d="$TMP/$1"; rm -rf "$d"
   if [ "$2" = empty ]; then mkdir -p "$d"; else node tools/sample-data.js "$d" "$2" >/dev/null; fi
   cp test/reminderfox-addon-sample.ics "$d/addon-sample.ics"   # for the import dialog
+  [ -n "${BREAK:-}" ] && node tools/break-files.js "$d" "$BREAK"   # a damaged file, or alarms missed for days
   tools/screenshot.sh "$d" "$OUT/$1.png" ${3:+tools/ui/shots/$3} | grep saved
 }
 shot 01-reminders-upcoming basic
@@ -36,6 +37,10 @@ for n in 26-settings-alarms 27-settings-display 28-settings-lists 29-settings-da
 done
 shot 47-import-dialog basic 47-import-dialog.js
 for n in 51-month-show-completed 52-settings-columns 53-reminders-columns-hidden 54-manage-reminders 55-lists-order 56-theme-editor 57-custom-theme 58-week-view 59-day-view; do shot "$n" basic "$n.js"; done
+# alarms missed while the app was closed (the alarm window's picture is kept), a damaged file, changes not saved yet (0.9.6)
+BREAK=missed shot 60-alarm-missed basic; mv "$OUT/60-alarm-missed-alarm.png" "$OUT/60-alarm-missed.png" 2>/dev/null
+BREAK=cut shot 61-file-damaged basic
+shot 62-not-saved basic 62-not-saved.js
 # languages: German, Japanese settings, Arabic right to left (RF_LANG sets the language for one run)
 RF_LANG=de shot 48-german-reminders basic
 RF_LANG=ja-JP shot 50-japanese-settings basic 27-settings-display.js

@@ -1,12 +1,12 @@
-# ReminderFoxAgain 0.9.5.2 — Developer's Guide
+# ReminderFoxAgain 0.9.6 — Developer's Guide
 
-Nov 3, 2026 · David
+Dec 25, 2026 · David
 
-This guide is the reference for working on the ReminderFoxAgain 0.9.5.2 code. ReminderFoxAgain ships as a Thunderbird add-on (the main platform) and as an Electron desktop app; both run the same pages in `src/ui` and the same modules in `src/core`. This guide covers the add-on's host, the Store's data API, the desktop main process, every `window.rf` call, the renderer components and the test tools. The Technical System Design document explains why things are built this way; this guide says how to change them.
+This guide is the reference for working on the ReminderFoxAgain 0.9.6 code. ReminderFoxAgain ships as a Thunderbird add-on (the main platform) and as an Electron desktop app; both run the same pages in `src/ui` and the same modules in `src/core`. This guide covers the add-on's host, the Store's data API, the desktop main process, every `window.rf` call, the renderer components and the test tools. The Technical System Design document explains why things are built this way; this guide says how to change them.
 
 ## 1. Setup and layout
 
-You need Node.js 22. The runtime dependency is `ical.js` 2.2.1; the dev dependencies are Electron 44.10.2 and `@electron/packager` 20.3.0. The UI checks need Xvfb, and the installer tests need PowerShell 7 (`pwsh`).
+You need Node.js 22. The runtime dependency is `ical.js` 2.2.1; the dev dependencies are Electron 44.13.3 and `@electron/packager` 20.3.1. The UI checks need Xvfb, and the installer tests need PowerShell 7 (`pwsh`).
 
 ```
 npm ci
@@ -31,7 +31,14 @@ node tools/sample-data.js /tmp/rf basic   # or: bills
 
 To try a change without installing: build, then in Thunderbird Tools → Developer Tools → Debug Add-ons → Load Temporary Add-on… → `dist/thunderbird/manifest.json`. A new `window.rf` call is added in three places: the desktop `src/main.js` (ipcMain.handle) and `src/preload.js`, and the host core's channel table; `bridge.js` forwards every channel by name. Desktop-only settings are hidden in the add-on by `tb.css`; a feature that needs email is shown only when the host says it is Thunderbird (`document.documentElement.dataset.host`).
 
-Shared modules used by both hosts: `src/core/store.js`, `src/core/alarmlist.js` (the Alarms view: `listAlarms`, `keepDismissed`) and `src/core/subscriptions.js` (`createSubscriptions`, `subscriptionChannels`, `guardReadOnly`, `isSubUid`).
+Shared modules used by both hosts:
+
+- `src/core/store.js`: the reminders and lists (section 2).
+- `src/core/alarmlist.js`: what is ringing now (`dueAlarms`), answering it (`dismissAlarm`, `snoozeAlarm`), the Alarms view (`listAlarms`) and the alarm keys (`alarmKey`, `keyParts`, `upgradeKeys`, `keepDismissed`).
+- `src/core/startup.js` (0.9.6): opening the files at the start, damaged ones included (`openFiles`), and what the person is told about them (`noteTexts`).
+- `src/core/subscriptions.js`: `createSubscriptions`, `subscriptionChannels`, `guardReadOnly`, `isSubUid`.
+
+`src/host/diskfiles.js` (0.9.6) is the desktop app's own: `writeAtomic`, `readOrNull` and `folderFiles`, the data folder as `openFiles` wants it. A new shared module also has to be named in `thunderbird/build.js` (`MODULES`), which bundles `host.js`.
 
 ### macOS and Linux builds (0.9.0)
 
@@ -40,8 +47,8 @@ Both build on Linux and give the same SHA-256 hashes on every run.
 ```sh
 ./build-linux.sh   # dist/release-linux/: .tar.gz and .deb for x64 and arm64 (ARCHS=x64 for one)
 ./build-macos.sh   # dist/release-macos/: one universal .zip (Apple silicon + Intel)
-tools/test-linux-install.sh dist/release-linux/ReminderFoxAgain-0.9.5.2-linux-x64.tar.gz
-python3 tools/check-macos-app.py dist/macos/universal/ReminderFoxAgain.app 0.9.5.2
+tools/test-linux-install.sh dist/release-linux/ReminderFoxAgain-0.9.6-linux-x64.tar.gz
+python3 tools/check-macos-app.py dist/macos/universal/ReminderFoxAgain.app 0.9.6
 ```
 
 - **Linux:** `build/linux/` holds `install.sh`, `uninstall.sh`, the menu entry, the icons and the .deb's `postinst`, `postrm` and AppArmor profile. The .deb installs to `/opt/ReminderFoxAgain`, links `/usr/bin/reminderfoxagain` and makes `chrome-sandbox` setuid root. The tarball installs per user under `~/.local`, and its launcher adds `--no-sandbox` only where unprivileged user namespaces are off.
@@ -60,8 +67,8 @@ python3 tools/check-macos-app.py dist/macos/universal/ReminderFoxAgain.app 0.9.5
 | `src/ui/alarm.html`, `alarm.js` | Alarm window |
 | `src/ui/slider.html`, `slider.js` | Reminder pop-up |
 | `assets/` | `icon.png`, `icon.ico`, `tray.png` |
-| `test/store.test.js`, `test/index.js`, `test/reminderfox-addon-sample.ics` | Unit tests and the real add-on sample |
-| `tools/` | Sample data, UI checks (`ui/`), screenshot scripts (`ui/shots/`), installer tests |
+| `test/*.test.js`, `test/index.js`, `test/fake-host.js`, `test/reminderfox-addon-sample.ics` | Unit tests, a stand-in for Thunderbird (files in a Map, a clock the test moves) and the real add-on sample |
+| `tools/` | Sample data, damaged sample data (`break-files.js`), UI checks (`ui/`), screenshot scripts (`ui/shots/`), installer tests |
 | `installer/` | Setup template, `fill-setup.sh`, the .bat |
 | `build.sh` | Deterministic release build |
 | src/ui/i18n.js | Languages (34, native names, RTL), resolve(), and the translator: t(), plurals, ordinals, pattern and structural fallbacks. Loaded by main.js and every page |
@@ -82,12 +89,18 @@ python3 tools/check-macos-app.py dist/macos/universal/ReminderFoxAgain.app 0.9.5
 | RF\_LANG=\<code> | Force a language (de, fr, ar, ja-JP…), ignoring the setting and the system locale |
 | RF\_I18N\_COLLECT=\<file> | Append every text a page shows without a translation (one JSON string per line) |
 | LANG / LC\_ALL | The system locale Electron reports on Linux, for the system-language runs (LANG=fr\_FR.UTF-8) |
+| `RF_ASK=1,0` | Answers the question asked when the files can't be opened (1 = Try again, 0 = Quit) and prints it as `RF_ASKED […]` |
+| `RF_OPEN_WAIT=<ms>` | The wait between the tries to open the files (250) |
 
 ## 2. The Store (`src/core/store.js`)
 
-`new Store(text)` parses an iCalendar string (empty text makes an empty calendar) and indexes items by UID as `{master, exceptions[]}`. It exports `{ Store, DEFAULT_LIST, describeRecur, dayKey, timeKey, parseCalendars, expandAges }`.
+`new Store(text)` parses an iCalendar string (empty text makes an empty calendar) and indexes items by UID as `{master, exceptions[]}`. It exports `{ Store, DEFAULT_LIST, describeRecur, dayKey, timeKey, parseCalendars, expandAges, … }`.
 
 The rule that matters most: **edit components, never rebuild them.** `upsert()` changes only the properties the editor owns and leaves the rest of the component alone, so imported and add-on properties survive. All times in and out are epoch ms or local `YYYY-MM-DD` / `HH:MM` keys. For tests, set `store.clock = () => <ms or Date>`; every “now” inside the store (LAST-MODIFIED, completion, archive stamps, remind-until-completed) goes through `_now()`.
+
+**An edit keeps what it doesn't change (0.9.6).** `upsert()` compares the DTO with what `get()` gives for the item. An unchanged start, end, repeat or priority stays exactly as the file has it, time zone included; code that writes another date property has to compare first in the same way. `timeLike(like, day, time)` makes a new time in the zone the item had, and `_followStart()` takes the dates deleted, listed or changed one by one (`EXDATE`, `RDATE`, `RECURRENCE-ID`) along when the series moves.
+
+**What is remembered per item (0.9.6).** An item keeps its dates, its ticks and its repeat text, because working them out with ical.js took most of the time of every list and alarm check. `_forget(it)` drops them: **call it in every method that changes a date, repeat or tick property**, before anything in that method asks for dates again. `_iter(it, fn)` goes over the dates (`OneDate`: `startMs`, `endMs`, `allDay`, and `startT` / `endT` when ical.js needs them). The hosts call `checkZone()` with every alarm check; it forgets all dates when the computer has moved to another time zone. `test/remember.test.js` makes 640 random changes and compares every answer with a fresh reading of the file, which finds a forgotten `_forget`.
 
 ### The item DTO (`get(uid)`, `list()`, `upsert(dto)`)
 
@@ -97,7 +110,7 @@ The rule that matters most: **edit components, never rebuild them.** `upsert()` 
 | `kind` | `'event'` \| `'todo'` | VEVENT / VTODO; changing it converts the component |
 | `summary`, `notes`, `location`, `url` | string | `display` = summary with `<1960>` ages expanded for the current year (read-only) |
 | `categories` | string\[\] |  |
-| `important` | boolean | PRIORITY 1 |
+| `important` | boolean | PRIORITY 1; a file's own level (2–9) stays unless the star is changed (0.9.6) |
 | `allDay`, `date`, `time` | bool, `YYYY-MM-DD` \| null, `HH:MM` \| null | `date: null` = undated to-do |
 | `endDate`, `endTime` | key \| null | Events only; all-day ends are inclusive in the DTO, exclusive in the file |
 | remind | object \| null | To-dos (0.4.0): {start: 'before'\|'date', days, date, at: 'HH:MM', every: 'once'\|'day'\|'2days'\|'week'\|'2weeks'\|'month', afterDue}. When set, alarm is null; stored as X-REMINDERFOXAGAIN-REMIND plus a standard VALARM for other apps. date on a to-do is its due-by date. |
@@ -109,9 +122,9 @@ The rule that matters most: **edit components, never rebuild them.** `upsert()` 
 | `untilDone`, `showInTooltip` | boolean | Add-on flags |
 | `order` | number \| null | X-APPLE-SORT-ORDER |
 | `archivedAt`, `archiveReason` | ms \| null, string | Set only in the archive store |
-| `timezone` | string \| null | TZID of an imported start (read-only) |
+| `timezone` | string \| null | TZID of an imported start (read-only); an edit keeps it (0.9.6) |
 
-**To-do reminder plans (0.4.0).** The helpers are `normRemind(r)` (validate), `readRemind(c)` / `writeRemind(c, r)`, `remindFirst(r, dueKey)` and `remindAt(first, k, step)` (the k-th fire on the local clock), and `writeRemindAlarm(c, r, dueKey, summary)` (the interoperable VALARM). `Store._remindFires(it, r, from, to)` returns the latest fire in a window, and `alarms()` emits it with key `uid|dueMs|fireAt` and `remind: true`. Converting a to-do to a reminder is `upsert({...dto, kind: 'event', date, time, allDay, alarm, remind: null, list: null})`.
+**To-do reminder plans (0.4.0).** The helpers are `normRemind(r)` (validate), `readRemind(c)` / `writeRemind(c, r)`, `remindFirst(r, dueKey)` and `remindAt(first, k, step)` (the k-th fire on the local clock), and `writeRemindAlarm(c, r, dueKey, summary)` (the interoperable VALARM). `Store._remindFires(it, r, from, to)` returns the latest fire in a window, and `alarms()` emits it with key `uid|due|fireAt` and `remind: true`. Converting a to-do to a reminder is `upsert({...dto, kind: 'event', date, time, allDay, alarm, remind: null, list: null})`.
 
 In the renderer, the editor's `#edRemindBox` replaces `#edAlarmRow` for to-dos. The functions are `legacyRemind()` (an old single alarm → “once, N days before”), `renderRemind()`, `readRemindUI()`, `remindSummary()` and `showRemindParts()`. `buildEditorDto()` is shared by Save and **Schedule as a reminder…** (`__rfx.askSchedule(dto)`, which resolves to true when converted). The list shows the plan with `remindShort()` and `remindTitle()`.
 
@@ -134,14 +147,17 @@ They may also carry `past`, `history`, `carried`, `overdueSince` and `occStart`.
 | `occurrences(from, to, {includeTodos=true, now})` | rows | Everything overlapping \[from, to), with carried rows on today |
 | `nextOccurrences(from, {count=1, now})` | rows | The next `count` occurrences per item that start before `until` (default 366 days ahead; the next one is always kept), plus past one-offs marked `past` |
 | `completedHistory(before)` | rows | Past occurrences of repeating reminders. `completedHistory(before)`: up to the last ticked one (views). `completedHistory(before, {since})`: every occurrence from `since` (null = series start), ticked or not, plus older ticked ones (All and Past, 0.3.1) |
-| `alarms(from, to, {now})` | alarm rows | `{key: 'uid\|start\|at', uid, start, at, summary, …}` for alarms firing in \[from, to) |
+| `alarms(from, to, {now, uids})` | alarm rows | `{key: 'uid\|start\|at', uid, start, at, summary, …}` for alarms firing in \[from, to); `uids` (a Set) looks only at those items |
+| `has(uid)` / `isDone(uid, occStart)` | boolean | Whether the item exists; whether that occurrence is ticked (0.9.6) |
+| `alarmKeyOf(uid, start, at)` | key \| null | The key `alarms()` gives an item's alarm at these times (0.9.6) |
+| `checkZone()` | boolean | True, and all dates are worked out again, when the computer has moved to another time zone (0.9.6) |
 | `syncUntilDone(now)` | boolean | Keep the RUC flag at 1 or 2; true if something changed |
 | `tooltipTodos(now)` | DTO\[\] | Open “show in tooltip” to-dos, undated or due within 15 days |
 | `categories()` / `todoLists()` | string\[\] | In use; lists start with the main list |
 | `categoryCounts()` / `listCounts()` | `{name: n}` | For the managers |
 | `renameCategory(from, to)` | n | Rename or merge; `to = ''` removes |
 | `renameList(from, to)` / `moveToList(uid, list)` | n / uid | Lists; moving an event makes it a to-do, moving a to-do changes only its list |
-| `duplicate(uid, {list, suffix}) / removeListItems(name)` | new uid / n | An exact copy (master + exceptions) under a new UID, not completed; on another list with list, right after the original in My order without it. removeListItems deletes a list's to-dos |
+| `duplicate(uid, {list, suffix})` / `removeListItems(name)` | new uid / n | An exact copy (master + exceptions) under a new UID, not completed; on another list with list, right after the original in My order without it. removeListItems deletes a list's to-dos |
 | `setOrder(uids)` | n | Numbers the given to-dos 1, 2, 3… (only changed ones are touched) |
 | `extract(uid)` / `insert(data, {archived, reason})` | data / uid | Move an item whole (components as jCal, plus the time zones it uses) between stores |
 | `finishedBefore(cutoff)` | DTO\[\] | Candidates for “Archive finished items” |
@@ -162,15 +178,21 @@ const week = s.occurrences(new Date(2026, 9, 5), new Date(2026, 9, 12));
 
 ## 3. The main process (`src/main.js`)
 
-The main process owns two Store instances, `store` (lists) and `archive` (only what earlier versions left; archiveToList() empties it on start), plus the `state` object saved as `state.json`. Every handler that changes data ends in `changed()`, which saves, broadcasts `data:changed`, refreshes the tray and runs `checkAlarms()`.
+The main process owns two Store instances, `store` (lists) and `archive` (only what earlier versions left; archiveToList() empties it on start), plus the `state` object saved as `state.json`. Every handler that changes data ends in `changed()`, which saves, broadcasts `data:changed`, refreshes the tray and runs `checkAlarms()`. A write that fails doesn't fail the change (0.9.6): `saved(what, err)` notes it, tells the windows (`save:state`), and `saveAgain()` writes it with the next alarm check.
 
 ### Start-up order
 
-`loadState()` → `loadData()` → `loadArchive()` → archiveToList() → `applyNativeTheme()` → `setupIpc()` → `applyLoginItem()` → `createTray()` → `createMain(!--hidden)` → `checkAlarms()` (then every 15 s) → `armSlider()`, with the pop-up 8 s later. Then `powerMonitor` resume and unlock hooks. `RF_SCREENSHOT` switches to `screenshotMode()`.
+`openData()` → `archiveToList()` → `applyNativeTheme()` → `setupIpc()` → `applyLoginItem()` → `buildAppMenu()` (macOS) → `createTray()` → `createMain(!--hidden)` → `checkAlarms()` (then every 15 s) → `armSlider()`, with the pop-up 8 s later. Then `powerMonitor` resume and unlock hooks. `RF_SCREENSHOT` switches to `screenshotMode()`.
+
+`openData()` (0.9.6) reads `state.json`, `reminders.ics` and `archive.ics` through `openFiles()`, before anything is decided or written:
+
+- **A damaged file** is kept as `<file>.unreadable`, and the newest good copy in `backups/` is used. The notes become `meta().loadError`, which the window shows in a dialog.
+- **A file that can't be read just now** (another program has it open) makes `openFiles()` reject. The desktop app waits, tries again and then asks (Try again / Quit). The add-on's host keeps trying every 15 s; meanwhile `closed` is set, and `call()` refuses every channel that isn't in `WHILE_CLOSED`.
+- `upgradeState()` brings an older `state.json` up to date, and `upgradeKeys()` its alarm keys.
 
 ### Settings (`state.settings`)
 
-Defaults live in `DEFAULT_SETTINGS`. `loadState()` merges saved values over them and upgrades old shapes. `settings:set` merges a patch, saves, applies side effects, and broadcasts `settings:changed` to every window.
+Defaults live in `DEFAULT_SETTINGS`. `upgradeState()` merges saved values over them and upgrades old shapes. `settings:set` merges a patch, saves, applies side effects, and broadcasts `settings:changed` to every window.
 
 | Key | Default | Used by |
 | --- | --- | --- |
@@ -187,8 +209,8 @@ Defaults live in `DEFAULT_SETTINGS`. `loadState()` merges saved values over them
 | `dateFormat`, `timeFormat` | `''`, `''` | `RF.setFormats`; tray times |
 | `sidePanel`, `miniMonths`, `mapService` | true, 1, `google` | Main window |
 | `todayLabel`, `upcomingLabel`, `tooltipUpcoming` | `[time]  [reminderDesc]`, `[shortMonth] [date]  [reminderDesc]`, true | Tray tooltip |
-| `list``s`, `categories`, `views` | \[\], \[\], \[\] | Lists, categories and views made in the app (lists in dropdown order; the add-on's are added on import) |
-| `repeatAhead`, `hideRepeating`, `hideCompleted``  (the Reminders toolbar's Show completed, inverted), todoSort (manual, date, time, summary, important, completed, repeat, category, alarm) ` | m12, false, false, `date` | Reminders and To-do tabs; plus pastRepeatDays (default all; or 730, 365, 90): how far back All and Past list past occurrences of repeating reminders |
+| `lists`, `categories`, `views` | \[\], \[\], \[\] | Lists, categories and views made in the app (lists in dropdown order; the add-on's are added on import) |
+| `repeatAhead`, `hideRepeating`, `hideCompleted` (the Reminders toolbar's Show completed, inverted), `todoSort` (manual, date, time, summary, important, completed, repeat, category, alarm) | m12, false, false, `date` | Reminders and To-do tabs; plus pastRepeatDays (default all; or 730, 365, 90): how far back All and Past list past occurrences of repeating reminders |
 | remColumnsHidden, todoColumnsHidden (0.8.0), customThemes (0.8.1) | \[\], \[\], \[\] | Your own themes ({id, name, bg, surface, ink, accent, star}; theme 'custom:\<id>'); the columns hidden in the Reminders tab and in the lists (ids chk, imp, date, day, time, repeat, cat, alarm) |
 | `welcomeDone`, `trayHintShown`, `themeVersion` | — | One-time flags |
 
@@ -196,7 +218,7 @@ Defaults live in `DEFAULT_SETTINGS`. `loadState()` merges saved values over them
 
 | Area | Functions |
 | --- | --- |
-| Files | `writeAtomic`, `loadData`, `saveData`, `loadArchive`, `saveArchive`, `backupIfNeeded(file, prefix)`, `loadState`, `saveState(now)` |
+| Files | `openData`, `askStart(message, detail)`, `upgradeState(s)`, `saveData`, `saveArchive`, `saveState(now)`, `saved(what, err)`, `saveAgain`, `backupIfNeeded(file, prefix, ext)`; `writeAtomic` is in `src/host/diskfiles.js` |
 | Archive | `archiveToList()` → n: moves anything in `archive.ics` into the “Terminated or Suspended” list (a copy in backups first, the lists written first); runs on start and after every restore |
 | Lists and categories | `orderedLists()` (main list, then `settings.lists`, then others A–Z), `allCategories()`, `meta()` |
 | Windows | `createMain`, `showMain`, `createAlarmWin`, `showSlider(force)`, `armSlider`, `applyZoom`, `applyNativeTheme`, `secure(win)`, `webPrefs()` |
@@ -209,9 +231,12 @@ Defaults live in `DEFAULT_SETTINGS`. `loadState()` merges saved values over them
 
 ### Alarm keys and state
 
-- Calendar alarm key: `uid|occurrenceStartMs|fireAtMs`. Quick alarm key: `quick|<id>|<atMs>`.
-- `state.dismissed[key] = ms`, pruned after 7 days.
-- `state.snoozed[key] = {until, alarm}`. The copy of the alarm row lets a snoozed alarm come back even if the item's alarm changed.
+- Calendar alarm key: `uid|occurrenceStart|fireAt`. A time that follows the clock on the wall is written as that (`20261020T090000`), one that belongs to a time zone in epoch ms (0.9.6), so an answered alarm stays answered when the computer changes time zone. Take a key apart with `keyParts(key)`, never with `split('|')`. Quick alarm key: `quick|<id>|<atMs>`.
+- `state.waiting[key] = 1`: it rang, or was missed, and isn't answered yet. It stays until it is, however long that takes (0.9.6).
+- `state.lastCheck`: when alarms were last looked at (kept to the hour). What fell due since then rings at the next start (0.9.6).
+- `state.dismissed[key] = ms`, pruned after 7 days, or later while the alarm could still count as new.
+- `state.snoozed[key] = {until, alarm}`. The copy of the alarm row lets a snoozed alarm come back even if the item's alarm changed. `under` names the card an alarm was folded into.
+- One reminder is one card: `dueAlarms()` folds dates of it that are over into its newest card. `earlier` holds their starts (“Also missed: …”), `folded` their keys, which `dismissAlarm()` and `snoozeAlarm()` answer together with it.
 - `shownKeys` (memory only) stops the same alarm re-opening the window on every 15-second check.
 
 ## 4. The IPC interface (`window.rf`)
@@ -225,7 +250,7 @@ Calls that take a file path (`importPath`, `importPaths`, `previewImport`, `back
 | Method | Channel | Arguments → returns |
 | --- | --- | --- |
 | `range(from, to, opts)` | `data:range` | ms, ms, `{includeTodos}` → rows |
-| `next(from, opts)` | `data:next` | ms, `{count`, until} → rows; app.js passes repeatOpts() from settings.repeatAhead |
+| `next(from, opts)` | `data:next` | ms, `{count, until}` → rows; app.js passes `repeatOpts()` from `settings.repeatAhead` |
 | `history(before)` | `data:history` | ms, `{tickedOnly}` → past rows of repeating reminders; main applies `settings.pastRepeatDays` unless `tickedOnly` |
 | `all()` / `get(uid)` | `data:all` / `data:get` | → DTO\[\] / DTO \| null |
 | `save(dto)` | `data:save` | DTO → uid |
@@ -234,7 +259,7 @@ Calls that take a file path (`importPath`, `importPaths`, `previewImport`, `back
 | `moveToList(uid, list)` | `data:moveToList` | → uid |
 | `duplicate(uid, opts)` | `data:duplicate` | → new uid; opts {list, suffix}; a new list name is added to settings.lists |
 | `setOrder(uids)` | `data:order` | uid\[\] in display order → true |
-| `meta()` | `data:meta` | → `{categories, todoLists, settings, suspend, listCounts, categoryCounts, dataFile, count, archiveCount, archiveFile, loadError, version, archiveMoved}` |
+| `meta()` | `data:meta` | → `{categories, todoLists, settings, suspend, listCounts, categoryCounts, dataFile, count, archiveCount, archiveFile, loadError, loadFiles, closed, saveProblem, version, archiveMoved}`. `loadFiles`: which files `loadError` is about; `closed`: they can't be opened yet; `saveProblem`: the last changes aren't saved (0.9.6) |
 
 ### Lists, categories
 
@@ -255,7 +280,7 @@ Calls that take a file path (`importPath`, `importPaths`, `previewImport`, `back
 | `chooseSound()` / `soundData()` | `sound:choose` / `sound:data` | → settings / data URL \| null |
 | `backupNow(choose)` | `backup:now` | true also asks where to save a copy → path |
 | `backupList()` / `backupDescribe(file)` / `backupChoose()` | `backup:*` | → `{name, path, modified, size, items, archived, kind, error}` (list, one, or picked) |
-| `backupRestore(file)` | `backup:restore` | → `{items,` moved, list, safety} (moved = archived items put on the list) |
+| `backupRestore(file)` | `backup:restore` | → `{items, moved, list, safety}` (moved = archived items put on the list) |
 | `openBackups()` | `backup:openFolder` |  |
 | pickIcs(kind) | ics:pick | 'any' (one or more files) \| 'old' (one reminderfox.ics) → paths \| null |
 | previewImport(files) | ics:preview | paths → {files, events, todos, existing, duplicates, current} |
@@ -281,7 +306,7 @@ Calls that take a file path (`importPath`, `importPaths`, `previewImport`, `back
 | --- | --- | --- |
 | `alarmsList(days)` | `alarms:list` | 1 \| 7 \| 30 \| 365 → `[{key, uid, summary, when, status: ringing\|snoozed\|upcoming\|skipped, until?, quick?}]` |
 | `unskipAlarm(key)` | `alarm:unskip` | an alarm key skipped ahead of time → true |
-| `subsList()` | `subs:list` | → `[{id, url, name, color, refreshHours, showList, showMonth, updated, error, count}]` |
+| `subsList()` | `subs:list` | → `[{id, url, name, color, refreshHours, showList, showMonth, updated, error, count, tried, fails}]`; after a failure it is tried again in 1, 5, 15, then every 30 minutes (`RETRY`, 0.9.6) |
 | `subsAdd({url})` | `subs:add` | an https://, http:// or webcal:// address → the new subscription (fetched once) |
 | `subsUpdate(id, patch)` / `subsRemove(id)` / `subsRefresh(id)` | `subs:update` / `subs:remove` / `subs:refresh` | name, color, refreshHours, showList, showMonth; refresh with no id refreshes all |
 | `subsRange(from, to, view)` / `subsNext(from, opts, view)` | `subs:range` / `subs:next` | as `range`/`next`, for `'list'` or `'month'`: the subscribed occurrences shown there, uids `sub:<id>:<uid>`, `readOnly: true` |
@@ -303,11 +328,12 @@ Every write channel calls `guardReadOnly(uid)` first, so a subscribed item can't
 | `ui:edit` | `{uid, start}` | Alarm Open, or a pop-up item clicked |
 | `ui:quick` / `ui:suspend` | — | Tray menu items, or Open on a quick alarm |
 | `slider:update` | `{today, upcoming, settings}` | The pop-up is shown again |
+| `save:state` | true \| false | A change couldn't be written to the disk (the `#notSaved` bar shows) / everything is saved again (0.9.6) |
 
 ### Adding a call
 
 1. Add `handle('area:verb', (e, …args) => …)` inside `setupIpc()` in `main.js`. Validate the arguments there, and call `changed()` if data changed.
-2. Add `verb: (…args) => call('area:verb', …args)` to the object in `preload.js`. For a new event, add its name to `CHANNELS`.
+2. Add `verb: (…args) => call('area:verb', …args)` to the object in `preload.js`. For a new event, add its name to `CHANNELS` there and in `thunderbird/bridge.js`. A call that only looks, and changes nothing, may also go in the host core's `WHILE_CLOSED`.
 3. Call it from the page as `await guard(window.rf.verb(…))`.
 
 ## 5. Renderer components
@@ -325,7 +351,7 @@ The pages are plain HTML, CSS and JavaScript, with no framework or bundler. Each
 | `setHTML(el, html)`, `addHTML(el, where, html)` | Put HTML into the page without `innerHTML` (0.9.4): parsed off the page by `DOMParser`, cleaned (no `script`, `iframe`, `object`, SVG animation and the like, no `on…` attributes, only safe links), then moved in; table rows and options are parsed inside a table or select. Never assign `innerHTML` or call `insertAdjacentHTML`: Mozilla's checker flags it, `tools/ui/safe-html.js` checks the cleaning, and `tools/ui/injection.js` checks that markup in the data stays text in every view and dialog. |
 | `THEMES`, `applyTheme(id)` | Theme list with swatches; sets `data-theme` on `<html>` |
 | `snooze` | `seconds(amount, unit)`, `untilSeconds(text, now)`, `label`, `fromSettings`, `UNITS`, `MAX` |
-| `TONES, playTone(id), chime(), playSound(url, tone), stopSound(``)` | The built-in sounds; playSound(url, tone) plays a data URL or, without one, the built-in tone, and resolves when it ends or is stopped; stopSound() stops it; TONES lists the five sounds (id, label, dur, draw(ctx, out, t0)) |
+| `TONES`, `playTone(id)`, `chime()`, `playSound(url, tone)`, `stopSound()` | The built-in sounds; playSound(url, tone) plays a data URL or, without one, the built-in tone, and resolves when it ends or is stopped; stopSound() stops it; TONES lists the five sounds (id, label, dur, draw(ctx, out, t0)) |
 | `expandAges(summary, year)` | `<1960>` → “66th”, `<1960#>` → “66” |
 | T(text, vars) | Translate composed text: T('{n} reminders', {n: 3}), T('Due by {date}', {date}). Plain text in the markup needs nothing: i18n-dom.js translates it |
 | LOCALE | The date locale from i18n.dateLocale (validated), used by every formatter |
@@ -337,7 +363,7 @@ The state object `S` holds `tab` (`reminders`, `todos` for the List dropdown, `m
 | Part | Key functions |
 | --- | --- |
 | Utilities | `toast(msg, ms, action)`, `guard(p)`, `confirmDlg(title, html, buttons)` (resolves with the clicked button's value), `message(title, html)` |
-| Meta | `loadMeta()` → `renderFilterOptions()` (built-in filters + the “Saved filters” optgroup + “Manage reminders…”), applyColumns() (hide-\<id> classes on #listView), `renderListPicker(open) (the List dropdown with open counts; markPickedList() puts “List: ” before the chosen entry, from each option's data-label)`, `renderAlarmState()` |
+| Meta | `loadMeta()` → `renderFilterOptions()` (built-in filters + the “Saved filters” optgroup + “Manage reminders…”), applyColumns() (hide-\<id> classes on #listView), `renderListPicker(open)` (the List dropdown with open counts; `markPickedList()` puts “List: ” before the chosen entry, from each option's data-label), `renderAlarmState()` |
 | Counts and badge | `updateCounts()`, `updateBadge()` (canvas → `rf.setBadge` when the count changes) |
 | Tabs | `setTab(tab)`, `renderMain(reason)`; `todoTab()`, `curList()`, showList(name), pickList(value); selectTr() calls updateTodoActs(), which enables the Duplicate / Move to / Copy to / Delete row; #todoList sits in the tab bar as the Lists tab, and mousedown or Enter/Space/arrow keys on it switch to that tab |
 | Reminders | `reminderRows()` (filter, view, category, repeat count, hide options; month separators carry a per-month count), `rowHtml(r, opts)`, `renderReminders`, `position` (first-visit scroll to today) |
@@ -348,6 +374,7 @@ The state object `S` holds `tab` (`reminders`, `todos` for the List dropdown, `m
 | Editor | `openEditor({uid, start} \| {kind, date})`, `fillEditor`, `renderRepeat`, `readRepeat`, `renderAlarm`, `currentAlarm`, `saveEditor`. Repeat (0.9.5.2): `#edFreq` holds the original ReminderFox's choices (`YEARLY YEARLY_DAY MONTHLY MONTHLY_DAY WEEKLY BIWEEKLY DAILY`, `MORE` = More repeat options…, hidden `CUSTOM`); `presetLabels()` names each one's day, `dayNth()` gives the week (−1 = last for a 5th), `repFreq()` the real frequency, `presetFor(rp, d)` the choice an item opens on (exact match, else `MORE`) |
 | Settings | `openSettings` (General controls), `setSetting(patch)`, then `FX('fillSettings')` |
 | Refresh | `refresh()` coalesces: `loadMeta` + `renderMain` + `renderSide` + `updateCounts`; it runs on `data:changed` and `settings:changed` |
+| Files (0.9.6) | `renderSaveState()` (the `#notSaved` bar with **Save a copy…**), `tellAboutFiles()` (the message about damaged or closed files, with **Restore from a backup…** when the reminders were lost) |
 
 `window.__rf` exposes `S, openEditor, setTab, selectDay, refresh, renderMain, renderSide, toast, confirmDlg, message, guard, setSetting, goToDate, curList, showList, duplicate, reorder, moveSelected, mapUrl, openMap, renderAlarmState, updateBadge, DEFAULT_LIST, plural, todoTab`. `features.js` and the test scripts use these.
 
@@ -364,14 +391,14 @@ The state object `S` holds `tab` (`reminders`, `todos` for the List dropdown, `m
 | `openLists()` | `#listsDlg`: add, rename or merge, reorder, remove |
 | `openCategories()`, `pickCategories(cur)` | `#catsDlg`; the editor's tick-list picker (`#catPickDlg`) resolves to an array or null |
 | `askMoveToList(dto, {copy})` | `#moveListDlg`: Move to list / Make it a to-do; with copy: Copy to list / Copy to a list (window.rf.duplicate with list) |
-| `askNewList() / addList(name)` | ＋ New list… asks for a name; addList adds an empty list to settings.lists (or finds one that differs only in letter case) and resolves to its name |
+| `askNewList()` / `addList(name)` | ＋ New list… asks for a name; addList adds an empty list to settings.lists (or finds one that differs only in letter case) and resolves to its name |
 | `askText(title, html, value)` | One-line prompt, resolves to text or null |
 | `openGoTo()` | `#gotoDlg` with quick jumps |
 | `openRestore()`, `backupNow(choose)` | `#restoreDlg` backup table, Choose another file, confirm, result |
 
 ### `alarm.js`: alarm window
 
-`update(payload, ring)` renders one `card(a)` per due alarm. Each card has a snooze amount, a unit (`seconds`, `minutes`, `hours`, `until`), Snooze, Open, Done and Dismiss. `validate(card)` enables Snooze; `secondsFor(card)` turns the input into seconds (`untilSeconds` for a time). `ring()` plays the `chosen built-in sound or the user's file, and armResound() repeats it every resoundMinutes; with resoundMinutes −1, ring() loops (play, 1.2 s pause, play) until silence(), which every card action, Snooze all, Dismiss all, – and Esc call, and which also runs when the list empties. window.__rfAlarm = {ring, silence} and window.__rfRinging are there for the UI check``s`. The footer has Snooze all and Dismiss all, and – hides the window.
+`update(payload, ring)` renders one `card(a)` per due alarm. Each card has a snooze amount, a unit (`seconds`, `minutes`, `hours`, `until`), Snooze, Open, Done and Dismiss. `missedText(a)` writes “Also missed: …” from `a.earlier` (0.9.6). `validate(card)` enables Snooze; `secondsFor(card)` turns the input into seconds (`untilSeconds` for a time). `ring()` plays the chosen built-in sound or the user's file, and `armResound()` repeats it every `resoundMinutes`; with −1 it loops (play, 1.2 s pause, play) until `silence()`, which every card action, Snooze all, Dismiss all, – and Esc call, and which also runs when the list empties. `window.__rfAlarm = {ring, silence}` and `window.__rfRinging` are there for the UI checks. The footer has Snooze all and Dismiss all, and – hides the window.
 
 ### `slider.js`: reminder pop-up
 
@@ -429,16 +456,18 @@ The UI speaks the original add-on's 34 languages. English text is the key everyw
 
 | Suite | Command | Passes when |
 | --- | --- | --- |
-| Add-on UI | `thunderbird/test/e2e.sh` (options for `run.js`: `--sample empty\|bills`, `--lang`, `--size`) | Last line `0 problem(s)` (about 920 checks in 0.9.5.2) |
+| Add-on UI | `thunderbird/test/e2e.sh` (options for `run.js`: `--sample empty\|bills`, `--break`, `--lang`, `--size`) | Last line `0 problem(s)` (about 960 checks in 0.9.6) |
 | Add-on lint | `web-ext lint -s dist/thunderbird` | 0 errors (the warnings are Thunderbird-only APIs) |
-| Unit | `for tz in America/Toronto UTC America/Los_Angeles Asia/Kolkata Australia/Sydney Pacific/Auckland Pacific/Honolulu; do TZ=$tz npm test; done` | 65/65 in every zone |
-| UI | `tools/e2e.sh` | Last line `== done: 0 problem(s)` (about 880 checks in 0.9.5.2) |
-| Screens | `tools/shots.sh <outDir>` | 70 PNGs; compare by eye |
-| Installer | `tools/test-setup.sh [pwsh]` | 20/20 |
+| Unit | `for tz in America/Toronto UTC America/Los_Angeles Asia/Kolkata Australia/Sydney Pacific/Auckland Pacific/Honolulu; do TZ=$tz npm test; done` | 90/90 in every zone |
+| UI | `tools/e2e.sh` | Last line `== done: 0 problem(s)` (about 910 checks in 0.9.6) |
+| Screens | `tools/shots.sh <outDir>` | 75 PNGs; compare by eye |
+| Installer | `tools/test-setup.sh [pwsh]` | 22/22 |
 
 ### Unit tests
 
 `test/store.test.js` uses `node:test` and `assert/strict`, and `test/index.js` loads it (Node 22's `node --test test/` needs that). Most tests load `test/reminderfox-addon-sample.ics`, a real add-on file, and set `store.clock` so results don't depend on today. Run them in all seven zones: zones with half-hour offsets and the date line catch all-day and DST bugs.
+
+`test/reliability.test.js` has a test for each fault fixed in 0.9.6 (alarms, damaged and locked files, failed writes, time zones). Tests of the host core use `fakeThunderbird()` from `test/fake-host.js`, whose clock, files and refusals the test controls. `test/remember.test.js` prints the seed of its random changes when it fails; the same seed makes the same changes again.
 
 ### UI checks
 
@@ -464,6 +493,12 @@ const check = (name, got, want) => console.log(`E2E ${name}: ${got} (expected ${
 | view-options.js (0.8.0) | Show completed in Reminders (every Show choice) and Month (off at first), the View section and its button order, column ticks and hidden cells per tab, the Saved filters wording (no “view” in the dialog), Order by every column and its place before Show completed, the five sounds and Continuously until cleared |
 | alarm-continuous.js (0.8.0, alarm window) | The continuous sound keeps ringing after a sound ends, stops on Open and on hiding the window, not on an invalid snooze, restarts on a new alarm, runs once at a time, and does not loop for “every 2 minutes” |
 | place-themes.js (0.8.1, bills sample) | Show completed keeps the top row (and replaces a hidden one with the next, not a year away); a mini-calendar day starts Upcoming there, shows the end of Past, still lists just the day in Selected day; your own theme: new, live preview, colours worked out, contrast warning, bad code ignored, name rules, saved under Your themes, Edit then Cancel restores, built-in again, Delete |
+| `alarms-view.js`, `shortcuts.js`, `subscriptions.js`, `month-scroll.js`, `item-colours.js` (0.9.3) | The Alarms view, the Alt+Shift shortcuts, calendar subscriptions (a made-up calendar served by `tools/sample-calendar.js`), the scrollable Month view, item colours |
+| `safe-html.js`, `injection.js`, `keep-place.js`, `day-week.js`, `archive-list.js`, `repeat-choices.js` (0.9.4 to 0.9.5.2) | Cleaned HTML, markup in the data stays text, the Reminders list keeps your place, the Day and Week views, the “Terminated or Suspended” list, the repeat menu |
+| `files-damaged.js`, `files-lost.js`, `files-refused.js` (0.9.6) | A damaged file with and without a backup, and changes that can't be written. `BREAK=damaged` (`--break damaged` for the add-on) damages the sample data first; a page that logs `FILES block` or `FILES free` makes its runner refuse writes, or allow them again |
+| `alarm-missed.js` (0.9.6, alarm window) | Alarms missed while the app was closed: one card for each reminder, “Also missed: …” |
+| `files-closed.js`, `files-opened.js` (0.9.6, add-on) | Storage that can't be read at the start: it is said, nothing can be changed, and the page loads afresh when it works. The desktop app's side is `files-locked` in `tools/e2e.sh` |
+| `no-connections` in `tools/e2e.sh` (0.9.6) | The app contacts no address by itself (from Chromium's network log) |
 
 To run one script, comment out the other `run` lines in `tools/e2e.sh`, or copy its `run()` function. It starts Electron through `tools/console-wrapper.js`, which is what copies the page's `console.log` lines to the output. Rules that keep scripts reliable: wait (`await sleep(300)`) after actions that re-render; look rows up by title, never by position; and accept a minute of rounding for times.
 
@@ -472,7 +507,7 @@ To run one script, comment out the other `run` lines in `tools/e2e.sh`, or copy 
 Suppose you add **“Duplicate to tomorrow”** to the context menu.
 
 1. **Store (if needed).** `Store.duplicate()` already makes the exact copy, and moving its date is an ordinary upsert, so no store change is needed. If one were, add a method and a unit test with `store.clock` set.
-2. **IPC (if needed).** None here: `window.rf.duplicate, window.rf.get` and `window.rf.save` exist.
+2. **IPC (if needed).** None here: `window.rf.duplicate`, `window.rf.get` and `window.rf.save` exist.
 3. **UI.** In `app.js` → `showCtx`, add `<button data-ctx="dupTomorrow">Duplicate to tomorrow</button>`. In the ctx click handler:
 
 ```
@@ -493,18 +528,18 @@ else if (a === 'dupTomorrow') {
 ### Release checklist
 
 1. Bump `version` in `package.json` and `package-lock.json` (two places). The app reads its version from `package.json`.
-2. Update `README.md`: a “New in x.y.z” section and the release file names. After any change to UI text, run node tools/i18n/build.js and a collect run (see Translations in section 5).
+2. Update `CHANGELOG.md` and `README.md` (What's new, and the release file names). After any change to UI text, run `node tools/i18n/build.js` and a collect run (see Translations in section 5).
 3. Run every suite: unit tests in 7 zones, `tools/e2e.sh`, `thunderbird/test/e2e.sh`, web-ext lint, `tools/test-setup.sh` and `tools/shots.sh`.
-4. Run `./build.sh`, `./build-macos.sh`, `./build-linux.sh` and `./build-thunderbird.sh` twice and compare the hashes; every one must match.
-5. Ship the .xpi, `dist/release/*`, the macOS and Linux files together with a source zip (without `node_modules` and `dist`) and the screenshots.
+4. Commit, then run `tools/release.sh` twice and compare the hashes; every one must match. It runs `./build.sh`, `./build-linux.sh`, `./build-macos.sh`, `./build-thunderbird.sh` and `tools/build-prompt-pack.sh`, and puts all 17 files, with `SHA256SUMS.txt`, in `dist/all/`.
+5. Publish them as a GitHub release: the tag `v<version>` on `main`, every file of `dist/all/`, and notes that say what is new and which files each system needs.
 
-A change to the Electron version is a full release: the installer reuses an installed runtime only when its version matches, so users then need the runtime parts.
+A change to the Electron version is a full release: the installer reuses an installed runtime only when its version matches, so users then need the runtime parts. 0.9.6 (44.10.2 → 44.13.3) is one.
 
 ### Conventions
 
 - **Data compatibility first.** Never drop or rewrite properties you don't own. App-only data goes in `state.json`, or in `X-REMINDERFOXAGAIN-*` properties (such as the to-do reminder plan).
-- **Time.** Store code takes “now” from `_now()`. Main-process alarm code passes `now` down. Use local `dayKey` / `timeKey` strings for dates, never `toISOString()` (it's UTC).
-- **Safety.** Write files with `writeAtomic`. Write the receiving file first when moving items. Every IPC handler validates its input.
+- **Time.** Store code takes “now” from `_now()`, and a method that changes dates calls `_forget(it)`. Main-process alarm code passes `now` down. Use local `dayKey` / `timeKey` strings for dates, never `toISOString()` (it's UTC).
+- **Safety.** Write files with `writeAtomic`, and report a failed write with `saved()` instead of throwing the change away. Never treat a file that can't be read as an empty one. Write the receiving file first when moving items. Every IPC handler validates its input.
 - **UI.** Escape user text with `esc()`, and put HTML into the page with `RF.setHTML` / `RF.addHTML`, never `innerHTML`. Call IPC through `guard()`. Use theme tokens instead of fixed colours. Make every control keyboard-reachable, with a `title` or `aria-label`. Keep messages short and in plain words.
 - **Style.** `'use strict'`, IIFEs, 2-space indent, single quotes, no build step. Comments explain why, not what.
 - **Tests.** Every behaviour change gets a unit test or an E2E line. Expected values are written out, never computed the same way as the code under test.
@@ -520,3 +555,4 @@ A change to the Electron version is a full release: the installer reuses an inst
 | `npm test` finds no tests on Node 22 | `node --test test/` needs `test/index.js` to require the test file |
 | Two builds give different hashes | A file's time or order changed; keep `SOURCE_DATE_EPOCH`, the `touch` step and the sorted `zip -X -D` |
 | A change in `styles.css` breaks a theme | Put new rules in `themes.css`, after the base, and use tokens |
+| A list or an alarm shows a date from before a change | The method that changed it doesn't call `_forget(it)`; `test/remember.test.js` finds which one |
