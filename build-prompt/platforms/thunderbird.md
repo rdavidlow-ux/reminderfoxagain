@@ -32,7 +32,7 @@ main process. `browser_specific_settings.gecko`: id `reminderfoxagain@rdavidlow-
 | Open email | The Message-ID in `X-REMINDERFOX-MESSAGEID` (as the original add-on), `messages.query({headerMessageId})`, `messageDisplay.open` |
 | Remind me after sending (Send++) | `compose_action` toggle, `compose.onAfterSend` |
 | Tags | `messages.tags.create` (orange "ReminderFoxAgain"), `messages.update`; removed when the item is done or deleted |
-| Send by email…, Invite people… | `compose.beginNew` with the item as text and an `.ics` (`METHOD:REQUEST`, ORGANIZER from `accounts`/`identities`, ATTENDEEs); `messages.onNewMailReceived` reads `METHOD:REPLY` and records PARTSTAT by UID |
+| Send by email…, Invite people… | `compose.beginNew` with the item as text and an `.ics` (`METHOD:REQUEST`, ORGANIZER from `accounts`/`identities`, ATTENDEEs; `Store.invite`); `messages.onNewMailReceived` reads `METHOD:REPLY` and records PARTSTAT by UID. A repeating meeting is in the computer's time zone, which the file describes, so it keeps its time of day after a clock change; the dates deleted, listed or changed one by one go along (each changed one with ORGANIZER, ATTENDEE, SEQUENCE and DTSTAMP), and the repeat's UNTIL is in UTC. A single meeting is in UTC (0.9.7) |
 | Birthdays | `addressBooks.contacts`, the vCard BDAY → yearly items in the Birthday category, followed on change. When the address books can't be read, or give no contact at all, none is removed (0.9.6) |
 | Import this calendar… (.ics link), subscriptions | `permissions.request({origins:[<that origin>/*]})` (optional_permissions `*://*/*`), then `fetch` (30 seconds and 10 MB at most); webcal:// as https:// |
 
@@ -43,7 +43,7 @@ a compose window.
 ## Build (`build-thunderbird.sh`, `thunderbird/build.js`)
 
 1. Run the unit tests (seven time zones as the desktop build).
-2. Bundle the core, the store, `startup.js`, `alarmlist.js`, `subscriptions.js`, `maildate.js`, ical.js and the locales into `host.js`.
+2. Bundle the core, the store, `zones.js`, `startup.js`, `alarmlist.js`, `subscriptions.js`, `maildate.js`, ical.js and the locales into `host.js`.
 3. Copy `src/ui` into the add-on with `bridge.js`, `tb.js` and `tb.css` added to each page.
 4. Write `manifest.json` (version from `package.json`) and zip `dist/release-thunderbird/ReminderFoxAgain-<ver>-thunderbird.xpi`
    with sorted entries and fixed dates (`SOURCE_DATE_EPOCH=1767225600`), so two builds give the same file.
@@ -52,12 +52,13 @@ a compose window.
 
 - **Unit:** `test/host-core.test.js` and `test/reliability.test.js` run the core with the in-memory adapter of
   `test/fake-host.js`, whose clock the test moves and whose storage can refuse; `test/maildate.test.js` the date, time and
-  place finder. All are in `npm test`.
+  place finder; `test/other-programs.test.js` the invitations. All are in `npm test`.
 - **UI:** `thunderbird/test/e2e.sh` serves the built add-on, opens its background page in Chromium with
   `mock-browser.js` (storage, tabs, windows, browserAction, menus, notifications, commands, permissions, messages and
   tags, compose, addressBooks, accounts), clicks the toolbar button, and runs the desktop's `tools/ui/*.js` scripts in
   the tab and the alarm window, plus `tb-smoke.js` and `tb-welcome.js` for what the add-on does its own way. Last line:
-  `0 problem(s)` (about 960 checks).
+  `0 problem(s)` (about 1,020 checks). Thunderbird has Firefox's engine, so run them there too:
+  `RF_FIREFOX=/path/to/firefox` (0.9.7, with `puppeteer-core`).
 - **Lint:** `web-ext lint -s dist/thunderbird`: 0 errors. Its warnings name only Thunderbird-only APIs and permissions (since 0.9.4 the pages use `RF.setHTML` instead of `innerHTML`).
 - **Real Thunderbird:** install the .xpi (Add-ons and Themes → ⚙ → Install Add-on From File…) or load
   `dist/thunderbird/manifest.json` as a temporary add-on, and check the shortcuts, the welcome import, alarms and the

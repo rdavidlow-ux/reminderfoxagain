@@ -41,6 +41,7 @@ for n in 51-month-show-completed 52-settings-columns 53-reminders-columns-hidden
 BREAK=missed shot 60-alarm-missed basic; mv "$OUT/60-alarm-missed-alarm.png" "$OUT/60-alarm-missed.png" 2>/dev/null
 BREAK=cut shot 61-file-damaged basic
 shot 62-not-saved basic 62-not-saved.js
+shot 63-save-your-changes basic 63-save-your-changes.js   # Escape with something typed (0.9.7)
 # languages: German, Japanese settings, Arabic right to left (RF_LANG sets the language for one run)
 RF_LANG=de shot 48-german-reminders basic
 RF_LANG=ja-JP shot 50-japanese-settings basic 27-settings-display.js

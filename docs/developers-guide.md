@@ -1,8 +1,8 @@
-# ReminderFoxAgain 0.9.6 — Developer's Guide
+# ReminderFoxAgain 0.9.7 — Developer's Guide
 
 Dec 25, 2026 · David
 
-This guide is the reference for working on the ReminderFoxAgain 0.9.6 code. ReminderFoxAgain ships as a Thunderbird add-on (the main platform) and as an Electron desktop app; both run the same pages in `src/ui` and the same modules in `src/core`. This guide covers the add-on's host, the Store's data API, the desktop main process, every `window.rf` call, the renderer components and the test tools. The Technical System Design document explains why things are built this way; this guide says how to change them.
+This guide is the reference for working on the ReminderFoxAgain 0.9.7 code. ReminderFoxAgain ships as a Thunderbird add-on (the main platform) and as an Electron desktop app; both run the same pages in `src/ui` and the same modules in `src/core`. This guide covers the add-on's host, the Store's data API, the desktop main process, every `window.rf` call, the renderer components and the test tools. The Technical System Design document explains why things are built this way; this guide says how to change them.
 
 ## 1. Setup and layout
 
@@ -34,6 +34,7 @@ To try a change without installing: build, then in Thunderbird Tools → Develop
 Shared modules used by both hosts:
 
 - `src/core/store.js`: the reminders and lists (section 2).
+- `src/core/zones.js` (0.9.7): time zones by name, for files that name a zone without describing it. `zoneName(id)` gives the usual name (or null), `namedZone(id)` an `ICAL.Timezone` that takes its clock changes from `Intl`, and `zoneText(id, name, fromYear)` the VTIMEZONE for files that other programs read.
 - `src/core/alarmlist.js`: what is ringing now (`dueAlarms`), answering it (`dismissAlarm`, `snoozeAlarm`), the Alarms view (`listAlarms`) and the alarm keys (`alarmKey`, `keyParts`, `upgradeKeys`, `keepDismissed`).
 - `src/core/startup.js` (0.9.6): opening the files at the start, damaged ones included (`openFiles`), and what the person is told about them (`noteTexts`).
 - `src/core/subscriptions.js`: `createSubscriptions`, `subscriptionChannels`, `guardReadOnly`, `isSubUid`.
@@ -47,8 +48,8 @@ Both build on Linux and give the same SHA-256 hashes on every run.
 ```sh
 ./build-linux.sh   # dist/release-linux/: .tar.gz and .deb for x64 and arm64 (ARCHS=x64 for one)
 ./build-macos.sh   # dist/release-macos/: one universal .zip (Apple silicon + Intel)
-tools/test-linux-install.sh dist/release-linux/ReminderFoxAgain-0.9.6-linux-x64.tar.gz
-python3 tools/check-macos-app.py dist/macos/universal/ReminderFoxAgain.app 0.9.6
+tools/test-linux-install.sh dist/release-linux/ReminderFoxAgain-0.9.7-linux-x64.tar.gz
+python3 tools/check-macos-app.py dist/macos/universal/ReminderFoxAgain.app 0.9.7
 ```
 
 - **Linux:** `build/linux/` holds `install.sh`, `uninstall.sh`, the menu entry, the icons and the .deb's `postinst`, `postrm` and AppArmor profile. The .deb installs to `/opt/ReminderFoxAgain`, links `/usr/bin/reminderfoxagain` and makes `chrome-sandbox` setuid root. The tarball installs per user under `~/.local`, and its launcher adds `--no-sandbox` only where unprivileged user namespaces are off.
@@ -102,6 +103,10 @@ The rule that matters most: **edit components, never rebuild them.** `upsert()` 
 
 **What is remembered per item (0.9.6).** An item keeps its dates, its ticks and its repeat text, because working them out with ical.js took most of the time of every list and alarm check. `_forget(it)` drops them: **call it in every method that changes a date, repeat or tick property**, before anything in that method asks for dates again. `_iter(it, fn)` goes over the dates (`OneDate`: `startMs`, `endMs`, `allDay`, and `startT` / `endT` when ical.js needs them). The hosts call `checkZone()` with every alarm check; it forgets all dates when the computer has moved to another time zone. `test/remember.test.js` makes 640 random changes and compares every answer with a fresh reading of the file, which finds a forgotten `_forget`.
 
+**The dates of an item (0.9.7).** All of them come from `datesOf(comp, start)`: what the rule gives, and the dates listed one by one (`RDATE`; beside those the start counts too), without the deleted ones (`EXDATE`). Don't use ical.js's `RecurExpansion` or `ICAL.Event.iterator()` for this: they leave out the first of dates that are only listed, and bring a deleted date back when one before it doesn't fit the rule. A list item from another program can have a start and a due date. `startOf(c)` is the date it shows on (the due date), `anchorOf(c)` the one that its repeat and its deleted dates count from (the start), and `startAndDue(c)` gives both, or null when there is only one. A rule that ends on a day includes that day (`lastOf()`).
+
+**Time zones in files (0.9.7).** `nameZones()` registers the zones that a file names but doesn't describe when it is read. Text that leaves the app goes through `_asFile(comps, method)`, which describes every zone the items use; `export()` and `invite()` both use it.
+
 ### The item DTO (`get(uid)`, `list()`, `upsert(dto)`)
 
 | Field | Type | Notes |
@@ -111,7 +116,7 @@ The rule that matters most: **edit components, never rebuild them.** `upsert()` 
 | `summary`, `notes`, `location`, `url` | string | `display` = summary with `<1960>` ages expanded for the current year (read-only) |
 | `categories` | string\[\] |  |
 | `important` | boolean | PRIORITY 1; a file's own level (2–9) stays unless the star is changed (0.9.6) |
-| `allDay`, `date`, `time` | bool, `YYYY-MM-DD` \| null, `HH:MM` \| null | `date: null` = undated to-do |
+| `allDay`, `date`, `time` | bool, `YYYY-MM-DD` \| null, `HH:MM` \| null | `date: null` = undated to-do. A to-do with a start and a due date gives the due date (0.9.7) |
 | `endDate`, `endTime` | key \| null | Events only; all-day ends are inclusive in the DTO, exclusive in the file |
 | remind | object \| null | To-dos (0.4.0): {start: 'before'\|'date', days, date, at: 'HH:MM', every: 'once'\|'day'\|'2days'\|'week'\|'2weeks'\|'month', afterDue}. When set, alarm is null; stored as X-REMINDERFOXAGAIN-REMIND plus a standard VALARM for other apps. date on a to-do is its due-by date. |
 | `repeat` | object \| null | `{freq: 'DAILY'\|'WEEKLY'\|'MONTHLY'\|'YEARLY', interval, byday[], mode: 'date'\|'weekday', nth, wd, end: 'never'\|'until'\|'count', until, count}`, or `{custom: true}` for rules the editor can't show (kept as is) |
@@ -143,7 +148,7 @@ They may also carry `past`, `history`, `carried`, `overdueSince` and `occStart`.
 | `get(uid)` / `list()` / `count()` | DTO / DTO\[\] / n | Read |
 | `upsert(dto)` | uid | Create or update; sets LAST-MODIFIED and DTSTAMP |
 | `setCompleted(uid, done, occStart?)` | true \| `'advanced'` | Tick one occurrence; a repeating to-do advances to its next date |
-| `remove(uid, occStart?)` | boolean | Delete an item, or one occurrence of a repeating one (EXDATE) |
+| `remove(uid, occStart?)` | true \| `'occurrence'` \| false | Delete an item, or one occurrence of a repeating one (EXDATE). The item goes with its last date (0.9.7) |
 | `occurrences(from, to, {includeTodos=true, now})` | rows | Everything overlapping \[from, to), with carried rows on today |
 | `nextOccurrences(from, {count=1, now})` | rows | The next `count` occurrences per item that start before `until` (default 366 days ahead; the next one is always kept), plus past one-offs marked `past` |
 | `completedHistory(before)` | rows | Past occurrences of repeating reminders. `completedHistory(before)`: up to the last ticked one (views). `completedHistory(before, {since})`: every occurrence from `since` (null = series start), ticked or not, plus older ticked ones (All and Past, 0.3.1) |
@@ -162,7 +167,9 @@ They may also carry `past`, `history`, `carried`, `overdueSince` and `occStart`.
 | `extract(uid)` / `insert(data, {archived, reason})` | data / uid | Move an item whole (components as jCal, plus the time zones it uses) between stores |
 | `finishedBefore(cutoff)` | DTO\[\] | Candidates for “Archive finished items” |
 | `import(text)` | `{added, updated, skipped}` | Merge by UID; replace only when the incoming copy is newer |
-| `export({kinds, uids})` / `toString()` | string | iCalendar text, CRLF line ends |
+| `export({kinds, uids})` / `toString()` | string | iCalendar text, CRLF line ends. `export()` describes every time zone it uses (0.9.7) |
+| `invite(uid, organizer, emails)` | `{text, attendees}` | An invitation (METHOD:REQUEST) for Thunderbird to send. A repeating meeting is in this computer's time zone, with the dates that were deleted, listed or changed one by one; a single one is in UTC (0.9.7) |
+| `applyReply(text)` | `[{uid, summary, email, name, status}]` \| null | Notes the answers of an invitation reply on the item |
 
 *Example — a repeating reminder in a test:*
 
@@ -231,7 +238,7 @@ Defaults live in `DEFAULT_SETTINGS`. `upgradeState()` merges saved values over t
 
 ### Alarm keys and state
 
-- Calendar alarm key: `uid|occurrenceStart|fireAt`. A time that follows the clock on the wall is written as that (`20261020T090000`), one that belongs to a time zone in epoch ms (0.9.6), so an answered alarm stays answered when the computer changes time zone. Take a key apart with `keyParts(key)`, never with `split('|')`. Quick alarm key: `quick|<id>|<atMs>`.
+- Calendar alarm key: `uid|occurrenceStart|fireAt`. A time that follows the clock on the wall is written as that (`20261020T090000`), one that belongs to a time zone in epoch ms (0.9.6), so an answered alarm stays answered when the computer changes time zone. `state.keyFormat` says how the kept keys are written, and `upgradeKeys()` rewrites older ones once: raise `KEY_FORMAT` when a change makes `alarms()` write some key another way. Take a key apart with `keyParts(key)`, never with `split('|')`. Quick alarm key: `quick|<id>|<atMs>`.
 - `state.waiting[key] = 1`: it rang, or was missed, and isn't answered yet. It stays until it is, however long that takes (0.9.6).
 - `state.lastCheck`: when alarms were last looked at (kept to the hour). What fell due since then rings at the next start (0.9.6).
 - `state.dismissed[key] = ms`, pruned after 7 days, or later while the alarm could still count as new.
@@ -362,7 +369,7 @@ The state object `S` holds `tab` (`reminders`, `todos` for the List dropdown, `m
 
 | Part | Key functions |
 | --- | --- |
-| Utilities | `toast(msg, ms, action)`, `guard(p)`, `confirmDlg(title, html, buttons)` (resolves with the clicked button's value), `message(title, html)` |
+| Utilities | `toast(msg, ms, action)`, `guard(p)`, `confirmDlg(title, html, buttons)` (resolves with the clicked button's value), `message(title, html)`, `listName(l)` (a list's name as it is shown), `keepTyped(d, {save, label, more})` (0.9.7): asks before something typed in the window `d` is lost. Call `start()` once it is filled in, and `await leave()` before you close it or fill it with something else |
 | Meta | `loadMeta()` → `renderFilterOptions()` (built-in filters + the “Saved filters” optgroup + “Manage reminders…”), applyColumns() (hide-\<id> classes on #listView), `renderListPicker(open)` (the List dropdown with open counts; `markPickedList()` puts “List: ” before the chosen entry, from each option's data-label), `renderAlarmState()` |
 | Counts and badge | `updateCounts()`, `updateBadge()` (canvas → `rf.setBadge` when the count changes) |
 | Tabs | `setTab(tab)`, `renderMain(reason)`; `todoTab()`, `curList()`, showList(name), pickList(value); selectTr() calls updateTodoActs(), which enables the Duplicate / Move to / Copy to / Delete row; #todoList sits in the tab bar as the Lists tab, and mousedown or Enter/Space/arrow keys on it switch to that tab |
@@ -376,11 +383,11 @@ The state object `S` holds `tab` (`reminders`, `todos` for the List dropdown, `m
 | Refresh | `refresh()` coalesces: `loadMeta` + `renderMain` + `renderSide` + `updateCounts`; it runs on `data:changed` and `settings:changed` |
 | Files (0.9.6) | `renderSaveState()` (the `#notSaved` bar with **Save a copy…**), `tellAboutFiles()` (the message about damaged or closed files, with **Restore from a backup…** when the reminders were lost) |
 
-`window.__rf` exposes `S, openEditor, setTab, selectDay, refresh, renderMain, renderSide, toast, confirmDlg, message, guard, setSetting, goToDate, curList, showList, duplicate, reorder, moveSelected, mapUrl, openMap, renderAlarmState, updateBadge, DEFAULT_LIST, plural, todoTab`. `features.js` and the test scripts use these.
+`window.__rf` exposes `S, openEditor, setTab, selectDay, refresh, renderMain, renderSide, applyColumns, toast, confirmDlg, message, guard, setSetting, goToDate, curList, showList, listName, keepTyped, scrollToDay, fillThemes, applyTheme, anchorOf, duplicate, reorder, moveSelected, mapUrl, openMap, renderAlarmState, updateBadge, DEFAULT_LIST, plural, todoTab, TIMED_ALARMS`. `features.js` and the test scripts use these.
 
 ### `features.js`: settings sections and feature dialogs
 
-`features.js` uses `window.__rf` and registers `window.__rfx`. `app.js` calls it through `FX(name, …args)`, which does nothing if a name is missing, so the two files stay loosely coupled. `dlg(id, {title, body, foot, cls})` builds or rebuilds a `<dialog>` with that id; `[data-x]` buttons close it.
+`features.js` uses `window.__rf` and registers `window.__rfx`. `app.js` calls it through `FX(name, …args)`, which does nothing if a name is missing, so the two files stay loosely coupled. `dlg(id, {title, body, foot, cls, ask})` makes a new `<dialog>` with that id, unless it is open; `[data-x]` buttons close it. With `ask: true` it asks before something typed in it is lost; call `d.typed.start()` once it is filled in (0.9.7).
 
 | `__rfx` member | Opens or does |
 | --- | --- |
@@ -418,6 +425,7 @@ The UI speaks the original add-on's 34 languages. English text is the key everyw
 
 - Plain text in the markup, and text a script sets with `textContent` or `RF.setHTML`, is translated as it appears by `i18n-dom.js`. Nothing to do, as long as the exact text is in the catalog.
 - Text put together from parts goes through `RF.T()` with placeholders, never string concatenation: `T('{n} reminders', {n})`, `T('Due by {date}', {date: fmt.date(d)})`. Names starting with `n` (`{n}`, `{n2}`) match numbers; others match any text, which is translated in turn.
+- The person's own words inside a message go in quotation marks: `T('List “{s}” added', {s: name})`. A name in quotation marks isn't translated in turn (0.9.7); without them, a list called “Ocean” would get the name of the theme.
 - Plurals: one key per form you'd write in English (`'{n} reminder'` / `'{n} reminders'`); the values carry each language's forms, `one=… | few=… | other=…`.
 - User text must not be translated: give its element `translate="no"` or one of the skipped classes (`.t`, `.chip`, `.notes`, `span.sub`).
 - Main-process text (tray, tooltip, dialog titles, file filters) goes through `tr()`; the Store's repeat descriptions through `setPhrases()`.
@@ -456,11 +464,11 @@ The UI speaks the original add-on's 34 languages. English text is the key everyw
 
 | Suite | Command | Passes when |
 | --- | --- | --- |
-| Add-on UI | `thunderbird/test/e2e.sh` (options for `run.js`: `--sample empty\|bills`, `--break`, `--lang`, `--size`) | Last line `0 problem(s)` (about 960 checks in 0.9.6) |
+| Add-on UI | `thunderbird/test/e2e.sh` (options for `run.js`: `--sample empty\|bills`, `--break`, `--lang`, `--size`) | Last line `0 problem(s)` (about 1,020 checks in 0.9.7) |
 | Add-on lint | `web-ext lint -s dist/thunderbird` | 0 errors (the warnings are Thunderbird-only APIs) |
-| Unit | `for tz in America/Toronto UTC America/Los_Angeles Asia/Kolkata Australia/Sydney Pacific/Auckland Pacific/Honolulu; do TZ=$tz npm test; done` | 90/90 in every zone |
-| UI | `tools/e2e.sh` | Last line `== done: 0 problem(s)` (about 910 checks in 0.9.6) |
-| Screens | `tools/shots.sh <outDir>` | 75 PNGs; compare by eye |
+| Unit | `for tz in America/Toronto UTC America/Los_Angeles Asia/Kolkata Australia/Sydney Pacific/Auckland Pacific/Honolulu; do TZ=$tz npm test; done` | 117/117 in every zone |
+| UI | `tools/e2e.sh` | Last line `== done: 0 problem(s)` (about 960 checks in 0.9.7) |
+| Screens | `tools/shots.sh <outDir>` | 76 PNGs; compare by eye |
 | Installer | `tools/test-setup.sh [pwsh]` | 22/22 |
 
 ### Unit tests
@@ -468,6 +476,8 @@ The UI speaks the original add-on's 34 languages. English text is the key everyw
 `test/store.test.js` uses `node:test` and `assert/strict`, and `test/index.js` loads it (Node 22's `node --test test/` needs that). Most tests load `test/reminderfox-addon-sample.ics`, a real add-on file, and set `store.clock` so results don't depend on today. Run them in all seven zones: zones with half-hour offsets and the date line catch all-day and DST bugs.
 
 `test/reliability.test.js` has a test for each fault fixed in 0.9.6 (alarms, damaged and locked files, failed writes, time zones). Tests of the host core use `fakeThunderbird()` from `test/fake-host.js`, whose clock, files and refusals the test controls. `test/remember.test.js` prints the seed of its random changes when it fails; the same seed makes the same changes again.
+
+`test/other-programs.test.js` has one for each fault fixed in 0.9.7: files from other programs (dates, time zones, list items with a start and a due date), repeats and invitations. It checks the description of every time zone there is against `Intl`, and counts many made-up repeats a second way.
 
 ### UI checks
 
@@ -498,9 +508,12 @@ const check = (name, got, want) => console.log(`E2E ${name}: ${got} (expected ${
 | `files-damaged.js`, `files-lost.js`, `files-refused.js` (0.9.6) | A damaged file with and without a backup, and changes that can't be written. `BREAK=damaged` (`--break damaged` for the add-on) damages the sample data first; a page that logs `FILES block` or `FILES free` makes its runner refuse writes, or allow them again |
 | `alarm-missed.js` (0.9.6, alarm window) | Alarms missed while the app was closed: one card for each reminder, “Also missed: …” |
 | `files-closed.js`, `files-opened.js` (0.9.6, add-on) | Storage that can't be read at the start: it is said, nothing can be changed, and the page loads afresh when it works. The desktop app's side is `files-locked` in `tools/e2e.sh` |
+| `typed-text.js`, `long-events.js`, `own-names.js` (run in German) (0.9.7) | The question before something typed is lost, in every window that has one; an event of many months shows on each of its days; lists, places, saved filters and other own words that the app uses too stay as they were typed |
 | `no-connections` in `tools/e2e.sh` (0.9.6) | The app contacts no address by itself (from Chromium's network log) |
 
-To run one script, comment out the other `run` lines in `tools/e2e.sh`, or copy its `run()` function. It starts Electron through `tools/console-wrapper.js`, which is what copies the page's `console.log` lines to the output. Rules that keep scripts reliable: wait (`await sleep(300)`) after actions that re-render; look rows up by title, never by position; and accept a minute of rounding for times.
+To run one script, comment out the other `run` lines in `tools/e2e.sh`, or copy its `run()` function. It starts Electron through `tools/console-wrapper.js`, which is what copies the page's `console.log` lines to the output. Rules that keep scripts reliable: wait (`await sleep(300)`) after actions that re-render; look rows up by title, never by position; look a dialog up again each time it opens, because `dlg()` makes a new one; and accept a minute of rounding for times.
+
+A page that logs `KEY Escape` makes its runner press that key for real (0.9.7). Thunderbird has Firefox's engine, so run the add-on's checks there too: `RF_FIREFOX=/path/to/firefox thunderbird/test/e2e.sh` (needs `puppeteer-core`).
 
 ### Worked example: adding a feature end to end
 
@@ -533,7 +546,7 @@ else if (a === 'dupTomorrow') {
 4. Commit, then run `tools/release.sh` twice and compare the hashes; every one must match. It runs `./build.sh`, `./build-linux.sh`, `./build-macos.sh`, `./build-thunderbird.sh` and `tools/build-prompt-pack.sh`, and puts all 17 files, with `SHA256SUMS.txt`, in `dist/all/`.
 5. Publish them as a GitHub release: the tag `v<version>` on `main`, every file of `dist/all/`, and notes that say what is new and which files each system needs.
 
-A change to the Electron version is a full release: the installer reuses an installed runtime only when its version matches, so users then need the runtime parts. 0.9.6 (44.10.2 → 44.13.3) is one.
+A change to the Electron version is a full release: the installer reuses an installed runtime only when its version matches, so users then need the runtime parts. 0.9.6 (44.10.2 → 44.13.3) was one; 0.9.7 has the same Electron, so an update from 0.9.6 needs only the .bat, the .ps1 and the .asar.
 
 ### Conventions
 
@@ -555,4 +568,5 @@ A change to the Electron version is a full release: the installer reuses an inst
 | `npm test` finds no tests on Node 22 | `node --test test/` needs `test/index.js` to require the test file |
 | Two builds give different hashes | A file's time or order changed; keep `SOURCE_DATE_EPOCH`, the `touch` step and the sorted `zip -X -D` |
 | A change in `styles.css` breaks a theme | Put new rules in `themes.css`, after the base, and use tokens |
+| One Escape closes two windows in a UI check | Chromium closes windows together when they opened without a real key or click in between. Log `KEY F8` (the app doesn't use it) before the next one opens |
 | A list or an alarm shows a date from before a change | The method that changed it doesn't call `_forget(it)`; `test/remember.test.js` finds which one |
