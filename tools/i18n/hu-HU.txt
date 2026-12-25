@@ -1018,3 +1018,23 @@
 1017| Amit itt megadott, még nincs mentve.
 1018| Szerkesztés folytatása
 1019| Ne mentse
+1020| Minden hónap utolsó napján
+1021| {n} havonta, az utolsó napon
+1022| A hónap utolsó napján
+1023| Minden hónap utolsó napján
+1024| Azok a hónapok, amelyekben nincs ilyen nap, kimaradnak.
+1025| További riasztás
+1026| A riasztás eltávolítása
+1027| Ismétlődő emlékeztető módosítása
+1028| Csak a(z) {date} alkalmat módosítja, vagy mindet?
+1029| Visszavonás
+1030| Visszavonva: {what}
+1031| Visszavonva: {what} „{s}”
+1032| Visszavonás: {what} (Alt+Shift+Z)
+1033| Visszavonás: {what} „{s}” (Alt+Shift+Z)
+1034| Nincs mit visszavonni.
+1035| beállítások
+1036| Amelyeket Ön készít, azok a beállításait, listáit és mentett szűrőit is tartalmazzák.
+1037| A beállításai, listái, mentett szűrői és naptár-feliratkozásai visszaállítása is
+1038| Mint a naptárban
+1039| Az egész napos események {time} órakor szólnak

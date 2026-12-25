@@ -1018,3 +1018,23 @@
 1017| Wat jo hjir ynfierd hawwe, is noch net bewarre.
 1018| Fierder bewurkje
 1019| Net bewarje
+1020| Moanliks op de lêste dei
+1021| Elke {n} moannen op de lêste dei
+1022| Op de lêste dei
+1023| Elke moanne op de lêste dei
+1024| Moannen sûnder dy dei wurde oerslein.
+1025| Noch in alarm
+1026| Dit alarm fuorthelje
+1027| Weromkommende oantinker wizigje
+1028| Allinnich dy op {date} wizigje, of alle kearen?
+1029| Ungedien meitsje
+1030| Ungedien makke: {what}
+1031| Ungedien makke: {what} ‘{s}’
+1032| Ungedien meitsje: {what} (Alt+Shift+Z)
+1033| Ungedien meitsje: {what} ‘{s}’ (Alt+Shift+Z)
+1034| Neat om ûngedien te meitsjen.
+1035| ynstellingen
+1036| Dy't jo sels meitsje, befetsje ek jo ynstellingen, listen en bewarre filters.
+1037| Ek de ynstellingen, listen, bewarre filters en aginda-abonneminten derút weromsette
+1038| Lykas yn de aginda
+1039| Barrens dy't de hiele dei duorje, geane ôf om {time}

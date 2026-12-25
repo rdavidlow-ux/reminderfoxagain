@@ -1018,3 +1018,23 @@
 1017| Lo que ha introducido aquí aún no se ha guardado.
 1018| Seguir editando
 1019| No guardar
+1020| Cada mes el último día
+1021| Cada {n} meses el último día
+1022| El último día
+1023| Cada mes el último día
+1024| Los meses que no tienen ese día se omiten.
+1025| Otra alarma
+1026| Quitar esta alarma
+1027| Cambiar recordatorio periódico
+1028| ¿Cambiar solo la del {date} o todas las repeticiones?
+1029| Deshacer
+1030| Deshecho: {what}
+1031| Deshecho: {what} «{s}»
+1032| Deshacer: {what} (Alt+Shift+Z)
+1033| Deshacer: {what} «{s}» (Alt+Shift+Z)
+1034| No hay nada que deshacer.
+1035| ajustes
+1036| Las que usted hace guardan también sus ajustes, listas y filtros guardados.
+1037| Recuperar también sus ajustes, listas, filtros guardados y suscripciones a calendarios
+1038| Como en el calendario
+1039| Los eventos de todo el día suenan a las {time}

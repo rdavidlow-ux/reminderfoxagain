@@ -1018,3 +1018,23 @@
 1017| Níl an méid a chuir tú isteach anseo sábháilte fós.
 1018| Lean den eagarthóireacht
 1019| Ná sábháil
+1020| Gach mí ar an lá deireanach
+1021| Gach {n} mí ar an lá deireanach
+1022| Ar an lá deireanach
+1023| Gach mí ar an lá deireanach
+1024| Scipeáiltear míonna nach bhfuil an lá sin iontu.
+1025| Aláram eile
+1026| Bain an t-aláram seo
+1027| Athraigh meabhrúchán athfhillteach
+1028| An ceann ar {date} amháin a athrú, nó gach teagmhas?
+1029| Cealaigh
+1030| Cealaithe: {what}
+1031| Cealaithe: {what} “{s}”
+1032| Cealaigh: {what} (Alt+Shift+Z)
+1033| Cealaigh: {what} “{s}” (Alt+Shift+Z)
+1034| Níl aon rud le cealú.
+1035| socruithe
+1036| Tá do shocruithe, do liostaí agus do scagairí sábháilte sna cinn a dhéanann tú féin freisin.
+1037| Tabhair ar ais a shocruithe, a liostaí, a scagairí sábháilte agus a shíntiúis féilire freisin
+1038| Mar atá san fhéilire
+1039| Buaileann imeachtaí a mhaireann an lá ar fad ag {time}

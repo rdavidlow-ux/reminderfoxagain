@@ -1018,3 +1018,23 @@
 1017| O que introduziu aqui ainda não foi guardado.
 1018| Continuar a editar
 1019| Não guardar
+1020| Todo mês no último dia
+1021| A cada {n} meses no último dia
+1022| No último dia
+1023| Todo mês no último dia
+1024| Os meses sem esse dia são saltados.
+1025| Outro alarme
+1026| Remover este alarme
+1027| Alterar lembrete recorrente
+1028| Alterar só a de {date} ou todas as ocorrências?
+1029| Anular
+1030| Anulado: {what}
+1031| Anulado: {what} “{s}”
+1032| Anular: {what} (Alt+Shift+Z)
+1033| Anular: {what} “{s}” (Alt+Shift+Z)
+1034| Não há nada para anular.
+1035| definições
+1036| Os que faz guardam também as suas definições, listas e filtros guardados.
+1037| Recuperar também as definições, listas, filtros guardados e subscrições de calendários
+1038| Como no calendário
+1039| Os eventos de dia inteiro tocam às {time}

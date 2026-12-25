@@ -1339,5 +1339,28 @@
  "Save your changes?": "Uložit změny?",
  "What you entered here isn't saved yet.": "To, co jste zde zadali, ještě není uložené.",
  "Keep editing": "Pokračovat v úpravách",
- "Don't save": "Neukládat"
+ "Don't save": "Neukládat",
+ "Monthly on the last day": "Každý měsíc poslední den",
+ "Every {n} months on the last day": {
+  "few": "Každé {n} měsíce poslední den",
+  "other": "Každých {n} měsíců poslední den"
+ },
+ "On the last day": "Poslední den v měsíci",
+ "Every month on the last day": "Každý měsíc poslední den",
+ "Months without that day are skipped.": "Měsíce, které takový den nemají, se přeskočí.",
+ "Another alarm": "Další alarm",
+ "Remove this alarm": "Odebrat tento alarm",
+ "Change repeating reminder": "Změnit opakovanou připomínku",
+ "Change just the one on {date}, or every occurrence?": "Změnit jen výskyt {date}, nebo všechny výskyty?",
+ "Undo": "Zpět",
+ "Undone: {what}": "Vráceno zpět: {what}",
+ "Undone: {what} “{s}”": "Vráceno zpět: {what} „{s}“",
+ "Undo: {what} (Alt+Shift+Z)": "Vrátit zpět: {what} (Alt+Shift+Z)",
+ "Undo: {what} “{s}” (Alt+Shift+Z)": "Vrátit zpět: {what} „{s}“ (Alt+Shift+Z)",
+ "Nothing to undo.": "Není co vrátit zpět.",
+ "settings": "nastavení",
+ "The ones you make also hold your settings, lists and saved filters.": "Ty, které vytvoříte sami, obsahují i nastavení, seznamy a uložené filtry.",
+ "Bring back its settings, lists, saved filters and calendar subscriptions too": "Obnovit i její nastavení, seznamy, uložené filtry a odebírané kalendáře",
+ "As in the calendar": "Jako v kalendáři",
+ "Events that last all day ring at {time}": "Celodenní události zvoní v {time}"
 }

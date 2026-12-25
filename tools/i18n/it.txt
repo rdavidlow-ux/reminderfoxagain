@@ -1018,3 +1018,23 @@
 1017| Ciò che hai inserito qui non è ancora salvato.
 1018| Continua a modificare
 1019| Non salvare
+1020| Ogni mese l'ultimo giorno
+1021| Ogni {n} mesi l'ultimo giorno
+1022| L'ultimo giorno
+1023| Ogni mese l'ultimo giorno
+1024| I mesi senza quel giorno vengono saltati.
+1025| Un altro allarme
+1026| Rimuovi questo allarme
+1027| Modifica promemoria ricorrente
+1028| Modificare solo quella del {date} o tutte le occorrenze?
+1029| Annulla
+1030| Annullato: {what}
+1031| Annullato: {what} «{s}»
+1032| Annulla: {what} (Alt+Shift+Z)
+1033| Annulla: {what} «{s}» (Alt+Shift+Z)
+1034| Niente da annullare.
+1035| impostazioni
+1036| Quelli che fai tu contengono anche le impostazioni, gli elenchi e i filtri salvati.
+1037| Recupera anche le sue impostazioni, gli elenchi, i filtri salvati e i calendari sottoscritti
+1038| Come nel calendario
+1039| Gli eventi che durano tutto il giorno suonano alle {time}

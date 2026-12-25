@@ -1018,3 +1018,23 @@
 1017| Buraya girdikleriniz henüz kaydedilmedi.
 1018| Düzenlemeye devam et
 1019| Kaydetme
+1020| Her ayın son günü
+1021| Her {n} ayda bir, ayın son günü
+1022| Ayın son günü
+1023| Her ayın son günü
+1024| Bu günün olmadığı aylar atlanır.
+1025| Bir alarm daha
+1026| Bu alarmı kaldır
+1027| Tekrarlanan hatırlatıcıyı değiştir
+1028| Yalnızca {date} tarihindekini mi, yoksa tüm tekrarları mı değiştirmek istiyorsunuz?
+1029| Geri al
+1030| Geri alındı: {what}
+1031| Geri alındı: {what} “{s}”
+1032| Geri al: {what} (Alt+Shift+Z)
+1033| Geri al: {what} “{s}” (Alt+Shift+Z)
+1034| Geri alınacak bir şey yok.
+1035| ayarlar
+1036| Kendi aldıklarınız ayarlarınızı, listelerinizi ve kayıtlı filtrelerinizi de içerir.
+1037| Ayarlarını, listelerini, kayıtlı filtrelerini ve takvim aboneliklerini de geri getir
+1038| Takvimdeki gibi
+1039| Tüm gün süren etkinlikler saat {time} olunca çalar

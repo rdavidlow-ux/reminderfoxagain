@@ -1018,3 +1018,23 @@
 1017| Det du har skrivit in här är inte sparat än.
 1018| Fortsätt redigera
 1019| Spara inte
+1020| Varje månad den sista dagen
+1021| Var {n}:e månad den sista dagen
+1022| Den sista dagen
+1023| Varje månad den sista dagen
+1024| Månader utan den dagen hoppas över.
+1025| Ett larm till
+1026| Ta bort det här larmet
+1027| Ändra återkommande påminnelse
+1028| Ändra bara den {date}, eller alla tillfällen?
+1029| Ångra
+1030| Ångrat: {what}
+1031| Ångrat: {what} ”{s}”
+1032| Ångra: {what} (Alt+Shift+Z)
+1033| Ångra: {what} ”{s}” (Alt+Shift+Z)
+1034| Det finns inget att ångra.
+1035| inställningar
+1036| De du gör själv innehåller också dina inställningar, listor och sparade filter.
+1037| Ta även tillbaka inställningarna, listorna, de sparade filtren och kalenderprenumerationerna
+1038| Som i kalendern
+1039| Händelser som varar hela dagen ringer kl. {time}

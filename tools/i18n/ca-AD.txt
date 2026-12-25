@@ -1018,3 +1018,23 @@
 1017| El que heu introduït aquí encara no s'ha desat.
 1018| Continua editant
 1019| No desis
+1020| Cada mes l'últim dia
+1021| Cada {n} mesos l'últim dia
+1022| L'últim dia
+1023| Cada mes l'últim dia
+1024| Els mesos sense aquest dia s'ometen.
+1025| Una altra alarma
+1026| Treu aquesta alarma
+1027| Canvia el recordatori periòdic
+1028| Voleu canviar només la del {date} o totes les repeticions?
+1029| Desfés
+1030| Desfet: {what}
+1031| Desfet: {what} «{s}»
+1032| Desfés: {what} (Alt+Shift+Z)
+1033| Desfés: {what} «{s}» (Alt+Shift+Z)
+1034| No hi ha res per desfer.
+1035| configuració
+1036| Les que feu vós també guarden la configuració, les llistes i els filtres desats.
+1037| Recupera també la configuració, les llistes, els filtres desats i les subscripcions a calendaris
+1038| Com al calendari
+1039| Els esdeveniments de tot el dia sonen a les {time}

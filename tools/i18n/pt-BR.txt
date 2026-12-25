@@ -1018,3 +1018,23 @@
 1017| O que você inseriu aqui ainda não foi salvo.
 1018| Continuar editando
 1019| Não salvar
+1020| Todo mês no último dia
+1021| A cada {n} meses no último dia
+1022| No último dia
+1023| Todo mês no último dia
+1024| Os meses sem esse dia são pulados.
+1025| Outro alarme
+1026| Remover este alarme
+1027| Alterar lembrete recorrente
+1028| Alterar só a de {date} ou todas as ocorrências?
+1029| Desfazer
+1030| Desfeito: {what}
+1031| Desfeito: {what} “{s}”
+1032| Desfazer: {what} (Alt+Shift+Z)
+1033| Desfazer: {what} “{s}” (Alt+Shift+Z)
+1034| Nada para desfazer.
+1035| configurações
+1036| Os que você faz também guardam suas configurações, listas e filtros salvos.
+1037| Trazer de volta também as configurações, listas, filtros salvos e assinaturas de calendários
+1038| Como no calendário
+1039| Os eventos de dia inteiro tocam às {time}

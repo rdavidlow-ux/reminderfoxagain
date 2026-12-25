@@ -1018,3 +1018,23 @@
 1017| Siia sisestatu pole veel salvestatud.
 1018| Jätka muutmist
 1019| Ära salvesta
+1020| Iga kuu viimasel päeval
+1021| Iga {n} kuu järel viimasel päeval
+1022| Kuu viimasel päeval
+1023| Iga kuu viimasel päeval
+1024| Kuud, kus seda päeva pole, jäetakse vahele.
+1025| Veel üks alarm
+1026| Eemalda see alarm
+1027| Muuda korduvat meeldetuletust
+1028| Kas muuta ainult {date} või kõik korrad?
+1029| Võta tagasi
+1030| Tagasi võetud: {what}
+1031| Tagasi võetud: {what} „{s}“
+1032| Võta tagasi: {what} (Alt+Shift+Z)
+1033| Võta tagasi: {what} „{s}“ (Alt+Shift+Z)
+1034| Pole midagi tagasi võtta.
+1035| sätted
+1036| Need, mille teed ise, sisaldavad ka sätteid, loendeid ja salvestatud filtreid.
+1037| Too tagasi ka selle sätted, loendid, salvestatud filtrid ja kalendritellimused
+1038| Nagu kalendris
+1039| Terve päeva kestvad sündmused helisevad kell {time}
