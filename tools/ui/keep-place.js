@@ -6,11 +6,12 @@ const check = (name, got, want) => console.log(`E2E ${name}: ${got} (expected ${
 const $ = (id) => document.getElementById(id);
 const R = window.__rf;
 const lv = $('listView');
-const topKey = () => {
-  const lt = lv.getBoundingClientRect().top; const th = lv.querySelector('thead th'); const h = th ? th.getBoundingClientRect().height : 0;
-  const tr = [...lv.querySelectorAll('tbody tr[data-key]')].find((t) => t.getBoundingClientRect().bottom - lt > h + 2);
-  return tr ? tr.dataset.key : 'none';
-};
+// the row at the top (the first one at least half below the column headings) and where it is on the screen; afterwards
+// the same row has to be there again, to the pixel (rows can be a fraction of one high)
+const shown = () => [...lv.querySelectorAll('tbody tr[data-key]')];
+const yOf = (tr) => tr.getBoundingClientRect().top - lv.getBoundingClientRect().top;
+const place = () => { const th = lv.querySelector('thead th'); const h = th ? th.getBoundingClientRect().height : 0; const tr = shown().find((t) => yOf(t) + t.offsetHeight / 2 > h); return tr ? { key: tr.dataset.key, y: yOf(tr) } : null; };
+const same = (p) => { const tr = p && shown().find((t) => t.dataset.key === p.key); if (!tr) return 'that row is gone'; const d = yOf(tr) - p.y; return Math.abs(d) <= 1.5 ? 'same row, same place' : `the row moved by ${d.toFixed(1)} px`; };
 const btn = (root, text) => [...root.querySelectorAll('button')].find((b) => b.textContent.trim() === text);
 const closeAll = () => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); };
 try {
@@ -20,12 +21,12 @@ try {
   for (const f of ['all', 'upcoming']) {
     $('remFilter').value = f; $('remFilter').dispatchEvent(new Event('change')); await sleep(800);
     lv.scrollTop = Math.floor((lv.scrollHeight - lv.clientHeight) * 0.4); await sleep(500);
-    const k0 = topKey();
+    const k0 = place();
     // add one today, from the editor: a row above the place
     $('addReminder').click(); await sleep(700);
     $('edSummary').value = 'Place test'; $('edSummary').dispatchEvent(new Event('input', { bubbles: true }));
     $('edSave').click(); await sleep(1500);
-    check(`${f}: adding a reminder above keeps the same row at the top`, topKey(), k0);
+    check(`${f}: adding a reminder above keeps the same row at the top`, same(k0), 'same row, same place');
     // delete it again, with the list moved to the top while the confirmation is open
     const it = (await window.rf.all()).find((x) => x.summary === 'Place test');
     const tr = lv.querySelector(`tbody tr[data-uid="${CSS.escape(it.uid)}"]`);
@@ -33,23 +34,23 @@ try {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true })); await sleep(500);
     lv.scrollTop = 0; await sleep(200);
     btn(document.querySelector('dialog[open]'), 'Delete').click(); await sleep(1500);
-    check(`${f}: … deleting it (the list moved while asking) comes back to the same row`, topKey(), k0);
+    check(`${f}: … deleting it (the list moved while asking) comes back to the same row`, same(k0), 'same row, same place');
     // subscribe: many rows above the place
     window.__rfx.openSubscriptions(); await sleep(600);
     $('subUrl').value = `${base}/_cal/holidays.ics`; $('subAdd').click(); await sleep(2500);
     closeAll(); await sleep(1000);
-    check(`${f}: … subscribing to a calendar keeps the same row`, topKey(), k0);
+    check(`${f}: … subscribing to a calendar keeps the same row`, same(k0), 'same row, same place');
     // remove it, with the list moved to the end as the dialog closes
     window.__rfx.openSubscriptions(); await sleep(600);
     $('subList').querySelector('[data-sa=remove]').click(); await sleep(400);
     btn($('cfFoot'), 'Remove').click(); lv.scrollTop = lv.scrollHeight; await sleep(1000);
     closeAll(); await sleep(1000);
-    check(`${f}: … removing it (the list moved meanwhile) keeps the same row`, topKey(), k0);
+    check(`${f}: … removing it (the list moved meanwhile) keeps the same row`, same(k0), 'same row, same place');
     // and a scroll by the person afterwards is kept
     lv.scrollTop = Math.floor((lv.scrollHeight - lv.clientHeight) * 0.7); await sleep(400);
-    const k1 = topKey();
+    const k1 = place();
     await window.rf.save({ kind: 'event', summary: 'Place test 2', date: RF.dayKey(new Date()), allDay: true }); await sleep(1500);
-    check(`${f}: … a place the person scrolled to is the one kept`, topKey(), k1);
+    check(`${f}: … a place the person scrolled to is the one kept`, same(k1), 'same row, same place');
     // at the very top the list stays at the top, so a new item there shows
     lv.scrollTop = 0; await sleep(400);
     await window.rf.save({ kind: 'event', summary: 'Place test 3', date: RF.dayKey(new Date()), allDay: true }); await sleep(1500);

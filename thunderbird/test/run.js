@@ -295,22 +295,21 @@ async function openFirefox(width, height) {
     const closeAll = () => main.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); });
     const editor = () => main.evaluate(() => ({ open: document.getElementById('edSummary').offsetParent !== null, summary: document.getElementById('edSummary').value, date: document.getElementById('edDate').value, time: document.getElementById('edTime').value, allDay: document.getElementById('edAllDay').checked, mail: !document.getElementById('edMail').classList.contains('hidden') }));
     // 2. the email the list item came from has the ReminderFoxAgain tag (its own tags kept); done, the tag goes
-    await sleep(2200);
+    // (the tags follow 1.5 seconds after the last change: wait until they have)
+    const tags = async (want) => { let v = ''; for (let i = 0; i < 40 && v !== want; i++) { await sleep(250); v = (await st()).library['car-service.42@dealer.example.com'].tags.join(','); } return v; };
+    const [WITH, WITHOUT] = ['$label1,reminderfoxagain', '$label1'];
+    line('tags: the email has it', await tags(WITH), WITH);
     let s = await st();
     line('tags: the ReminderFoxAgain tag exists', s.tags.map((x) => `${x.key}/${x.tag}/${x.color}`).join(','), 'reminderfoxagain/ReminderFoxAgain/#E26E26');
-    line('tags: the email has it', s.library['car-service.42@dealer.example.com'].tags.join(','), '$label1,reminderfoxagain');
     await main.evaluate((uid) => window.rf.complete(uid, true), saved.uid);
-    await sleep(2200);
-    s = await st();
-    line('tags: done, the tag goes', s.library['car-service.42@dealer.example.com'].tags.join(','), '$label1');
+    line('tags: done, the tag goes', await tags(WITHOUT), WITHOUT);
     await main.evaluate((uid) => window.rf.complete(uid, false), saved.uid);
+    line('tags: open again, it is back', await tags(WITH), WITH);
     await main.evaluate(() => window.rf.setSettings({ tbTagEmails: false }));
-    await sleep(2200);
-    line('tags: turned off in Settings, no tags', (await st()).library['car-service.42@dealer.example.com'].tags.join(','), '$label1');
+    line('tags: turned off in Settings, no tags', await tags(WITHOUT), WITHOUT);
     line('tags: the setting is in Settings → General', await main.evaluate(() => { const c = document.getElementById('stTbTags'); return !!c && c.checked === false; }), true);
     await main.evaluate(() => window.rf.setSettings({ tbTagEmails: true }));
-    await sleep(2200);
-    line('tags: turned on again', (await st()).library['car-service.42@dealer.example.com'].tags.join(','), '$label1,reminderfoxagain');
+    line('tags: turned on again', await tags(WITH), WITH);
 
     // 3. an item as an email: a new message with the item as text and as an .ics
     const sendMenu = await main.evaluate(async (uid) => {
