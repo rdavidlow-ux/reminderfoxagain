@@ -108,6 +108,8 @@ try {
 
   // said aloud: messages, how many reminders a choice shows, the row the arrow keys go to
   const live = () => [...document.querySelectorAll('[aria-live],[role=status],[role=alert]')].filter((el) => !el.closest('.hidden')).map((el) => el.textContent.trim()).filter(Boolean).join(' | ');
+  await R.openEditor({ kind: 'event' }); await sleep(400); R.toast('Names: and then it closed'); $('editor').close(); await sleep(600);
+  check('a message is heard although its window closes', live().includes('Names: and then it closed') && [...document.querySelectorAll('[role=status]')].some((el) => el.textContent.includes('and then it closed') && el.getClientRects().length > 0), true);
   R.toast('Names: said aloud'); await sleep(500);
   check('a message is said aloud', live().includes('Names: said aloud'), true);
   await R.openEditor({ kind: 'event' }); await sleep(400); $('edSummary').value = 'x'; $('edDate').value = ''; $('edSave').click(); await sleep(500);

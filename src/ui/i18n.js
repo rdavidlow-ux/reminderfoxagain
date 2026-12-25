@@ -42,6 +42,7 @@
   // A blank in quotes (Moved to “{s}”) is always a name the person typed, and stays as typed (0.9.7): a list called
   // "Bell" is not a "Glocke" in German. These three are the app's own.
   const APP_NAMES = new Set(["To-Do's", 'Terminated or Suspended', '(no description)']);
+  const SIGN = /^([^\p{L}\p{N}\s]+\s+)(\S.*)$/su; // "★ ", "↻ ", "⏰ " in front of a text
   const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
   function create(lang, dict) {
@@ -90,6 +91,8 @@
     function translate(text) {
       if (lang === 'en' || !text) return null;
       if (exact.has(text)) { const v = exact.get(text); return typeof v === 'string' ? v : pick(v, {}); }
+      const sign = SIGN.exec(text); // a symbol in front of a text with an entry of its own, before any pattern
+      if (sign && exact.has(sign[2])) return sign[1] + translate(sign[2]);
       for (const p of patterns) {
         const m = p.re.exec(text);
         if (!m) continue;
@@ -120,7 +123,7 @@
       if (text.includes('\n')) return parts(text.split('\n'), '\n');
       if (text.includes(' · ')) return parts(text.split(' · '), ' · ');
       if (text.includes('; ')) return parts(text.split('; '), '; ');
-      let m = /^([^\p{L}\p{N}\s]+\s+)(\S.*)$/su.exec(text);
+      let m = SIGN.exec(text);
       if (m) { const tr = translate(m[2]); return tr == null ? null : m[1] + tr; }
       m = /^(.*\S)( \(\d[\d,.]*\))$/s.exec(text);
       if (m) { const tr = translate(m[1]); return tr == null ? null : tr + m[2]; }

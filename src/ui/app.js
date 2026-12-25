@@ -86,20 +86,27 @@
     say(msg);
   }
   // Said aloud by a screen reader (0.9.8): messages, and what changes without the cursor going there. While a window is
-  // open only what is inside it is read, so the words are put there; a moment later, so they count as a change.
+  // open only what is inside it is read, so the words are put there (or in the page, when it has closed meanwhile); a
+  // moment later, so they count as a change.
   const live = document.createElement('div');
   live.className = 'sr-only';
   live.setAttribute('role', 'status');
   document.body.appendChild(live);
   let sayTimer = null;
   function say(msg, own) { // own: the person's words, which are never translated
-    const at = document.activeElement && document.activeElement.closest('dialog[open]');
-    const host = at || [...document.querySelectorAll('dialog[open]')].pop() || document.body;
-    if (live.parentNode !== host) host.appendChild(live);
+    const moved = () => {
+      const at = document.activeElement && document.activeElement.closest('dialog[open]');
+      const host = at || [...document.querySelectorAll('dialog[open]')].pop() || document.body;
+      if (live.parentNode === host) return false;
+      host.appendChild(live);
+      return true;
+    };
+    moved();
     live.textContent = '';
     live.translate = !own;
     clearTimeout(sayTimer);
-    sayTimer = setTimeout(() => { live.textContent = msg; }, 120);
+    const speak = () => { if (moved()) sayTimer = setTimeout(speak, 120); else live.textContent = msg; };
+    sayTimer = setTimeout(speak, 120);
   }
   // Undo (0.9.8): a message about something that was done has it beside it; so has the status bar, as long as there is
   // something to take back, and Alt+Shift+Z does it too. Each time it goes one step further back.
