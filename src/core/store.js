@@ -1208,19 +1208,14 @@ class Store {
     const c = it.master;
     const repeating = c.hasProperty('rrule') || c.hasProperty('rdate');
     if (occurrenceStartMs != null && repeating) {
-      const target = ms(occurrenceStartMs);
-      let hit = null;
-      this._iter(it, (o) => {
-        if (o.startMs === target) { hit = o; return false; }
-        return o.startMs < target;
-      });
+      const hit = this._startsAt(it, ms(occurrenceStartMs));
       if (hit) {
         const rid = (hit.recurrenceId || hit.startT).clone();
         const dtp = c.getFirstProperty('dtstart') || c.getFirstProperty('due');
         addTime(c, 'exdate', rid, dtp && dtp.getParameter('tzid'));
         for (const ex of [...it.exceptions]) {
           const r = ex.getFirstPropertyValue('recurrence-id');
-          if (r && jsDate(r).getTime() === jsDate(rid).getTime()) { this.root.removeSubcomponent(ex); it.exceptions.splice(it.exceptions.indexOf(ex), 1); }
+          if (r && jsDate(r).getTime() === jsDate(rid).getTime() && !isRange(ex)) { this.root.removeSubcomponent(ex); it.exceptions.splice(it.exceptions.indexOf(ex), 1); }
         }
         this._forget(it);
         let left = false;
@@ -1249,15 +1244,19 @@ class Store {
       if (fn(known.list[i]) === false) return;
     }
   }
-  // the date of a repeating reminder that starts at this moment; null when there is none, or for what has no single dates
-  // (nor has one that a change to "this and all later" dates is about, which some programs write)
+  // the date that starts at this moment; of two (one was moved onto another) the one changed on its own
+  _startsAt(it, target) {
+    let hit = null;
+    this._iter(it, (o) => { if (o.startMs === target && (!hit || hit.item === it.master)) hit = o; return o.startMs <= target; });
+    return hit;
+  }
+  // the same, as a date that can be changed on its own; null when there is none, or for what has no single dates (nor has
+  // one that a change to "this and all later" dates is about, which some programs write)
   _dateAt(it, target) {
     const m = it.master;
     if (m.name !== 'vevent' || !(m.hasProperty('rrule') || m.hasProperty('rdate'))) return null;
-    let hit = null;
-    this._iter(it, (o) => { if (o.startMs === target) hit = o; return !hit && o.startMs < target; });
-    const id = hit && hit.item !== m ? hit.item.getFirstProperty('recurrence-id') : null;
-    return id && id.getParameter('range') ? null : hit;
+    const hit = this._startsAt(it, target);
+    return hit && hit.item !== m && isRange(hit.item) ? null : hit;
   }
   *_walk(comp, exceptions) {
     if (comp.name === 'vtodo') {
@@ -1312,7 +1311,8 @@ class Store {
     for (const x of datesOf(comp, ev.startDate)) {
       const o = dateOf(x);
       if (!o || (o.item !== comp && isMoved(x))) continue;
-      while (moved.length && moved[0].startMs <= o.startMs) yield moved.shift();
+      const before = (m) => m.startMs < o.startMs || (m.startMs === o.startMs && jsDate(m.recurrenceId).getTime() < jsDate(x.t).getTime()); // (at the same moment: the one that was first)
+      while (moved.length && before(moved[0])) yield moved.shift();
       yield o;
     }
     yield* moved;
@@ -1995,6 +1995,8 @@ function startAndDue(c) {
   const start = c.name === 'vtodo' ? c.getFirstPropertyValue('dtstart') : null; const due = start ? dueOf(c) : null;
   return due && (start.isDate !== due.isDate || start.compare(due) !== 0) ? { start, due } : null;
 }
+// a change to this date and all later ones, which some calendar programs write
+const isRange = (ex) => { const p = ex.getFirstProperty('recurrence-id'); return !!(p && p.getParameter('range')); };
 const daysOf = (a, b) => { const [x, y] = [parseDay(a), parseDay(b)]; return Math.round((Date.UTC(y.y, y.m - 1, y.d) - Date.UTC(x.y, x.m - 1, x.d)) / DAY_MS); };
 const daysBetween = (a, b) => Math.round((Date.UTC(b.year, b.month - 1, b.day) - Date.UTC(a.year, a.month - 1, a.day)) / DAY_MS);
 // `other` moved by as many days as from → to, at its own time of day

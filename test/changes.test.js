@@ -450,6 +450,28 @@ test('one date 10. a file with a change to this and all later dates keeps every 
   assert.deepEqual(reread(s).occurrences(T(2026, 10, 1), T(2026, 11, 30)).map((r) => `${when(r.start)} ${r.location}`), all());
 });
 
+test('one date 11. a date moved onto another one: the moved one is meant when it is opened, changed or deleted', () => {
+  const s = new Store('');
+  const uid = s.upsert(weekly({ alarms: [] }));
+  s.upsertOne({ ...s.get(uid, T(2026, 10, 12, 9, 30)), date: '2026-10-19', summary: 'Moved here' }, T(2026, 10, 12, 9, 30));
+  assert.deepEqual(rows(s, ...OCT), ['2026-10-05 09:30 Team stand-up', '2026-10-19 09:30 Moved here', '2026-10-19 09:30 Team stand-up', '2026-10-26 09:30 Team stand-up']);
+  const at = T(2026, 10, 19, 9, 30);
+  assert.equal(s.get(uid, at).summary, 'Moved here');
+  s.upsertOne({ ...s.get(uid, at), notes: 'Bring the plan' }, at);
+  assert.equal(s.get(uid, at).notes, 'Bring the plan');
+  assert.equal(s.remove(uid, at), 'occurrence');
+  assert.deepEqual(rows(s, ...OCT), ['2026-10-05 09:30 Team stand-up', '2026-10-19 09:30 Team stand-up', '2026-10-26 09:30 Team stand-up']);
+  assert.equal(s.get(uid, at).summary, 'Team stand-up');
+});
+
+test('one date 12. the first of "this and all later" dates is deleted: the later ones keep their change', () => {
+  const s = new Store(cal(event('class', 'DTSTART:20261005T090000', 'DTEND:20261005T100000', 'RRULE:FREQ=WEEKLY'),
+    event('class', 'RECURRENCE-ID;RANGE=THISANDFUTURE:20261019T090000', 'DTSTART:20261019T110000', 'DTEND:20261019T120000', 'LOCATION:Room 2')));
+  s.remove('class', T(2026, 10, 19, 11));
+  assert.deepEqual(reread(s).occurrences(T(2026, 10, 1), T(2026, 11, 10)).map((r) => `${when(r.start)} ${r.location}`),
+    ['2026-10-05 09:00 ', '2026-10-12 09:00 ', '2026-10-26 11:00 Room 2', '2026-11-02 11:00 Room 2', '2026-11-09 11:00 Room 2']);
+});
+
 // ---------------------------------------------------------------- undo
 async function undoable(more) {
   const tb = fakeThunderbird(new Map(), T(2026, 10, 20, 9), more);
