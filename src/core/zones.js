@@ -161,7 +161,8 @@ function rulesFor(c) {
 // ten years ahead.
 function zoneText(id, name, fromYear) {
   const now = new Date().getUTCFullYear();
-  const start = Math.min(Number(fromYear) || now, now) - 1; const end = Math.max(Number(fromYear) || now, now) + 10;
+  const from = Math.max(1900, Number(fromYear) || now); // (before that, each town had a time of its own)
+  const start = Math.min(from, now) - 1; const end = Math.max(from, now) + 10;
   const all = [];
   for (let y = start; y <= end; y++) for (const c of changesOf(name, y).changes) all.push({ ...c, wall: c.at + c.from });
   const inYear = (y) => all.filter((c) => new Date(c.wall).getUTCFullYear() === y);

@@ -4,6 +4,8 @@
 //   node thunderbird/test/run.js [--size 1180x760] [--lang de] [--sample basic|bills] [--alarm alarm-script.js]
 //     [--break damaged|lost|missed|closed] main-script.js[,script after the page loaded afresh.js]
 // --break: damaged files (tools/break-files.js), or a storage that can't be read at the start (closed).
+// RF_FIREFOX=/path/to/firefox runs it in that Firefox (through puppeteer-core) instead of Chromium: Thunderbird has the
+// same engine, which treats dialogs, keys and dates its own way.
 // Prints the scripts' "E2E …" lines plus the add-on's own checks ("E2E TB …"). Not a real Thunderbird: see
 // docs/technical-system-design.md (Tried in a real Thunderbird) for what is still to be tried there.
 const fs = require('fs');
@@ -11,7 +13,6 @@ const os = require('os');
 const path = require('path');
 const http = require('http');
 const { execFileSync } = require('child_process');
-const { chromium } = require('playwright');
 
 const ROOT = path.join(__dirname, '..', '..');
 const DIST = path.join(ROOT, 'dist', 'thunderbird');
@@ -53,6 +54,27 @@ function serve() {
   return new Promise((r) => server.listen(0, '127.0.0.1', () => r(server)));
 }
 
+async function openChromium(width, height) {
+  const browser = await require('playwright').chromium.launch();
+  return { browser, ctx: await browser.newContext({ viewport: { width, height } }) };
+}
+// Firefox, with the few calls below that Puppeteer names or orders differently
+async function openFirefox(width, height) {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'rf-firefox-'));
+  const env = Object.fromEntries(Object.entries({ ...process.env, HOME: home }).filter(([k]) => !/_proxy$/i.test(k)));
+  const browser = await require('puppeteer-core').launch({ browser: 'firefox', executablePath: process.env.RF_FIREFOX, headless: true, defaultViewport: { width, height }, env });
+  const first = [];
+  const newPage = async () => {
+    const page = await browser.newPage();
+    for (const text of first) await page.evaluateOnNewDocument(text);
+    const wait = page.waitForFunction.bind(page);
+    page.waitForFunction = (fn, arg, opts) => wait(fn, opts || {}, arg);
+    page.setViewportSize = (size) => page.setViewport(size);
+    return page;
+  };
+  return { browser, ctx: { newPage, addInitScript: async ({ content }) => { first.push(content); } } };
+}
+
 (async () => {
   if (!fs.existsSync(path.join(DIST, 'manifest.json'))) throw new Error('Build the add-on first: ./build-thunderbird.sh');
   // the same made-up sample data as the desktop checks, put into the add-on's storage
@@ -72,8 +94,7 @@ function serve() {
 
   const server = await serve();
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: SIZE[0], height: SIZE[1] } });
+  const { browser, ctx } = await (process.env.RF_FIREFOX ? openFirefox : openChromium)(SIZE[0], SIZE[1]);
   // an email for "Add reminder…": an HTML message whose text names a date ten days ahead at 8:00 am
   const ahead = new Date(Date.now() + 10 * 86400000);
   const aheadKey = `${ahead.getFullYear()}-${String(ahead.getMonth() + 1).padStart(2, '0')}-${String(ahead.getDate()).padStart(2, '0')}`;

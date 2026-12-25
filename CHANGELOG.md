@@ -44,6 +44,8 @@ And:
 - New tests: 26 in `test/other-programs.test.js`, and the window checks `typed-text`, `own-names` (in German) and
   `long-events`, which press the real Escape key. The 640 random changes of `test/remember.test.js` now also cover
   list items with a start and a due date, zones that are only named, and dates listed one by one.
+- The add-on's window checks can also run in Firefox (`RF_FIREFOX=/path/to/firefox thunderbird/test/e2e.sh`), which has
+  the engine of Thunderbird; until now they ran in Chromium only.
 
 ## 0.9.6 — alarms and files you can rely on, and a much faster window
 
