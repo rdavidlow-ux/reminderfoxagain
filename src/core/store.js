@@ -314,6 +314,8 @@ function emptyCalendar() {
 }
 
 // ---------------------------------------------------------------- repeats
+// (an ICAL.Time: its months count from 1)
+const isLastDay = (t) => new Date(t.year, t.month, 0).getDate() === t.day;
 function parseRule(recur, start) {
   const raw = recur.toString();
   const custom = { custom: true, rrule: raw };
@@ -340,6 +342,8 @@ function parseRule(recur, start) {
   if (freq === 'MONTHLY') {
     if (!keys.length) { rep.mode = 'date'; return rep; }
     if (keys.length === 1 && one('BYMONTHDAY') && sd && Number(parts.BYMONTHDAY[0]) === sd.day) { rep.mode = 'date'; return rep; }
+    // the last day of the month, whatever its number: the 31st alone skips the shorter months (0.9.8)
+    if (keys.length === 1 && one('BYMONTHDAY') && sd && Number(parts.BYMONTHDAY[0]) === -1 && isLastDay(sd)) { rep.mode = 'lastday'; return rep; }
     if (keys.length === 1 && one('BYDAY')) {
       const d = nthDay(parts.BYDAY[0]);
       if (d && ((d.nth >= 1 && d.nth <= 4) || d.nth === -1)) { rep.mode = 'weekday'; rep.nth = d.nth; rep.wd = d.wd; return rep; }
@@ -381,7 +385,7 @@ function buildRule(rep, start, old) {
   } else if ((rep.freq === 'MONTHLY' || rep.freq === 'YEARLY') && rep.mode === 'weekday') {
     if (rep.freq === 'YEARLY') r.setComponent('BYMONTH', [sd.month]);
     r.setComponent('BYDAY', [`${rep.nth}${rep.wd}`]);
-  }
+  } else if (rep.freq === 'MONTHLY' && rep.mode === 'lastday') r.setComponent('BYMONTHDAY', [-1]);
   if (rep.end === 'until' && rep.until) {
     const { y, m, d } = parseDay(rep.until);
     r.until = start.isDate ? ICAL.Time.fromData({ year: y, month: m, day: d, isDate: true })
@@ -397,7 +401,7 @@ function sameRepeat(a, b) {
   const form = (r) => {
     const end = r.end === 'count' && r.count ? `count ${Number(r.count)}` : r.end === 'until' && r.until ? `until ${r.until}` : 'never';
     const on = r.freq === 'WEEKLY' ? WEEK_ORDER.filter((w) => (r.byday || []).includes(w)).join()
-      : (r.freq === 'MONTHLY' || r.freq === 'YEARLY') && r.mode === 'weekday' ? `${Number(r.nth)}${r.wd}` : '';
+      : (r.freq === 'MONTHLY' || r.freq === 'YEARLY') && r.mode === 'weekday' ? `${Number(r.nth)}${r.wd}` : r.freq === 'MONTHLY' && r.mode === 'lastday' ? 'last day' : '';
     return [r.freq, Math.max(1, parseInt(r.interval, 10) || 1), end, on].join('|');
   };
   return form(a) === form(b);
@@ -423,6 +427,7 @@ function describeRecur(rep, startDate) {
     }
     case 'MONTHLY': {
       if (rep.mode === 'weekday') s = n === 1 ? T('Monthly on the {nth} {weekday}', { nth: nth(rep.nth), weekday: PH.weekday(rep.wd) }) : T('Every {n} months on the {nth} {weekday}', { n, nth: nth(rep.nth), weekday: PH.weekday(rep.wd) });
+      else if (rep.mode === 'lastday') s = n === 1 ? T('Monthly on the last day') : T('Every {n} months on the last day', { n });
       else if (st) s = n === 1 ? T('Monthly on day {day}', { day: st.d }) : T('Every {n} months on day {day}', { n, day: st.d });
       else s = n === 1 ? T('Monthly on the same day') : T('Every {n} months on the same day', { n });
       break;
@@ -1779,10 +1784,10 @@ function sameKind(t, like) {
   const x = like.clone(); x.year = t.year; x.month = t.month; x.day = t.day; return x;
 }
 // a repeat seen `days` days later (or earlier): "weekly on Mon" from the start is "weekly on Fri" from a due date four
-// days after it; null for one that can't be said that way (the 2nd Tuesday)
+// days after it; null for one that can't be said that way (the 2nd Tuesday, the last day of the month)
 function ruleMoved(rep, days) {
   if (!days) return rep;
-  if ((rep.freq === 'MONTHLY' || rep.freq === 'YEARLY') && rep.mode === 'weekday') return null;
+  if ((rep.freq === 'MONTHLY' || rep.freq === 'YEARLY') && (rep.mode === 'weekday' || rep.mode === 'lastday')) return null;
   const out = { ...rep };
   if (rep.freq === 'WEEKLY' && rep.byday) out.byday = WEEK_ORDER.filter((w) => rep.byday.some((x) => WD[(((WD.indexOf(x) + days) % 7) + 7) % 7] === w));
   if (rep.end === 'until' && rep.until) out.until = addDaysKey(rep.until, days);
