@@ -682,8 +682,9 @@ function createHost(ad) {
     // calendar subscriptions (read-only calendars from a web address)
     ...subscriptionChannels(subs, () => store, () => changed()),
     'data:meta': () => meta(),
-    // the newest change that can be taken back, { id, what, title }; and taking it back (id: that one, when it can be)
-    'undo:get': () => history.newest(),
+    // the newest change that can be taken back, { id, what, title } (just: if it was the last thing done); and taking it
+    // back (id: that one, when it can be)
+    'undo:get': (just) => history.newest(!!just),
     'undo:run': (id) => {
       const u = history.undo(id);
       if (!u) return null;

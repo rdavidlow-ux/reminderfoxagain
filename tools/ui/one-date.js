@@ -20,7 +20,7 @@ const at = (k, t) => new Date(`${k}T${t}`).getTime();
 const list = () => [...document.querySelectorAll('#listView tbody tr[data-key]')].filter((tr) => /Choir/.test(tr.querySelector('.t').textContent));
 const seen = () => list().slice(0, 4).map((tr) => { const d = new Date(Number(tr.dataset.start)); return `${pad(d.getHours())}:${pad(d.getMinutes())} ${tr.querySelector('.t').textContent}`; }).join(', ');
 try {
-  const uid = await window.rf.save({ kind: 'event', summary: 'Choir', date: day(0), time: '19:00', endTime: '20:30', allDay: false, notes: '', location: 'Hall', repeat: { freq: 'WEEKLY', interval: 1, byday: ['WE'], end: 'never' }, alarms: [{ minutes: 30 }] });
+  const uid = await window.rf.save({ kind: 'event', summary: 'Choir', date: day(0), time: '19:00', endTime: '20:30', allDay: false, notes: '', location: 'Hall ', repeat: { freq: 'WEEKLY', interval: 1, byday: ['WE'], end: 'never' }, alarms: [{ minutes: 30 }] });
   await R.setTab('reminders'); $('remFilter').value = 'upcoming'; $('remFilter').dispatchEvent(new Event('change')); await sleep(800);
   const open = async (n) => { const tr = list()[n]; tr.querySelector('.t').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await sleep(600); };
 

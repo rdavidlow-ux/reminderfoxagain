@@ -1088,8 +1088,9 @@ function setupIpc() {
   });
   // the whole reminder with what was changed on one of its dates, not saved
   handle('data:series', (e, dto, occ) => { guardReadOnly(dto.uid); return store.seriesWith(dto, occ); });
-  // the newest change that can be taken back, { id, what, title }; and taking it back (id: that one, when it can be)
-  handle('undo:get', () => history.newest());
+  // the newest change that can be taken back, { id, what, title } (now: if it was the last thing done); and taking it back
+  // (id: that one, when it can be)
+  handle('undo:get', (e, now) => history.newest(!!now));
   handle('undo:run', (e, id) => {
     const u = history.undo(id);
     if (!u) return null;

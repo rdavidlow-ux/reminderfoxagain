@@ -32,6 +32,9 @@ try {
   // an edit, then a delete: taken back one after the other with the keys
   const uid = row('Bike repair').dataset.uid;
   await R.openEditor({ uid }); await sleep(400); $('edNotes').value = 'Back brake'; $('edSummary').value = 'Bike repair, 5 pm'; $('edSave').click(); await sleep(800);
+  check('saved: Undo beside the message', says(), 'Saved [Undo]');
+  await R.openEditor({ uid }); await sleep(400); $('edSave').click(); await sleep(800);
+  check('saved without a change: no Undo beside it', says(), 'Saved []');
   row('Bike repair, 5 pm').querySelector('.t').click(); await sleep(300);
   await key('Delete', { code: 'Delete' }); await answer('Delete');
   check('deleted: Undo beside the message', `${!!row('Bike repair, 5 pm')} ${says()}`, 'false Deleted [Undo]');

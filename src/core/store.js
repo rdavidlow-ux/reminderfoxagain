@@ -1250,12 +1250,14 @@ class Store {
     }
   }
   // the date of a repeating reminder that starts at this moment; null when there is none, or for what has no single dates
+  // (nor has one that a change to "this and all later" dates is about, which some programs write)
   _dateAt(it, target) {
     const m = it.master;
     if (m.name !== 'vevent' || !(m.hasProperty('rrule') || m.hasProperty('rdate'))) return null;
     let hit = null;
     this._iter(it, (o) => { if (o.startMs === target) hit = o; return !hit && o.startMs < target; });
-    return hit;
+    const id = hit && hit.item !== m ? hit.item.getFirstProperty('recurrence-id') : null;
+    return id && id.getParameter('range') ? null : hit;
   }
   *_walk(comp, exceptions) {
     if (comp.name === 'vtodo') {
@@ -1289,18 +1291,27 @@ class Store {
       const s = d.startDate; const e = span(s, end && !own ? end : d.endDate);
       return new OneDate(s, e, d.item.component || comp, d.recurrenceId);
     };
-    // The dates changed on their own come where they are now, not where they were (0.9.8): whatever goes over the dates
-    // stops at the first one that is too late, and lost the ones after a date that was moved far ahead.
+    // The dates moved on their own come where they are now, not where they were (0.9.8): whatever goes over the dates
+    // stops at the first one that is too late, and lost the ones after a date that was moved far ahead. They are looked
+    // up first, by when they were. (The later dates that a change to "this and all later" ones is about are not among
+    // them: those go on in their order.)
     const moved = [];
-    const ids = (exceptions || []).map((ex) => ex.getFirstPropertyValue('recurrence-id')).filter((r) => r instanceof ICAL.Time).map((r) => jsDate(r).getTime());
-    if (ids.length) {
+    const ids = new Set();
+    for (const ex of exceptions || []) {
+      const id = ex.getFirstPropertyValue('recurrence-id'); const st = startOf(ex);
+      if (id instanceof ICAL.Time && st && jsDate(id).getTime() !== jsDate(st).getTime()) ids.add(jsDate(id).getTime());
+    }
+    const isMoved = (x) => ids.size > 0 && ids.has(jsDate(x.t).getTime());
+    if (ids.size) {
       const last = Math.max(...ids) + DAY_MS;
-      for (const x of datesOf(comp, ev.startDate)) { if (jsDate(x.t).getTime() > last) break; const o = dateOf(x); if (o && o.item !== comp) moved.push(o); }
+      for (const x of datesOf(comp, ev.startDate)) {
+        if (isMoved(x)) { const o = dateOf(x); if (o && o.item !== comp) moved.push(o); } else if (jsDate(x.t).getTime() > last) break;
+      }
       moved.sort((a, b) => a.startMs - b.startMs);
     }
     for (const x of datesOf(comp, ev.startDate)) {
       const o = dateOf(x);
-      if (!o || o.item !== comp) continue;
+      if (!o || (o.item !== comp && isMoved(x))) continue;
       while (moved.length && moved[0].startMs <= o.startMs) yield moved.shift();
       yield o;
     }

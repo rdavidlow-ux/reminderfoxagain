@@ -114,8 +114,8 @@
     const r = await guard(window.rf.undo(id));
     if (r !== undefined) toast(r ? T(r.title ? 'Undone: {what} “{s}”' : 'Undone: {what}', { what: T(r.what), s: r.title }) : 'Nothing to undo.');
   }
-  async function undoButton() {
-    const u = await window.rf.undoable().catch(() => null);
+  async function undoButton() { // (only when what was just done changed something)
+    const u = await window.rf.undoable(true).catch(() => null);
     return u && { label: 'Undo', fn: () => undo(u.id) };
   }
   async function toastUndo(msg, ...actions) { toast(msg, 8000, ...actions, await undoButton()); }
@@ -2075,7 +2075,8 @@
   // to ask: what belongs to the whole reminder is always for all of them.
   const OF_ONE_DATE = ['summary', 'notes', 'location', 'url', 'categories', 'important', 'allDay', 'date', 'time', 'endDate', 'endTime', 'alarms'];
   async function askWhich(dto) {
-    const same = (k) => JSON.stringify(dto[k] == null ? null : dto[k]) === JSON.stringify(E.dto[k] == null ? null : E.dto[k]);
+    const plain = (v) => (typeof v === 'string' ? v.replace(/\r\n?/g, '\n').trim() : v == null ? null : v); // (a file may have a blank at the end)
+    const same = (k) => JSON.stringify(plain(dto[k])) === JSON.stringify(plain(E.dto[k]));
     if (E.occ == null || dto.kind !== E.dto.kind || OF_ONE_DATE.every(same)) return 'all';
     return confirmDlg('Change repeating reminder',
       `<div>${esc(T('“{s}” repeats ({rule}).', { s: E.dto.summary || T('(no description)'), rule: E.dto.repeatText || T('Custom') }))}</div><div>${esc(T('Change just the one on {date}, or every occurrence?', { date: fmt.long(E.occ) }))}</div>`,

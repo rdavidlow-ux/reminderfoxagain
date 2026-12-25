@@ -53,6 +53,7 @@ function namesBack(now, before, after) {
 function createUndo({ getStore, getState, titleOf }) {
   let steps = [];
   let last = 0;
+  let just = false; // the last call that could be a step was one
 
   function look(uids) {
     const store = getStore(); const state = getState();
@@ -92,8 +93,10 @@ function createUndo({ getStore, getState, titleOf }) {
     const uids = spec.uids && spec.uids.map(String);
     const title = spec.title != null ? spec.title : titleOf(spec.of || uids[0]) || '';
     const was = look(uids);
+    just = false;
     const note = (r) => {
       const d = difference(was, uids);
+      just = !!d;
       if (d) { steps.push({ id: ++last, what: spec.what, title, ...d }); steps = steps.slice(-MAX); }
       return r;
     };
@@ -109,6 +112,7 @@ function createUndo({ getStore, getState, titleOf }) {
     const s = steps[i];
     if (!s || steps.slice(i + 1).some((x) => touches(s, x))) return null;
     steps.splice(i, 1);
+    just = false;
     const state = getState();
     if (s.items.size) getStore().putBack([...s.items].map(([u, json]) => [u, json && JSON.parse(json)]), s.zones);
     for (const [k, before, after] of s.names) state.settings[k] = namesBack(state.settings[k] || [], before, after);
@@ -124,7 +128,8 @@ function createUndo({ getStore, getState, titleOf }) {
     }
     return { what: s.what, title: s.title, names: s.names.length > 0 };
   }
-  const newest = () => { const s = steps[steps.length - 1]; return s ? { id: s.id, what: s.what, title: s.title } : null; };
+  // the newest step; now: only when the last thing done made it (saving something unchanged makes none)
+  const newest = (now) => { const s = steps[steps.length - 1]; return s && (just || !now) ? { id: s.id, what: s.what, title: s.title } : null; };
   // these items were changed by something else than the person
   function drop(uids) {
     const set = new Set(uids.map(String));

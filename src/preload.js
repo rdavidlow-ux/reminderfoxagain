@@ -26,7 +26,7 @@ contextBridge.exposeInMainWorld('rf', {
   get: (uid, occ) => call('data:get', uid, occ), // occ: one date of a repeating reminder, by its start
   save: (dto, opts) => call('data:save', dto, opts),
   series: (dto, occ) => call('data:series', dto, occ),
-  undoable: () => call('undo:get'),
+  undoable: (now) => call('undo:get', now), // now: only what was the last thing done
   undo: (id) => call('undo:run', id),
   remove: (uid, occ) => call('data:delete', uid, occ),
   complete: (uid, done, occ) => call('data:complete', uid, done, occ),

@@ -432,6 +432,24 @@ test('one date 9. an import takes the newer copy, a copy and a move to another f
   assert.deepEqual(dates(new Store(third.export()), ...OCT), now);
 });
 
+test('one date 10. a file with a change to this and all later dates keeps every date', () => {
+  const text = cal(event('class', 'DTSTART:20261005T090000', 'DTEND:20261005T100000', 'RRULE:FREQ=WEEKLY', 'LOCATION:Room 1', alarm('TRIGGER:-PT15M')),
+    event('class', 'RECURRENCE-ID;RANGE=THISANDFUTURE:20261019T090000', 'DTSTART:20261020T110000', 'DTEND:20261020T120000', 'LOCATION:Room 2'),
+    event('class', 'RECURRENCE-ID:20261102T090000', 'DTSTART:20261104T150000', 'DTEND:20261104T160000', 'LOCATION:Room 3'));
+  const s = new Store(text);
+  const all = () => s.occurrences(T(2026, 10, 1), T(2026, 11, 30)).map((r) => `${when(r.start)} ${r.location}`);
+  const later = ['2026-11-04 15:00 Room 3', '2026-11-10 11:00 Room 2', '2026-11-17 11:00 Room 2', '2026-11-24 11:00 Room 2'];
+  assert.deepEqual(all(), ['2026-10-05 09:00 Room 1', '2026-10-12 09:00 Room 1', '2026-10-20 11:00 Room 2', '2026-10-27 11:00 Room 2', ...later]);
+  assert.deepEqual(rings(s, T(2026, 10, 18), T(2026, 11, 12)), ['2026-10-20 10:45', '2026-10-27 10:45', '2026-11-04 14:45', '2026-11-10 10:45']);
+  // a date that is one of those has no change of its own: the reminder is given whole, as before; the others can be changed alone
+  for (const at of [T(2026, 10, 20, 11), T(2026, 10, 27, 11), T(2026, 11, 10, 11)]) assert.equal(s.get('class', at).occ, undefined);
+  s.upsertOne({ ...s.get('class', T(2026, 10, 12, 9)), location: 'Room 9' }, T(2026, 10, 12, 9));
+  s.upsertOne({ ...s.get('class', T(2026, 11, 4, 15)), time: '16:00', endTime: '17:00' }, T(2026, 11, 4, 15));
+  later[0] = '2026-11-04 16:00 Room 3';
+  assert.deepEqual(all(), ['2026-10-05 09:00 Room 1', '2026-10-12 09:00 Room 9', '2026-10-20 11:00 Room 2', '2026-10-27 11:00 Room 2', ...later]);
+  assert.deepEqual(reread(s).occurrences(T(2026, 10, 1), T(2026, 11, 30)).map((r) => `${when(r.start)} ${r.location}`), all());
+});
+
 // ---------------------------------------------------------------- undo
 async function undoable(more) {
   const tb = fakeThunderbird(new Map(), T(2026, 10, 20, 9), more);
@@ -562,6 +580,12 @@ test('undo 6. one certain step, when nothing later touched the same; the last tw
   for (let i = 0; i < 30; i++) await add(`n${i}`);
   let n = 0; while (await tb.call('undo:run')) n++;
   assert.equal(n, 20);
+  // beside a message only what was just done is offered: a save that changed nothing has nothing to take back
+  await tb.call('data:save', { ...(await tb.call('data:get', b)), notes: 'w' });
+  assert.equal((await tb.call('undo:get', true)).what, 'Edit');
+  await tb.call('data:save', await tb.call('data:get', b));
+  assert.deepEqual([await tb.call('undo:get', true), (await tb.call('undo:get')).what], [null, 'Edit']);
+  await tb.call('undo:run');
   // nothing that went wrong is a step
   await assert.rejects(tb.call('lists:rename', 'x', 'a,b'));
   await tb.call('data:order', []);
