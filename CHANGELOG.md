@@ -26,7 +26,8 @@ the desktop app:
   Reminders you imported earlier come right by themselves; only one that lost its date needs its file imported again.
 - **One date of a repeating reminder.** An alarm that belongs to one changed date rang for every date. Of dates listed
   one by one, the first was missing. A deleted date could come back when another deleted date no longer fit the repeat.
-  When you delete the last date that is left, the reminder goes too; it used to stay in the file, unseen.
+  Ticking a repeating list item could add a date, or finish several at once, when dates had been deleted or listed. When
+  you delete the last date that is left, the reminder goes too; it used to stay in the file, unseen.
 - **Invitations to repeating meetings** keep their time of day after a clock change (they moved by an hour), and take
   along the dates you deleted or changed and the end of the repeat. Exports describe every time zone they use.
 - **Your own words stay as you typed them.** In other languages, a title, list, category, place or saved filter that is
@@ -40,7 +41,7 @@ And:
 - Questions with three buttons are as wide as their buttons need; in French, for example, the last one was cut off.
 - A new module, `src/core/zones.js`, knows time zones by their names and describes them for other programs. It uses the
   tables that Thunderbird and Electron have built in, so nothing is downloaded.
-- New tests: 25 in `test/other-programs.test.js`, and the window checks `typed-text`, `own-names` (in German) and
+- New tests: 26 in `test/other-programs.test.js`, and the window checks `typed-text`, `own-names` (in German) and
   `long-events`, which press the real Escape key. The 640 random changes of `test/remember.test.js` now also cover
   list items with a start and a due date, zones that are only named, and dates listed one by one.
 

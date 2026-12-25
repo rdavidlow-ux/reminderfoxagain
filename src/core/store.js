@@ -839,7 +839,7 @@ class Store {
     if (!it) throw new Error('That item no longer exists.');
     const c = it.master;
     if (c.name === 'vtodo') {
-      if (done && c.hasProperty('rrule') && startOf(c)) {
+      if (done && (c.hasProperty('rrule') || c.hasProperty('rdate')) && startOf(c)) {
         const res = this._advanceTodo(it);
         this._forget(it);
         touch(c, false, this._now());
@@ -963,30 +963,34 @@ class Store {
     it.ticks = null;
   }
 
+  // A repeating list item is ticked: its first date is done, and it moves on to the next. False when there is none.
   _advanceTodo(it) {
     const c = it.master;
-    const cur = startOf(c);
-    const curMs = jsDate(cur).getTime();
-    let next = null;
-    this._iter(it, (o) => {
-      if (o.startMs > curMs) { next = o; return false; }
-      return true;
-    });
+    let first = null; let next = null;
+    this._iter(it, (o) => { if (!first) { first = o; return true; } next = o; return false; });
     if (!next) return false;
-    const target = next.recurrenceId || next.startT;
-    const delta = target.subtractDate(anchorOf(c));
+    const from = anchorOf(c); const target = next.recurrenceId || next.startT;
+    const rp = c.getFirstProperty('rrule'); const r = rp && rp.getFirstValue();
+    if (r && r.count) {
+      // "4 times" counts every date of the rule that is behind it now, a deleted one too
+      let passed = 0; let iter = null;
+      try { iter = r.iterator(from); } catch (e) { /* none */ }
+      for (let t = iter && safeNext(iter); t && t.compare(target) < 0; t = safeNext(iter)) passed++;
+      if (passed >= r.count) c.removeProperty(rp); // only dates listed one by one are left
+      else if (passed) { const nr = r.clone(); nr.count = r.count - passed; rp.setValue(nr); }
+    }
+    // the dates listed one by one that are behind it
+    for (const p of c.getAllProperties('rdate')) {
+      const left = p.getValues().filter((v) => ((v && v.start) || v).compare(target) > 0);
+      if (!left.length) c.removeProperty(p); else if (left.length < p.getValues().length) p.setValues(left);
+    }
+    const delta = target.subtractDate(from);
     for (const name of ['dtstart', 'due']) {
       const p = c.getFirstProperty(name);
       if (!p) continue;
       const v = p.getFirstValue().clone();
       v.addDuration(delta);
       p.setValue(v);
-    }
-    const rp = c.getFirstProperty('rrule');
-    const r = rp.getFirstValue();
-    if (r.count) {
-      if (r.count <= 1) return false;
-      const nr = r.clone(); nr.count = r.count - 1; rp.setValue(nr);
     }
     clearTodoDone(c);
     const plan = readRemind(c);

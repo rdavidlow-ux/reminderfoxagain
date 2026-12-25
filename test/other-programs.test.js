@@ -344,6 +344,25 @@ test('repeats 5. many made-up repeats, counted another way', () => {
   }
 });
 
+test('repeats 6. a repeating list item that is ticked moves on one date, and loses or gains none', () => {
+  const ticks = (...lines) => {
+    const s = new Store(cal(todo('x', ...lines))); const out = [];
+    while (!s.get('x').completed && out.length < 9) {
+      out.push(dates(s, T(2026, 10, 1), T(2026, 12, 1)).map((d) => d.slice(8, 10)).join(' '));
+      assert.equal(s.setCompleted('x', true), out[out.length - 1].includes(' ') ? 'advanced' : true);
+      assert.deepEqual(new Store(s.toString()).get('x'), s.get('x'));
+    }
+    return out;
+  };
+  assert.deepEqual(ticks('DTSTART:20261005T090000', 'RRULE:FREQ=DAILY;COUNT=3'), ['05 06 07', '06 07', '07']);
+  assert.deepEqual(ticks('DTSTART:20261005T090000', 'RRULE:FREQ=DAILY;COUNT=4', 'EXDATE:20261006T090000'), ['05 07 08', '07 08', '08']);
+  assert.deepEqual(ticks('DTSTART:20261005T090000', 'RRULE:FREQ=DAILY;COUNT=3', 'EXDATE:20261005T090000'), ['06 07', '07']);
+  assert.deepEqual(ticks('DTSTART;VALUE=DATE:20261005', 'RDATE;VALUE=DATE:20261007,20261009'), ['05 07 09', '07 09', '09']);
+  assert.deepEqual(ticks('DTSTART;VALUE=DATE:20261006', 'RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=3'), ['12 19 26', '19 26', '26']);
+  assert.deepEqual(ticks('DTSTART;VALUE=DATE:20261005', 'RRULE:FREQ=DAILY;COUNT=2', 'RDATE;VALUE=DATE:20261010'), ['05 06 10', '06 10', '10']);
+  assert.deepEqual(ticks('DTSTART:20261001T090000', 'DUE:20261005T170000', 'RRULE:FREQ=DAILY;UNTIL=20261003'), ['05 06 07', '06 07', '07']);
+});
+
 // ---------------------------------------------------------------- invitations
 const HERE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const invited = (s, uid) => s.invite(uid, { email: 'me@example.com', name: 'David' }, ['olivia@example.com']).text;
