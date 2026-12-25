@@ -44,6 +44,16 @@ const ZONED = (uid) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTIMEZONE', 'TZ
   'BEGIN:VEVENT', `UID:${uid}`, 'DTSTART;TZID=Europe/London:20261102T090000', 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE', 'EXDATE;TZID=Europe/London:20270208T090000', 'SUMMARY:London call', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT15M', 'END:VALARM', 'END:VEVENT',
   'BEGIN:VEVENT', `UID:${uid}`, 'RECURRENCE-ID;TZID=Europe/London:20270215T090000', 'DTSTART;TZID=Europe/London:20270216T110000', 'SUMMARY:London call (moved)', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
 
+// files as other programs write them (0.9.7): a zone that is only named, a list item with a start and a due date, dates
+// listed one by one
+const cal = (...l) => ['BEGIN:VCALENDAR', 'VERSION:2.0', ...l, 'END:VCALENDAR', ''].join('\r\n');
+const OTHERS = {
+  'o1@x': cal('BEGIN:VEVENT', 'UID:o1@x', 'DTSTART;TZID=Asia/Tokyo:20261207T090000', 'RRULE:FREQ=WEEKLY;UNTIL=20270405', 'EXDATE;TZID=Asia/Tokyo:20270201T090000', 'SUMMARY:Tokyo call', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT10M', 'END:VALARM', 'END:VEVENT'),
+  'o2@x': cal('BEGIN:VTODO', 'UID:o2@x', 'DTSTART:20270201T090000', 'DUE:20270204T170000', 'RRULE:FREQ=WEEKLY;COUNT=12', 'SUMMARY:Report', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT30M', 'END:VALARM', 'END:VTODO'),
+  'o3@x': cal('BEGIN:VEVENT', 'UID:o3@x', 'DTSTART:20270203T180000', 'DURATION:PT1H', 'RDATE:20270210T180000,20270224T180000', 'SUMMARY:Lesson', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT1H', 'END:VALARM', 'END:VEVENT'),
+  'o4@x': cal('BEGIN:VTODO', 'UID:o4@x', 'DTSTART;VALUE=DATE:20270115', 'DUE;VALUE=DATE:20270212', 'SUMMARY:Taxes', 'END:VTODO'),
+};
+
 // everything the windows ask for
 function answers(s) {
   const order = (rows) => rows.map((x) => JSON.stringify(x)).sort();
@@ -70,6 +80,7 @@ function change(r, s, archive) {
   else if (what === 'delete') { if (uids.length > 5) s.remove(uid); }
   else if (what === 'copy') { if (uids.length < 14) s.duplicate(uid, r.maybe(0.5) ? { suffix: ' (copy)' } : { list: r.pick(LISTS) }); }
   else if (what === 'to a list') s.moveToList(uid, r.pick(LISTS));
+  else if (what === 'import' && r.maybe(0.5)) s.import(OTHERS[r.pick(Object.keys(OTHERS))]);
   else if (what === 'import') s.import(r.maybe(0.5) || !d.repeat ? ZONED(r.pick(['z1@x', 'z2@x'])) : s.export({ uids: [uid] }).replace(/SUMMARY:/g, 'SUMMARY:New ').replace(/LAST-MODIFIED:\d{4}/g, 'LAST-MODIFIED:2099'));
   else if (what === 'away and back') { archive.insert(s.extract(uid), null); s.insert(archive.extract(uid), null); }
   else if (what === 'rename') { s.renameCategory('Home', 'House'); s.renameCategory('House', 'Home'); s.renameList('Garden', 'Yard'); s.renameList('Yard', 'Garden'); }
@@ -103,7 +114,6 @@ test('remembered dates: the same answers as a fresh reading of the file, after e
 });
 
 test('remembered dates: deleting one date takes away exactly that one, for every kind of time', () => {
-  const cal = (...l) => ['BEGIN:VCALENDAR', 'VERSION:2.0', ...l, 'END:VCALENDAR', ''].join('\r\n');
   const ev = (...l) => cal('BEGIN:VEVENT', 'UID:a@x', ...l, 'SUMMARY:x', 'END:VEVENT');
   const zone = ZONED('a@x').split('\r\n').slice(2, 17);
   const kinds = {
@@ -115,6 +125,8 @@ test('remembered dates: deleting one date takes away exactly that one, for every
     'a time zone': cal(...zone, 'BEGIN:VEVENT', 'UID:a@x', 'DTSTART;TZID=Europe/London:20270310T013000', 'RRULE:FREQ=DAILY;COUNT=24', 'SUMMARY:x', 'END:VEVENT'),
     'dates listed one by one': ev('DTSTART:20270310T090000', 'RDATE:20270312T090000,20270330T090000'),
     'a date moved on its own': ZONED('a@x').replace('BYDAY=MO,WE', 'BYDAY=MO,WE;COUNT=40'),
+    'a time zone that is only named': ev('DTSTART;TZID=Europe/London:20270310T013000', 'RRULE:FREQ=DAILY;COUNT=24'),
+    'a to-do that starts before it is due': cal('BEGIN:VTODO', 'UID:a@x', 'DTSTART:20270308T090000', 'DUE:20270310T023000', 'RRULE:FREQ=DAILY;COUNT=24', 'SUMMARY:x', 'END:VTODO'),
     'a to-do': cal('BEGIN:VTODO', 'UID:a@x', 'DTSTART:20270310T023000', 'DUE:20270310T023000', 'RRULE:FREQ=DAILY;COUNT=24', 'SUMMARY:x', 'END:VTODO'),
   };
   const starts = (s) => s.occurrences(NOW - 100 * DAY, NOW + 100 * DAY).map((x) => x.start);

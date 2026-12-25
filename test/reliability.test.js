@@ -158,6 +158,17 @@ test('reliable 6. alarms answered or snoozed before 0.9.6 stay that way', async 
   assert.equal(names(await ringing(next)), 'Snoozed');
 });
 
+test('reliable 6c. updating from 0.9.6: an answered alarm stays answered, also one whose file only names its time zone', async () => {
+  const tb = await running(undefined, T(2027, 1, 8, 8));
+  const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  // (0.9.6 took it for a time on the clock here, which it is: the computer is in that zone)
+  const item = (uid, h) => ['BEGIN:VEVENT', `UID:${uid}`, `DTSTART;TZID=${here}:20270108T${h}0000`, `SUMMARY:${uid}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0S', 'END:VALARM', 'END:VEVENT'];
+  tb.files.set('reminders.ics', { text: ['BEGIN:VCALENDAR', 'VERSION:2.0', ...item('Answered', '09'), ...item('Open', '10'), 'END:VCALENDAR', ''].join('\r\n'), mtime: 0 });
+  tb.files.set('state.json', { text: JSON.stringify({ settings: { welcomeDone: true }, keyFormat: 2, dismissed: { 'Answered|20270108T090000|20270108T090000': T(2027, 1, 8, 9, 5) }, snoozed: {}, waiting: { 'Open|20270108T100000|20270108T100000': 1 }, lastCheck: T(2027, 1, 8, 10), quickAlarms: [] }), mtime: 0 });
+  const next = await running(tb.files, T(2027, 1, 8, 11));
+  assert.equal(names(await ringing(next)), 'Open');
+});
+
 test('reliable 6b. updating from 0.9.5.2 after a weekend: what fell due since it last ran rings', async () => {
   const tb = await running(undefined, T(2027, 1, 7, 16)); // Thursday
   await tb.call('data:save', at('Pay the rent', '2027-01-08', '17:00'));

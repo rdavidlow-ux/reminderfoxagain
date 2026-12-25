@@ -48,17 +48,24 @@ function keepDismissed(key, when, at, since) {
   return Number.isFinite(t) && t > Math.min(at - LOOKBACK, since == null ? Infinity : since - 1);
 }
 
-// Before 0.9.6 a key had both times in milliseconds. Rewrites the answered and snoozed ones once; true when it did.
+// Rewrites the kept keys once when an update writes them another way; true when it did. Before 0.9.6 a key had both
+// times in milliseconds (1). Since 0.9.7 a time in a zone the file only names belongs to that zone, instead of following
+// the clock here (3).
+const KEY_FORMAT = 3;
 function upgradeKeys(state, store) {
-  if (state.keyFormat === 2) return false;
+  if (state.keyFormat === KEY_FORMAT) return false;
   const next = (k) => {
     const p = keyParts(k);
     return p.uid === 'quick' || !Number.isFinite(p.start) || !Number.isFinite(p.at) ? k : store.alarmKeyOf(p.uid, p.start, p.at) || k;
   };
-  const dismissed = {}; const snoozed = {};
-  for (const [k, t] of Object.entries(state.dismissed || {})) dismissed[next(k)] = t;
-  for (const [k, sn] of Object.entries(state.snoozed || {})) { const n = next(k); snoozed[n] = sn && sn.alarm ? { ...sn, alarm: { ...sn.alarm, key: n } } : sn; }
-  Object.assign(state, { dismissed, snoozed, keyFormat: 2 });
+  const rekey = (o, fn) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => { const n = next(k); return [n, fn ? fn(v, n) : v]; }));
+  state.dismissed = rekey(state.dismissed);
+  state.snoozed = rekey(state.snoozed, (sn, key) => {
+    if (sn && sn.under) return { ...sn, under: next(sn.under) };
+    return sn && sn.alarm ? { ...sn, alarm: { ...sn.alarm, key, ...(sn.alarm.folded ? { folded: sn.alarm.folded.map(next) } : {}) } } : sn;
+  });
+  if (state.waiting) state.waiting = rekey(state.waiting);
+  state.keyFormat = KEY_FORMAT;
   return true;
 }
 
