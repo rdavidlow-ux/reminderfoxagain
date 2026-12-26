@@ -86,11 +86,13 @@ try {
 
   // from the calendar, and deleted there
   const month = new Date(at(day(2), '12:00')); R.S.monthView = new Date(month.getFullYear(), month.getMonth(), 1); await R.setTab('month'); await R.goToDate(day(2)); await sleep(900);
-  const chip = [...document.querySelectorAll('#monthGrid .ev')].find((c) => c.dataset.uid === uid && c.dataset.start === String(at(day(2), '19:00')));
-  if (chip) chip.click(); await sleep(600);
-  check('a date opened from the Month view', `${ed.open} ${$('edDate').value}`, `true ${day(2)}`);
+  // (a day with more items than fit shows only some of them: the first of these weeks on which this one can be seen)
+  const chipOn = (n) => [...document.querySelectorAll('#monthGrid .ev')].find((c) => c.dataset.uid === uid && c.dataset.start === String(at(day(n), '19:00')));
+  const wk = [2, 1, 4, 5].find((n) => chipOn(n)) || 2;
+  if (chipOn(wk)) chipOn(wk).click(); await sleep(600);
+  check('a date opened from the Month view', `${ed.open} ${$('edDate').value}`, `true ${day(wk)}`);
   $('edDelete').click(); await sleep(400); await answer('Only this one'); await sleep(400);
-  check('Delete, only this one', `${ed.open} ${!!(await window.rf.get(uid, at(day(2), '19:00'))).occ}`, 'false false');
+  check('Delete, only this one', `${ed.open} ${!!(await window.rf.get(uid, at(day(wk), '19:00'))).occ}`, 'false false');
   // made into a list item: the whole of it, due on the date shown
   await R.setTab('reminders'); await sleep(600);
   await open(0); document.querySelector('#editor .seg button[data-kind=todo]').click(); await sleep(200); await save();
