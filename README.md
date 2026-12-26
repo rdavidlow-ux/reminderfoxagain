@@ -80,7 +80,8 @@ layouts and several months at once, go to date, date formats, "Show map", backup
 - **Email**: the date, time and place found in an email when you make it a reminder.
 - **Alarms**: up to ten for one reminder; an alarm stays until you answer it, also one missed while the app was closed;
   five built-in sounds besides your own file, repeated continuously until cleared if you like.
-- **Accessible**: everything works with the keyboard, and has a name and spoken messages for screen readers.
+- **Accessible**: shortcuts and arrow keys for everyday work, and for screen readers a name for every control and spoken
+  messages.
 - **Data safety and standards**: automatic daily backups, complete backups of your own with the settings in them, a
   damaged file replaced by its newest good backup (and kept), a question before something you typed is lost,
   a message when a change can't be saved, proper time zones, data it doesn't understand kept from Google or Outlook
