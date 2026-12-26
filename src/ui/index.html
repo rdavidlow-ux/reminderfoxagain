@@ -29,7 +29,7 @@
     <main>
       <div class="tabs" role="tablist">
         <button class="tab" role="tab" data-tab="reminders" aria-selected="true">Reminders<span class="count" id="cntRem"></span></button>
-        <div class="tab tab-list" role="tab" data-tab="todos" aria-selected="false"><select id="todoList" class="tab-select" aria-label="List to show"></select></div>
+        <div class="tab tab-list" data-tab="todos" aria-selected="false"><select id="todoList" class="tab-select" aria-label="List to show"></select></div>
         <button class="tab" role="tab" data-tab="month" aria-selected="false" translate="no">Month</button>
         <span class="spacer" style="flex:1"></span>
         <button class="nav side-toggle" id="sideToggle" title="Show or hide the calendar panel (Alt+Shift+B)" aria-label="Show or hide the calendar panel">◧</button>
@@ -53,7 +53,7 @@
         <label class="inline-chk" title="Show reminders you have ticked as completed"><input type="checkbox" class="chk" id="remDone" checked> Show completed</label>
         <button type="button" class="btn ghost sm cal-btn" data-calview="list">📅 Calendars</button>
         <span class="spacer"></span>
-        <span class="hint" id="remHint"></span>
+        <span class="hint" id="remHint" aria-live="polite"></span>
       </div>
 
       <!-- to-do toolbar -->
@@ -73,7 +73,7 @@
           <button type="button" class="btn ghost sm danger" data-ta="del" title="Delete (Del)" disabled>Delete</button>
         </span>
         <span class="spacer"></span>
-        <span class="hint" id="todoHint"></span>
+        <span class="hint" id="todoHint" aria-live="polite"></span>
       </div>
 
       <!-- month toolbar -->
@@ -81,9 +81,9 @@
         <div class="seg sm" role="group" aria-label="View" id="calMode">
           <button type="button" data-cmode="day" aria-pressed="false" translate="no">Day</button><button type="button" data-cmode="week" aria-pressed="false" translate="no">Week</button><button type="button" data-cmode="month" aria-pressed="true" translate="no">Month</button>
         </div>
-        <button class="nav" id="mPrev" title="Previous month">‹</button>
-        <strong id="mTitle" style="min-width:150px;text-align:center"></strong>
-        <button class="nav" id="mNext" title="Next month">›</button>
+        <button class="nav" id="mPrev" title="Previous month" aria-label="Previous month">‹</button>
+        <strong id="mTitle" style="min-width:150px;text-align:center" aria-live="polite"></strong>
+        <button class="nav" id="mNext" title="Next month" aria-label="Next month">›</button>
         <button class="btn" id="mToday">Today</button>
         <label class="inline-chk"><input type="checkbox" class="chk" id="mTodos" checked> Show to-dos</label>
         <label class="inline-chk" title="Show reminders and list items you have ticked as completed"><input type="checkbox" class="chk" id="mDone"> Show completed</label>
@@ -109,14 +109,15 @@
   <footer class="status">
     <span id="statusCount"></span><span id="statusVersion"></span>
     <span class="spacer"></span>
+    <button type="button" class="link hidden" id="undoLink">↶ Undo</button>
     <a id="alarmList" href="#" title="Every alarm that is ringing, snoozed or still to ring (Alt+Shift+L)">⏰ Alarms</a>
-    <a id="alarmState" title="Suspend or resume alarms">🔔 Alarms on</a>
-    <a id="openFolder" title="Show the reminders file in File Explorer">Data file</a>
+    <button type="button" class="link" id="alarmState" title="Suspend or resume alarms">🔔 Alarms on</button>
+    <button type="button" class="link" id="openFolder" title="Show the reminders file in File Explorer">Data file</button>
   </footer>
 </div>
 
 <!-- ======================= editor dialog -->
-<dialog id="editor">
+<dialog id="editor" aria-labelledby="edTitle">
   <form class="dlg" method="dialog" id="edForm" autocomplete="off">
     <div class="dlg-head">
       <h2 id="edTitle">New reminder</h2>
@@ -129,27 +130,33 @@
     <div class="dlg-body">
       <div class="row">
         <input class="inp title-inp grow" id="edSummary" placeholder="What do you want to be reminded of?" required aria-label="Description">
-        <button type="button" class="star-btn" id="edImportant" aria-pressed="false" title="Important">★</button>
+        <button type="button" class="star-btn" id="edImportant" aria-pressed="false" title="Important" aria-label="Important">★</button>
       </div>
-      <div class="note hidden" id="edAgeNote"></div>
+      <div class="note hidden" id="edAgeNote" role="status"></div>
 
       <div class="row">
         <div class="field"><label for="edDate" id="edDateLbl">Date</label><input class="inp" type="date" id="edDate"></div>
-        <div class="field" id="edTimeWrap"><label for="edTime">Time</label><input class="inp" type="time" id="edTime"></div>
+        <div class="field" id="edTimeWrap"><label for="edTime" id="edTimeLbl">Time</label><input class="inp" type="time" id="edTime"></div>
         <div class="field" style="justify-content:flex-end;padding-bottom:7px"><label class="inline-chk"><input type="checkbox" class="chk" id="edAllDay"> <span id="edAllDayTxt">All day</span></label></div>
         <div class="field hidden" id="edNoDateWrap" style="justify-content:flex-end;padding-bottom:7px"><label class="inline-chk"><input type="checkbox" class="chk" id="edNoDate"> No date</label></div>
       </div>
       <div class="row" id="edEndRow">
-        <div class="field"><label for="edEndDate">Ends</label><input class="inp" type="date" id="edEndDate"></div>
-        <div class="field" id="edEndTimeWrap"><label for="edEndTime">&nbsp;</label><input class="inp" type="time" id="edEndTime"></div>
+        <div class="field"><label for="edEndDate" id="edEndLbl">Ends</label><input class="inp" type="date" id="edEndDate"></div>
+        <div class="field" id="edEndTimeWrap"><label for="edEndTime">&nbsp;</label><input class="inp" type="time" id="edEndTime" aria-labelledby="edEndLbl edTimeLbl"></div>
         <span class="note" style="align-self:flex-end;padding-bottom:8px">optional</span>
       </div>
       <div class="note hidden" id="edTz"></div>
 
       <!-- repeat -->
       <div class="box" id="edRepeatBox">
-        <div class="row">
+        <!-- one date of a repeating reminder was opened: how it repeats is said, and changed for all of them (0.9.8) -->
+        <div class="row hidden" id="edRepeatOne">
           <span class="lbl" style="width:60px">Repeat</span>
+          <span class="grow" id="edRepeatRule" translate="no"></span>
+          <button type="button" class="btn sm" id="edRepeatEdit" title="This repeats — changes apply to every occurrence.">Edit…</button>
+        </div>
+        <div class="row" id="edFreqRow">
+          <label class="lbl" for="edFreq" style="width:60px">Repeat</label>
           <!-- the original ReminderFox's choices; More repeat options… is its custom repeat (every n, days, ends) -->
           <select class="sel" id="edFreq">
             <option value="">Does not repeat</option>
@@ -157,6 +164,7 @@
             <option value="YEARLY_DAY">Yearly by day</option>
             <option value="MONTHLY">Monthly</option>
             <option value="MONTHLY_DAY">Monthly by day</option>
+            <option value="MONTHLY_LAST" hidden>Monthly</option>
             <option value="WEEKLY">Weekly</option>
             <option value="BIWEEKLY">Biweekly</option>
             <option value="DAILY">Daily</option>
@@ -166,18 +174,19 @@
         </div>
         <div class="row hidden" id="edEveryRow">
           <span class="lbl" style="width:60px"></span>
-          <span id="edEveryWrap" class="row" style="gap:6px">every <input class="inp" id="edInterval" type="number" min="1" max="999" value="1" style="width:64px">
-            <select class="sel" id="edUnitSel"><option value="DAILY">days</option><option value="WEEKLY">weeks</option><option value="MONTHLY">months</option><option value="YEARLY">years</option></select></span>
+          <span id="edEveryWrap" class="row" style="gap:6px">every <input class="inp" id="edInterval" type="number" min="1" max="999" value="1" style="width:64px" aria-label="How often">
+            <select class="sel" id="edUnitSel" aria-label="Unit"><option value="DAILY">days</option><option value="WEEKLY">weeks</option><option value="MONTHLY">months</option><option value="YEARLY">years</option></select></span>
         </div>
-        <div class="row hidden" id="edWeekRow"><span class="lbl" style="width:60px">On</span><div class="daypick" id="edDays"></div></div>
-        <div class="row hidden" id="edMonthRow"><span class="lbl" style="width:60px">On</span><select class="sel" id="edMode"></select></div>
+        <div class="row hidden" id="edWeekRow"><span class="lbl" id="edDaysLbl" style="width:60px">On</span><div class="daypick" id="edDays" role="group" aria-labelledby="edDaysLbl"></div></div>
+        <div class="row hidden" id="edMonthRow"><label class="lbl" for="edMode" style="width:60px">On</label><select class="sel" id="edMode"></select></div>
         <div class="row hidden" id="edEndsRow">
-          <span class="lbl" style="width:60px">Ends</span>
+          <label class="lbl" for="edEnds" id="edEndsLbl" style="width:60px">Ends</label>
           <select class="sel" id="edEnds"><option value="never">Never</option><option value="until">On date</option><option value="count">After</option></select>
-          <input class="inp hidden" type="date" id="edUntil">
-          <span class="row hidden" id="edCountWrap" style="gap:6px"><input class="inp" type="number" id="edCount" min="1" max="9999" value="10" style="width:72px"> times</span>
+          <input class="inp hidden" type="date" id="edUntil" aria-labelledby="edEndsLbl edDateLbl">
+          <span class="row hidden" id="edCountWrap" style="gap:6px"><input class="inp" type="number" id="edCount" min="1" max="9999" value="10" style="width:72px" aria-label="How many"> times</span>
         </div>
-        <div class="summary" id="edRepeatSummary"></div>
+        <div class="summary" id="edRepeatSummary" role="status"></div>
+        <div class="note hidden" id="edRepeatSkips">Months without that day are skipped.</div>
       </div>
 
       <!-- a to-do's reminders: from a start, then every … until it's done -->
@@ -194,22 +203,26 @@
           <span id="edRmUntil" class="note">until it's done</span>
           <label class="inline-chk" id="edRmAfterWrap" title="Keep reminding when the due date has passed and it isn't done"><input type="checkbox" class="chk" id="edRmAfter" checked> also after the due date</label>
         </div>
-        <div class="summary" id="edRmSummary"></div>
+        <div class="summary" id="edRmSummary" role="status"></div>
       </div>
 
-      <!-- alarm -->
-      <div class="row" id="edAlarmRow">
-        <span class="lbl" style="width:60px">Alarm</span>
-        <select class="sel" id="edAlarm"></select>
-        <span class="row hidden" id="edAlarmCustom" style="gap:6px">
-          <input class="inp" type="number" id="edAlarmN" min="0" max="9999" value="15" style="width:72px">
-          <select class="sel" id="edAlarmUnit"><option value="1">minutes</option><option value="60">hours</option><option value="1440">days</option><option value="10080">weeks</option></select>
-          before
-        </span>
-        <span class="row hidden" id="edAlarmAllDay" style="gap:6px">
-          <select class="sel" id="edAlarmDay"><option value="0">on the day</option><option value="1">1 day before</option><option value="2">2 days before</option><option value="3">3 days before</option><option value="7">1 week before</option><option value="14">2 weeks before</option></select>
-          at <input class="inp" type="time" id="edAlarmAt" value="09:00">
-        </span>
+      <!-- the alarms: a row for each (0.9.8). The first is here, the others are copies of it (app.js, data-a says which part) -->
+      <div class="alarms" id="edAlarmRow">
+        <div class="row alarm">
+          <label class="lbl" for="edAlarm" style="width:60px">Alarm</label>
+          <select class="sel" id="edAlarm" data-a="kind"></select>
+          <span class="row hidden" id="edAlarmCustom" data-a="custom" style="gap:6px">
+            <input class="inp" type="number" id="edAlarmN" data-a="n" min="0" max="9999" value="15" style="width:72px" aria-label="How many">
+            <select class="sel" id="edAlarmUnit" data-a="unit" aria-label="Unit"><option value="1">minutes</option><option value="60">hours</option><option value="1440">days</option><option value="10080">weeks</option></select>
+            before
+          </span>
+          <span class="row hidden" id="edAlarmAllDay" data-a="allday" style="gap:6px">
+            <select class="sel" id="edAlarmDay" data-a="day" aria-label="Day"><option value="0">on the day</option><option value="1">1 day before</option><option value="2">2 days before</option><option value="3">3 days before</option><option value="7">1 week before</option><option value="14">2 weeks before</option></select>
+            at <input class="inp" type="time" id="edAlarmAt" data-a="at" value="09:00" aria-label="Reminder time">
+          </span>
+        </div>
+        <div class="alarms hidden" id="edMoreAlarms"></div>
+        <div class="row" id="edAlarmAddRow"><span class="lbl" style="width:60px"></span><button type="button" class="btn ghost sm" id="edAlarmAdd">＋ Another alarm</button></div>
       </div>
 
       <div class="row" id="edFlagsRow">
@@ -218,12 +231,12 @@
         <label class="inline-chk hidden" id="edTipWrap" title="List this to-do in the tray icon's tooltip"><input type="checkbox" class="chk" id="edTip"> Show in the tray tooltip</label>
       </div>
       <div class="row">
-        <div class="field grow"><label for="edCats">Category</label><div class="row" style="gap:4px;flex-wrap:nowrap"><input class="inp grow" id="edCats" list="catList" placeholder="e.g. Birthday, Work"><button type="button" class="btn ghost" id="edCatPick" title="Choose categories">▾</button></div></div>
+        <div class="field grow"><label for="edCats">Category</label><div class="row" style="gap:4px;flex-wrap:nowrap"><input class="inp grow" id="edCats" list="catList" placeholder="e.g. Birthday, Work"><button type="button" class="btn ghost" id="edCatPick" title="Choose categories" aria-label="Choose categories">▾</button></div></div>
         <div class="field grow hidden" id="edListWrap"><label for="edList">List</label><input class="inp" id="edList" list="listList"></div>
       </div>
       <div class="row">
-        <div class="field grow"><label for="edLocation">Location</label><div class="row" style="gap:4px;flex-wrap:nowrap"><input class="inp grow" id="edLocation"><button type="button" class="btn ghost" id="edMap" title="Show on a map">🗺</button></div></div>
-        <div class="field grow"><label for="edUrl">Link</label><div class="row" style="gap:4px;flex-wrap:nowrap"><input class="inp grow" id="edUrl" placeholder="https://"><button type="button" class="btn ghost" id="edOpenUrl" title="Open link">↗</button></div></div>
+        <div class="field grow"><label for="edLocation">Location</label><div class="row" style="gap:4px;flex-wrap:nowrap"><input class="inp grow" id="edLocation"><button type="button" class="btn ghost" id="edMap" title="Show on a map" aria-label="Show on a map">🗺</button></div></div>
+        <div class="field grow"><label for="edUrl">Link</label><div class="row" style="gap:4px;flex-wrap:nowrap"><input class="inp grow" id="edUrl" placeholder="https://"><button type="button" class="btn ghost" id="edOpenUrl" title="Open link" aria-label="Open link">↗</button></div></div>
       </div>
       <div class="field"><label for="edNotes">Notes</label><textarea class="inp" id="edNotes" rows="3"></textarea></div>
       <div class="field hidden" id="edAttendeesRow"><span class="lbl">Invited:</span> <span id="edAttendees"></span></div>
@@ -245,7 +258,7 @@
 <datalist id="listList"></datalist>
 
 <!-- ======================= confirm dialog -->
-<dialog id="confirm">
+<dialog id="confirm" aria-labelledby="cfTitle" aria-describedby="cfBody">
   <div class="dlg small">
     <div class="dlg-head"><h2 id="cfTitle"></h2></div>
     <div class="dlg-body" id="cfBody"></div>
@@ -254,9 +267,9 @@
 </dialog>
 
 <!-- ======================= export dialog -->
-<dialog id="exportDlg">
+<dialog id="exportDlg" aria-labelledby="exTitle">
   <div class="dlg small">
-    <div class="dlg-head"><h2>Export to .ics</h2></div>
+    <div class="dlg-head"><h2 id="exTitle">Export to .ics</h2></div>
     <div class="dlg-body">
       <label class="inline-chk"><input type="radio" name="exp" value="all" checked> Everything (reminders and to-dos)</label>
       <label class="inline-chk"><input type="radio" name="exp" value="event"> Reminders only</label>
@@ -268,10 +281,10 @@
 </dialog>
 
 <!-- ======================= settings dialog -->
-<dialog id="settingsDlg">
+<dialog id="settingsDlg" aria-labelledby="stTitle">
   <div class="dlg settings">
-    <div class="dlg-head"><h2>Settings</h2>
-      <div class="seg" role="tablist" id="stTabs">
+    <div class="dlg-head"><h2 id="stTitle">Settings</h2>
+      <div class="seg" role="group" aria-labelledby="stTitle" id="stTabs">
         <button type="button" data-st="general" aria-pressed="true">General</button>
         <button type="button" data-st="alarms" aria-pressed="false">Alarms</button>
         <button type="button" data-st="display" aria-pressed="false">Display</button>
@@ -284,8 +297,8 @@
         <label class="inline-chk"><input type="checkbox" class="chk" id="stStart"> Start ReminderFoxAgain when Windows starts</label>
         <label class="inline-chk"><input type="checkbox" class="chk" id="stTray"> Keep running in the system tray when the window is closed</label>
         <div class="note" id="stTrayNote" hidden>Your desktop shows no tray icons, so closing the window quits. To keep alarms coming with the window closed, add a tray extension (on GNOME, “AppIndicator and KStatusNotifierItem Support”).</div>
-        <div class="row"><span class="lbl st-l">Week starts on</span><select class="sel" id="stWeek"><option value="0">Sunday</option><option value="1">Monday</option></select></div>
-        <div class="row"><span class="lbl st-l">Theme</span><select class="sel" id="stTheme"></select></div>
+        <div class="row"><label class="lbl st-l" for="stWeek">Week starts on</label><select class="sel" id="stWeek"><option value="0">Sunday</option><option value="1">Monday</option></select></div>
+        <div class="row"><label class="lbl st-l" for="stTheme">Theme</label><select class="sel" id="stTheme"></select></div>
         <div class="row"><span class="lbl st-l"></span><div class="theme-swatches" id="stThemeSw" role="group" aria-label="Themes"></div></div>
         <div class="row"><span class="lbl st-l"></span><button class="btn" id="stThemeNew" title="Make a theme of your own from five colours">＋ New theme…</button><button class="btn ghost" id="stThemeEdit" title="Change the colours of your theme">Edit…</button><button class="btn ghost danger" id="stThemeDel">Delete…</button></div>
         <div class="note">Default is Fox, light or dark to match Windows. Starred items have their own colour in every theme. High contrast uses black, white, yellow and cyan with larger text and heavier lines. <span>＋ New theme… makes one of your own from five colours.</span></div>
@@ -294,46 +307,46 @@
       </section>
       <section class="st-panel" data-st-panel="alarms" hidden>
         <label class="inline-chk"><input type="checkbox" class="chk" id="stSound"> Play a sound with alarms</label>
-        <div class="row"><span class="lbl st-l">Sound</span><select class="sel" id="stTone" aria-label="Alarm sound"></select><button class="btn" id="stSoundPick" title="Use a sound file of your own (.mp3, .wav, .ogg, .m4a, .aac, .flac or .webm)">Your own file…</button><button class="btn ghost" id="stSoundTest" title="Play it">▶ Test</button></div>
-        <div class="row"><span class="lbl st-l">Repeat the sound</span><select class="sel" id="stResound"><option value="0">No, play it once</option><option value="-1">Continuously until cleared</option><option value="1">Every minute</option><option value="2">Every 2 minutes</option><option value="5">Every 5 minutes</option><option value="10">Every 10 minutes</option><option value="15">Every 15 minutes</option></select></div>
+        <div class="row"><label class="lbl st-l" for="stTone">Sound</label><select class="sel" id="stTone" aria-label="Alarm sound"></select><button class="btn" id="stSoundPick" title="Use a sound file of your own (.mp3, .wav, .ogg, .m4a, .aac, .flac or .webm)">Your own file…</button><button class="btn ghost" id="stSoundTest" title="Play it">▶ Test</button></div>
+        <div class="row"><label class="lbl st-l" for="stResound">Repeat the sound</label><select class="sel" id="stResound"><option value="0">No, play it once</option><option value="-1">Continuously until cleared</option><option value="1">Every minute</option><option value="2">Every 2 minutes</option><option value="5">Every 5 minutes</option><option value="10">Every 10 minutes</option><option value="15">Every 15 minutes</option></select></div>
         <div class="note">Continuously until cleared: the sound plays again and again until you snooze, open, tick Done or dismiss the alarm, or hide the alarm window. The next alarm starts it again.</div>
-        <div class="row"><span class="lbl st-l">Default alarm for new reminders</span><select class="sel" id="stAlarm"></select></div>
-        <div class="row"><span class="lbl st-l">Default snooze</span><input class="inp" id="stSnoozeAmount" type="text" inputmode="numeric" maxlength="3" style="width:56px;text-align:right" aria-label="Default snooze, how many" title="A whole number from 1 to 999"><select class="sel" id="stSnoozeUnit" aria-label="Default snooze unit"><option value="seconds">seconds</option><option value="minutes">minutes</option><option value="hours">hours</option></select></div>
+        <div class="row"><label class="lbl st-l" for="stAlarm">Default alarm for new reminders</label><select class="sel" id="stAlarm"></select></div>
+        <div class="row"><label class="lbl st-l" for="stSnoozeAmount">Default snooze</label><input class="inp" id="stSnoozeAmount" type="text" inputmode="numeric" maxlength="3" style="width:56px;text-align:right" aria-label="Default snooze, how many" title="A whole number from 1 to 999"><select class="sel" id="stSnoozeUnit" aria-label="Default snooze unit"><option value="seconds">seconds</option><option value="minutes">minutes</option><option value="hours">hours</option></select></div>
         <div class="row"><button class="btn" id="stSuspend">Suspend alarms…</button><button class="btn" id="stQuick">⏰ Quick alarms…</button></div>
         <h3 class="st-h">Reminder pop-up (the add-on's alert slider)</h3>
         <label class="inline-chk"><input type="checkbox" class="chk" id="stSlider"> Show a pop-up with today's and upcoming reminders</label>
-        <div class="row"><span class="lbl st-l">Show</span><select class="sel" id="stSliderShow"><option value="both">Today's and upcoming</option><option value="today">Only today's</option><option value="upcoming">Only upcoming</option></select></div>
-        <div class="row"><span class="lbl st-l">When</span><select class="sel" id="stSliderEvery"><option value="0">At start-up only</option><option value="15">At start-up and every 15 minutes</option><option value="30">… every 30 minutes</option><option value="60">… every hour</option><option value="120">… every 2 hours</option><option value="240">… every 4 hours</option></select></div>
-        <div class="row"><span class="lbl st-l">Keep it open</span><select class="sel" id="stSliderKeep"><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="0">Until I close it</option></select><select class="sel" id="stSliderCorner" aria-label="Corner"><option value="br">bottom right</option><option value="bl">bottom left</option><option value="tr">top right</option><option value="tl">top left</option></select></div>
+        <div class="row"><label class="lbl st-l" for="stSliderShow">Show</label><select class="sel" id="stSliderShow"><option value="both">Today's and upcoming</option><option value="today">Only today's</option><option value="upcoming">Only upcoming</option></select></div>
+        <div class="row"><label class="lbl st-l" for="stSliderEvery">When</label><select class="sel" id="stSliderEvery"><option value="0">At start-up only</option><option value="15">At start-up and every 15 minutes</option><option value="30">… every 30 minutes</option><option value="60">… every hour</option><option value="120">… every 2 hours</option><option value="240">… every 4 hours</option></select></div>
+        <div class="row"><label class="lbl st-l" for="stSliderKeep">Keep it open</label><select class="sel" id="stSliderKeep"><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="0">Until I close it</option></select><select class="sel" id="stSliderCorner" aria-label="Corner"><option value="br">bottom right</option><option value="bl">bottom left</option><option value="tr">top right</option><option value="tl">top left</option></select></div>
         <div class="row"><label class="inline-chk"><input type="checkbox" class="chk" id="stSliderSound"> Play the sound</label><span class="spacer" style="flex:1"></span><button class="btn ghost" id="stSliderNow">Show it now</button></div>
-        <div class="row"><span class="lbl st-l">"Upcoming" means the next</span><input class="inp" id="stUpcomingDays" type="number" min="1" max="60" style="width:64px"> days</div>
+        <div class="row"><label class="lbl st-l" for="stUpcomingDays">"Upcoming" means the next</label><input class="inp" id="stUpcomingDays" type="number" min="1" max="60" style="width:64px"> days</div>
         <h3 class="st-h">Count on the icon</h3>
-        <div class="row"><span class="lbl st-l">Show a number on the tray and taskbar icons</span><select class="sel" id="stBadge"><option value="off">No</option><option value="today">Today's open reminders and to-dos</option><option value="upcoming">Today's and upcoming</option></select></div>
+        <div class="row"><label class="lbl st-l" for="stBadge">Show a number on the tray and taskbar icons</label><select class="sel" id="stBadge"><option value="off">No</option><option value="today">Today's open reminders and to-dos</option><option value="upcoming">Today's and upcoming</option></select></div>
       </section>
       <section class="st-panel" data-st-panel="display" hidden>
-        <div class="row"><span class="lbl st-l">Language</span><select class="sel" id="stLanguage" title="The language of menus, buttons and messages. Your reminders are not changed."></select></div>
+        <div class="row"><label class="lbl st-l" for="stLanguage">Language</label><select class="sel" id="stLanguage" title="The language of menus, buttons and messages. Your reminders are not changed."></select></div>
         <div class="note" id="stLangNote">The translations were written for ReminderFoxAgain and have not yet been checked by native speakers.</div>
-        <div class="row"><span class="lbl st-l">Text size</span><select class="sel" id="stTextSize"><option value="90">Small (90%)</option><option value="100">Normal</option><option value="110">Large (110%)</option><option value="125">Larger (125%)</option><option value="150">Largest (150%)</option></select></div>
-        <div class="row"><span class="lbl st-l">Dates</span><select class="sel" id="stDateFormat"></select></div>
-        <div class="row"><span class="lbl st-l">Times</span><select class="sel" id="stTimeFormat"><option value="">As in Windows</option><option value="12">12-hour (5:30 PM)</option><option value="24">24-hour (17:30)</option></select></div>
+        <div class="row"><label class="lbl st-l" for="stTextSize">Text size</label><select class="sel" id="stTextSize"><option value="90">Small (90%)</option><option value="100">Normal</option><option value="110">Large (110%)</option><option value="125">Larger (125%)</option><option value="150">Largest (150%)</option></select></div>
+        <div class="row"><label class="lbl st-l" for="stDateFormat">Dates</label><select class="sel" id="stDateFormat"></select></div>
+        <div class="row"><label class="lbl st-l" for="stTimeFormat">Times</label><select class="sel" id="stTimeFormat"><option value="">As in Windows</option><option value="12">12-hour (5:30 PM)</option><option value="24">24-hour (17:30)</option></select></div>
         <label class="inline-chk"><input type="checkbox" class="chk" id="stSide"> Show the calendar panel next to the lists</label>
-        <div class="row"><span class="lbl st-l">Months in the calendar panel</span><select class="sel" id="stMonths"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
-        <div class="row"><span class="lbl st-l">Maps</span><select class="sel" id="stMap"><option value="google">Google Maps</option><option value="osm">OpenStreetMap</option><option value="bing">Bing Maps</option></select></div>
+        <div class="row"><label class="lbl st-l" for="stMonths">Months in the calendar panel</label><select class="sel" id="stMonths"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
+        <div class="row"><label class="lbl st-l" for="stMap">Maps</label><select class="sel" id="stMap"><option value="google">Google Maps</option><option value="osm">OpenStreetMap</option><option value="bing">Bing Maps</option></select></div>
         <h3 class="st-h">Columns</h3>
         <div class="row cols-row"><span class="lbl st-l">Reminders</span><div class="col-picks" id="stColsRem" role="group" aria-label="Columns in the Reminders tab"></div></div>
         <div class="row cols-row"><span class="lbl st-l">Lists</span><div class="col-picks" id="stColsTodo" role="group" aria-label="Columns in the lists"></div></div>
         <div class="note">Untick a column to hide it. The description is always shown.</div>
         <h3 class="st-h">Tray icon tooltip</h3>
-        <div class="row"><span class="lbl st-l">Today's reminders</span><input class="inp grow" id="stTodayLabel" spellcheck="false"></div>
-        <div class="row"><label class="inline-chk st-l"><input type="checkbox" class="chk" id="stTipUpcoming"> Upcoming reminders</label><input class="inp grow" id="stUpcomingLabel" spellcheck="false"></div>
+        <div class="row"><label class="lbl st-l" for="stTodayLabel">Today's reminders</label><input class="inp grow" id="stTodayLabel" spellcheck="false"></div>
+        <div class="row"><label class="inline-chk st-l"><input type="checkbox" class="chk" id="stTipUpcoming"> Upcoming reminders</label><input class="inp grow" id="stUpcomingLabel" spellcheck="false" aria-label="Upcoming reminders"></div>
         <div class="note">Variables: [reminderDesc] [time] [timeUntil] [daysUntil] [longDay] [shortDay] [longMonth] [shortMonth] [numMonth] [date] [longYear] [shortYear] — the same as the add-on. <a href="#" id="stLabelsReset">Reset</a></div>
       </section>
       <section class="st-panel" data-st-panel="lists" hidden>
         <div class="row"><button class="btn" id="stViews" title="Saved filters for the Reminders tab">Manage reminders…</button><button class="btn" id="stLists">Manage lists…</button><button class="btn" id="stCats">Manage categories…</button></div>
         <h3 class="st-h">Repeating reminders in the Reminders tab</h3>
-        <div class="row"><span class="lbl st-l">Future dates to show</span><select class="sel" id="stRepeatAhead" title="Upcoming, All reminders, Important, search and saved filters without dates"><optgroup label="Every date in the next"><option value="m1">1 month</option><option value="m3">3 months</option><option value="m6">6 months</option><option value="m12">12 months</option><option value="m24">2 years</option></optgroup><optgroup label="Only the next"><option value="n1">1 date</option><option value="n2">2 dates</option><option value="n3">3 dates</option><option value="n5">5 dates</option><option value="n10">10 dates</option></optgroup></select></div>
+        <div class="row"><label class="lbl st-l" for="stRepeatAhead">Future dates to show</label><select class="sel" id="stRepeatAhead" title="Upcoming, All reminders, Important, search and saved filters without dates"><optgroup label="Every date in the next"><option value="m1">1 month</option><option value="m3">3 months</option><option value="m6">6 months</option><option value="m12">12 months</option><option value="m24">2 years</option></optgroup><optgroup label="Only the next"><option value="n1">1 date</option><option value="n2">2 dates</option><option value="n3">3 dates</option><option value="n5">5 dates</option><option value="n10">10 dates</option></optgroup></select></div>
         <div class="note">Used by Upcoming, All reminders, Important, search and saved filters without a date range. Today, Next 7 days, Selected day or month, the Month tab and the calendar always show every date.</div>
-        <div class="row"><span class="lbl st-l">In All and Past, show past ones from</span><select class="sel" id="stPastRepeat"><option value="all">the start of each series</option><option value="730">the last 2 years</option><option value="365">the last year</option><option value="90">the last 3 months</option></select></div>
+        <div class="row"><label class="lbl st-l" for="stPastRepeat">In All and Past, show past ones from</label><select class="sel" id="stPastRepeat"><option value="all">the start of each series</option><option value="730">the last 2 years</option><option value="365">the last year</option><option value="90">the last 3 months</option></select></div>
         <label class="inline-chk"><input type="checkbox" class="chk" id="stHideRepeat"> Hide repeating reminders</label>
       </section>
       <section class="st-panel" data-st-panel="data" hidden>

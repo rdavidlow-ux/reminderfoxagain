@@ -43,6 +43,7 @@ function serve() {
     const u = new URL(req.url, 'http://x');
     // a calendar file behind a link in an email ("Import this calendar…")
     if (u.pathname === '/_cal/holidays.ics') { res.writeHead(200, { 'content-type': 'text/calendar' }); res.end(require(path.join(ROOT, 'tools', 'sample-calendar.js')).text()); return; }
+    if (u.pathname === '/_cal/club.ics') { res.writeHead(200, { 'content-type': 'text/calendar' }); res.end(require(path.join(ROOT, 'tools', 'sample-calendar.js')).club()); return; }
     if (u.pathname === '/_cal/huge.ics') { require(path.join(ROOT, 'tools', 'sample-calendar.js')).sendHuge(res); return; }
     if (u.pathname === '/_cal/team.ics') { res.writeHead(200, { 'content-type': 'text/calendar' }); res.end(TEAM_ICS); return; }
     if (u.pathname === '/_bg.html') { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<!doctype html><meta charset="utf-8"><script src="/host.js"></script><script src="/tb/background.js"></script>'); return; }
@@ -62,7 +63,7 @@ async function openChromium(width, height) {
 async function openFirefox(width, height) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'rf-firefox-'));
   const env = Object.fromEntries(Object.entries({ ...process.env, HOME: home }).filter(([k]) => !/_proxy$/i.test(k)));
-  const browser = await require('puppeteer-core').launch({ browser: 'firefox', executablePath: process.env.RF_FIREFOX, headless: true, defaultViewport: { width, height }, env });
+  const browser = await require('puppeteer-core').launch({ browser: 'firefox', executablePath: process.env.RF_FIREFOX, headless: true, defaultViewport: { width, height }, env, extraPrefsFirefox: { 'dom.disable_beforeunload': false } });
   const first = [];
   const newPage = async () => {
     const page = await browser.newPage();
@@ -196,6 +197,25 @@ async function openFirefox(width, height) {
       try { await alarm.evaluate(`(async () => {\n${fs.readFileSync(path.join(ROOT, 'tools', 'ui', ALARM), 'utf8')}\n})()`); } catch (e) { console.log(`E2E ERROR ${ALARM}: ${e.message.split('\n')[0]}`); }
       await sleep(1500);
     }
+  }
+  // the tab is closed with something typed that isn't saved yet: Thunderbird asks, as every tab does that says so (0.9.8)
+  if (SCRIPT === 'tb-close.js') {
+    let asked = 0;
+    main.on('dialog', async (d) => { if (d.type() === 'beforeunload') asked++; await d.dismiss().catch(() => {}); });
+    const close = async () => { await Promise.race([main.close({ runBeforeUnload: true }).catch(() => {}), sleep(1500)]); await sleep(500); };
+    await close();
+    line('closing the tab with typed text asks', asked, 1);
+    line('it stays open when you stay', `${!main.isClosed()} ${await main.evaluate(() => document.getElementById('edSummary').value)}`, 'true Dentist');
+    // the page loads afresh by itself (another language, or the files could be opened at last): not while something is typed
+    await main.evaluate(() => { window.__same = true; });
+    await bg.evaluate(() => browser.runtime.sendMessage({ rf: 'emit', ch: 'host:reload' }));
+    await sleep(2500);
+    line('the page does not load afresh meanwhile', await main.evaluate(() => `${window.__same} ${document.getElementById('edSummary').value}`), 'true Dentist');
+    await main.evaluate(() => document.getElementById('edCancel').click());
+    await sleep(2500);
+    line('… but once the editor is closed', await main.evaluate(() => window.__same === undefined && !!window.__rf), true);
+    await close();
+    line('without typed text it closes without a question', `${asked} ${main.isClosed()}`, '1 true');
   }
   if (SCRIPT === 'tb-smoke.js') {
     // what the smoke script did, seen from the background page and the runner

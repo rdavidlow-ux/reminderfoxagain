@@ -1018,3 +1018,23 @@
 1017| Det, du har indtastet her, er ikke gemt endnu.
 1018| Fortsæt redigering
 1019| Gem ikke
+1020| Hver måned på den sidste dag
+1021| Hver {n}. måned på den sidste dag
+1022| Den sidste dag
+1023| Hver måned på den sidste dag
+1024| Måneder uden den dag springes over.
+1025| Endnu en alarm
+1026| Fjern denne alarm
+1027| Ret gentagen påmindelse
+1028| Ret kun den {date}, eller alle forekomster?
+1029| Fortryd
+1030| Fortrudt: {what}
+1031| Fortrudt: {what} »{s}«
+1032| Fortryd: {what} (Alt+Shift+Z)
+1033| Fortryd: {what} »{s}« (Alt+Shift+Z)
+1034| Der er intet at fortryde.
+1035| indstillinger
+1036| Dem, du selv laver, indeholder også dine indstillinger, lister og gemte filtre.
+1037| Hent også dens indstillinger, lister, gemte filtre og kalenderabonnementer tilbage
+1038| Som i kalenderen
+1039| Begivenheder, der varer hele dagen, ringer kl. {time}

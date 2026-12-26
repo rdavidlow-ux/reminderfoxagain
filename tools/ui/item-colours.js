@@ -52,6 +52,13 @@ try {
   const past = d.querySelector('[data-use=itPast]');
   past.click(); d.querySelector('#th-itPast').value = '#990099'; d.querySelector('#th-itPast').dispatchEvent(new Event('input', { bubbles: true })); await sleep(300);
   check('ticking Past shows it at once', col('Colour test: past'), rgb('#990099'));
+  // the preview card has them too, by the same rules (0.9.8)
+  const pv = (c) => getComputedStyle(d.querySelector(c ? `#thPreview .th-item.${c}` : '#thPreview .th-item:not(.past):not(.today):not(.important):not(.done)')).color;
+  check('the preview: past and coming in their colours', `${pv('past')} ${pv('')}`, `${rgb('#990099')} ${rgb('#336633')}`);
+  check('… starred and completed in the theme\'s own', pv('important') !== pv('') && pv('done') !== pv(''), true);
+  past.click(); await sleep(200);
+  check('… unticked: like the others', pv('past'), rgb('#336633'));
+  past.click(); await sleep(200);
   $('thSave').click(); await p; await sleep(600);
   check('saved with the theme', ((await window.rf.meta()).settings.customThemes[0] || {}).itPast, '#990099');
   // clean up

@@ -1018,3 +1018,23 @@
 1017| Det du har skrevet inn her, er ikke lagret ennå.
 1018| Fortsett å redigere
 1019| Ikke lagre
+1020| Hver måned den siste dagen
+1021| Hver {n}. måned den siste dagen
+1022| Den siste dagen
+1023| Hver måned den siste dagen
+1024| Måneder uten den dagen hoppes over.
+1025| Enda en alarm
+1026| Fjern denne alarmen
+1027| Endre gjentakende påminnelse
+1028| Endre bare den {date}, eller alle forekomster?
+1029| Angre
+1030| Angret: {what}
+1031| Angret: {what} «{s}»
+1032| Angre: {what} (Alt+Shift+Z)
+1033| Angre: {what} «{s}» (Alt+Shift+Z)
+1034| Det er ingenting å angre.
+1035| innstillinger
+1036| De du tar selv, inneholder også innstillingene, listene og de lagrede filtrene dine.
+1037| Hent også tilbake innstillingene, listene, de lagrede filtrene og kalenderabonnementene
+1038| Som i kalenderen
+1039| Hendelser som varer hele dagen, ringer kl. {time}

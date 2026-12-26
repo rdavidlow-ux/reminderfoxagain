@@ -5,10 +5,15 @@
 // Shared by the desktop main process (src/main.js) and the host core of the Thunderbird add-on (src/host/core.js).
 // A subscription: { id, url, name, color, refreshHours, showList, showMonth, autoDone, updated, error, count, tried,
 // fails }, kept in settings.subscriptions. Its items' uids are "sub:<id>:<uid>" in the views.
+// Alarms (0.9.8): none at first, or a holiday calendar would ring all year. alarm: 'own' for the alarms the calendar has
+// itself, or a number of minutes before every event (at nine for one that lasts all day); alarmSince: when that was
+// chosen, so what was before doesn't ring. The hosts ring them with the person's own (alarmSource).
 // Ticks: an item from a subscription can be marked completed. The calendar's file is replaced on every refresh, so the
 // ticks are kept apart from it (the host keeps them in state.json as subsDone: { <id>: { "<uid>|<YYYY-MM-DD>": when } })
 // and laid over its rows; a refresh drops the ticks of items the calendar no longer has. With autoDone, an item whose
 // time is over counts as completed without a tick; unticking one keeps it open (stored as 0).
+const { allDayMinutes } = require('./store');
+
 const HOUR = 3600000;
 const MAX_BYTES = 10 * 1024 * 1024;
 const COLORS = ['#2e7d32', '#1565c0', '#6a1b9a', '#00838f', '#c62828', '#ef6c00', '#5d4037', '#ad1457'];
@@ -17,6 +22,8 @@ const REFRESH = [1, 6, 12, 24, 168];
 // every half hour
 const RETRY = [1, 5, 15, 30];
 const PREFIX = 'sub:';
+// the alarms of its events (0.9.8): null none, 'own' the ones the calendar itself has, or a number of minutes before
+const cleanAlarm = (v) => (v === 'own' || (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 40320) ? v : null);
 
 // the address as fetched: webcal:// is https://
 function normalizeUrl(u) {
@@ -30,6 +37,15 @@ function normalizeUrl(u) {
 function calendarName(text) {
   const m = /^X-WR-CALNAME(?:;[^:\r\n]*)?:(.*(?:\r?\n[ \t].*)*)/im.exec(String(text || ''));
   return m ? m[1].replace(/\r?\n[ \t]/g, '').replace(/\\([,;\\])/g, '$1').replace(/\\n/gi, ' ').trim().slice(0, 80) : '';
+}
+// one from a backup (settingsfile.js): what the person chose for it, checked; null when it is not one. What is noted
+// about fetching it starts afresh.
+function cleanSubscription(x) {
+  let url = '';
+  try { url = normalizeUrl(x.url); } catch (e) { return null; }
+  if (!/^[\w-]{1,40}$/.test(x.id || '')) return null; // (it is part of a file's name)
+  return { id: String(x.id), url, name: String(x.name || '').trim().slice(0, 80) || new URL(url).hostname, color: /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color.toLowerCase() : COLORS[0],
+    refreshHours: REFRESH.includes(Number(x.refreshHours)) ? Number(x.refreshHours) : 24, showList: x.showList !== false, showMonth: x.showMonth !== false, autoDone: !!x.autoDone, alarm: cleanAlarm(x.alarm) };
 }
 const isSubUid = (uid) => String(uid || '').startsWith(PREFIX);
 function splitUid(uid) {
@@ -96,7 +112,7 @@ function createSubscriptions({ Store, getList, setList, read, write, remove, fet
     const sub = {
       id, url, name: String((o && o.name) || '').trim().slice(0, 80) || calendarName(text) || host,
       color: /^#[0-9a-f]{6}$/i.test((o && o.color) || '') ? o.color.toLowerCase() : (COLORS.find((c) => !used.has(c)) || COLORS[list().length % COLORS.length]),
-      refreshHours: 24, showList: true, showMonth: true, autoDone: false, updated: now(), error: '', count: countOf(store),
+      refreshHours: 24, showList: true, showMonth: true, autoDone: false, alarm: null, updated: now(), error: '', count: countOf(store),
     };
     await write(fileOf(id), text);
     stores.set(id, store);
@@ -114,6 +130,7 @@ function createSubscriptions({ Store, getList, setList, read, write, remove, fet
     if (typeof patch.showList === 'boolean') p.showList = patch.showList;
     if (typeof patch.showMonth === 'boolean') p.showMonth = patch.showMonth;
     if (typeof patch.autoDone === 'boolean') p.autoDone = patch.autoDone;
+    if (patch.alarm !== undefined && (patch.alarm === null || cleanAlarm(patch.alarm) !== null) && patch.alarm !== (find(id).alarm == null ? null : find(id).alarm)) { p.alarm = patch.alarm; p.alarmSince = now(); }
     patchOne(id, p);
     schedule();
     return find(id);
@@ -136,6 +153,7 @@ function createSubscriptions({ Store, getList, setList, read, write, remove, fet
     try {
       const text = await fetchText(s.url);
       const store = parse(text);
+      if (!find(id)) return false; // removed meanwhile
       await write(fileOf(id), text);
       stores.set(id, store);
       pruneDone(id, store);
@@ -157,6 +175,19 @@ function createSubscriptions({ Store, getList, setList, read, write, remove, fet
     const due = list().filter((s) => force || dueAt(s) <= at);
     running = (async () => { for (const s of due) await refreshOne(s.id); })().finally(() => { running = null; schedule(); });
     return running;
+  }
+  // The list from a backup. A calendar that isn't in it goes, with its copy; one that is there already keeps what was
+  // fetched; the others are fetched now (not waited for).
+  async function replaceAll(next) {
+    const before = new Map(list().map((s) => [s.id, s]));
+    const same = (x) => { const old = before.get(x.id); return old && old.url === x.url ? old : null; };
+    for (const s of before.values()) {
+      if (next.some((x) => x.id === s.id && x.url === s.url)) continue;
+      stores.delete(s.id);
+      try { await remove(fileOf(s.id)); } catch (e) { /* already gone */ }
+    }
+    save(next.map((x) => { const old = same(x) || {}; return { ...x, updated: old.updated || 0, error: old.error || '', count: old.count || 0, tried: old.tried || 0, fails: old.fails || 0, alarmSince: now() }; }));
+    refresh().catch(() => {});
   }
   // when it is due: its refresh time after the last good copy, or a while after a try that failed
   const dueAt = (s) => (s.error ? (s.tried || 0) + RETRY[Math.min(RETRY.length, Math.max(1, s.fails || 1)) - 1] * 60000
@@ -189,7 +220,7 @@ function createSubscriptions({ Store, getList, setList, read, write, remove, fet
         // ticked (a time), unticked on purpose (0), or, with autoDone, over: its end (or start) has passed
         const over = !!s.autoDone && at !== 0 && (x.end != null && x.end > x.start ? x.end : x.start) <= at0;
         const done = !!at || over;
-        out.push({ ...x, uid: `${PREFIX}${s.id}:${x.uid}`, sub: s.id, subName: s.name, subColor: s.color, readOnly: true, hasAlarm: false,
+        out.push({ ...x, uid: `${PREFIX}${s.id}:${x.uid}`, sub: s.id, subName: s.name, subColor: s.color, readOnly: true, hasAlarm: s.alarm === 'own' ? x.hasAlarm : s.alarm != null,
           completed: done, completedAt: at || null, completedDate: at ? dayOf(at) : '', autoDone: over && !at });
       }
     }
@@ -198,19 +229,21 @@ function createSubscriptions({ Store, getList, setList, read, write, remove, fet
   const range = (from, to, view) => rows(view, (st) => st.occurrences(from, to, { includeTodos: false }));
   const next = (from, opts, view) => rows(view, (st) => st.nextOccurrences(from, opts || {}));
   // one item, for the editor (read-only) or to copy into your own reminders
-  function get(uid) {
+  // (occ: one date of a repeating one, by its start)
+  function get(uid, occ) {
     const { id, uid: inner } = splitUid(uid);
     const s = find(id);
     const store = stores.get(id);
-    const d = s && store ? store.get(inner) : null;
+    const d = s && store ? store.get(inner, occ) : null;
     if (!d) return null;
-    return { ...d, uid, sub: id, subName: s.name, subColor: s.color, readOnly: true, alarm: null };
+    const alarms = s.alarm == null ? [] : s.alarm === 'own' ? d.alarms : [{ minutes: d.allDay ? allDayMinutes(s.alarm) : s.alarm }];
+    return { ...d, uid, sub: id, subName: s.name, subColor: s.color, readOnly: true, alarms, alarm: alarms[0] || null };
   }
   // what to save as your own copy of it
   function copyOf(uid) {
     const d = get(uid);
     if (!d) throw new Error('That item no longer exists.');
-    const out = { ...d };
+    const out = { ...d, alarm: null, alarms: [] };
     for (const k of ['uid', 'sub', 'subName', 'subColor', 'readOnly', 'completed', 'completedAt']) delete out[k];
     return out;
   }
@@ -229,9 +262,41 @@ function createSubscriptions({ Store, getList, setList, read, write, remove, fet
     if (onChange) onChange();
     return !!done;
   }
+  // The alarms in [from, to) of the calendars that have them on, as Store.alarms gives them. One that is ticked doesn't
+  // ring, nor one that is over where past events count as completed (but never before an hour after its time: "at the
+  // time" of something without an end would be over as it begins).
+  function alarms(from, to, opts = {}) {
+    const out = [];
+    for (const s of list()) {
+      const store = stores.get(s.id);
+      const uids = opts.uids && new Set([...opts.uids].filter(isSubUid).map(splitUid).filter((x) => x.id === s.id).map((x) => x.uid));
+      const since = Math.max(Number(from), s.alarmSince || 0);
+      if (!store || s.alarm == null || (uids && !uids.size) || since >= Number(to)) continue;
+      const ticks = doneOf(s.id);
+      for (const x of store.alarms(since, to, { now: opts.now, ...(uids ? { uids } : {}), ...(s.alarm === 'own' ? {} : { instead: s.alarm }) })) {
+        const tick = ticks[`${x.uid}|${dayOf(x.start)}`];
+        const over = !!s.autoDone && tick !== 0 && Math.max(x.end || 0, x.at + HOUR) <= (opts.now == null ? now() : opts.now);
+        if (x.kind !== 'event' || tick || over) continue;
+        const pre = `${PREFIX}${s.id}:`;
+        out.push({ ...x, uid: pre + x.uid, key: pre + x.key, sub: s.id, subName: s.name, subColor: s.color, readOnly: true });
+      }
+    }
+    return out;
+  }
+  // whether it can still ring, and whether it was ticked
+  function has(uid) { const { id, uid: inner } = splitUid(uid); const s = find(id); return !!s && s.alarm != null && stores.has(id) && stores.get(id).has(inner); }
+  function isDone(uid, start) { const { id, uid: inner } = splitUid(uid); return !!doneOf(id)[`${inner}|${dayOf(start)}`]; }
   function stop() { if (timer != null) clearTimer(timer); timer = null; }
 
-  return { load, add, update, remove: removeSub, refresh, range, next, get, copyOf, list, stop, markDone, checkZone, REFRESH };
+  return { load, add, update, remove: removeSub, replaceAll, refresh, range, next, get, copyOf, list, stop, markDone, checkZone, alarms, has, isDone, REFRESH };
+}
+// what can ring, for alarmlist.js: the person's own items and those of the calendars with alarms on
+function alarmSource(getStore, subs) {
+  return {
+    alarms: (from, to, opts) => [...getStore().alarms(from, to, opts), ...subs.alarms(from, to, opts)],
+    has: (uid) => (isSubUid(uid) ? subs.has(uid) : getStore().has(uid)),
+    isDone: (uid, start) => (isSubUid(uid) ? subs.isDone(uid, start) : getStore().isDone(uid, start)),
+  };
 }
 
 
@@ -252,4 +317,4 @@ function subscriptionChannels(subs, getStore, changed) {
   };
 }
 
-module.exports = { createSubscriptions, normalizeUrl, calendarName, isSubUid, splitUid, COLORS, guardReadOnly, subscriptionChannels, READ_ONLY };
+module.exports = { alarmSource, cleanSubscription, createSubscriptions, normalizeUrl, calendarName, isSubUid, splitUid, COLORS, guardReadOnly, subscriptionChannels, READ_ONLY };

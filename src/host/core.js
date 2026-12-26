@@ -29,7 +29,9 @@ const I18N = require('../ui/i18n.js');
 const { reminderFromEmail } = require('./maildate');
 const { listAlarms, dueAlarms, dismissAlarm, snoozeAlarm, upgradeKeys, keyParts } = require('../core/alarmlist');
 const { openFiles, noteTexts } = require('../core/startup');
-const { createSubscriptions, subscriptionChannels, guardReadOnly, isSubUid } = require('../core/subscriptions');
+const { alarmSource, createSubscriptions, subscriptionChannels, guardReadOnly, isSubUid } = require('../core/subscriptions');
+const { addSettings, readSettings } = require('../core/settingsfile');
+const { createUndo } = require('../core/undo');
 
 const APP_NAME = 'ReminderFoxAgain';
 const HOUR = 3600000;
@@ -43,7 +45,7 @@ const OPEN_WAITS = [300, 700, 1500, 3000, 5000]; // between the tries to open th
 const TRY_AGAIN = 15000;                          // and after those, until it works
 // what a page may ask while the files can't be opened: looking, nothing that would change or save anything
 const WHILE_CLOSED = new Set(['data:range', 'data:next', 'data:history', 'data:all', 'data:get', 'data:meta', 'subs:list', 'subs:range', 'subs:next', 'alarms:list', 'alarm:state',
-  'slider:state', 'slider:close', 'quick:list', 'suspend:get', 'sound:data', 'rf:findOld', 'badge:set', 'open:url', 'host:t', 'host:i18n', 'menu:click', 'alarm:closed', 'alarm:hide']);
+  'undo:get', 'slider:state', 'slider:close', 'quick:list', 'suspend:get', 'sound:data', 'rf:findOld', 'badge:set', 'open:url', 'host:t', 'host:i18n', 'menu:click', 'alarm:closed', 'alarm:hide']);
 const ARCHIVE_LIST = 'Terminated or Suspended';
 const SOUND_TYPES = { mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', webm: 'audio/webm' };
 
@@ -102,6 +104,10 @@ function createHost(ad) {
     setTimer: (fn, ms) => T.set(fn, ms), clearTimer: (id) => T.clear(id),
     onChange: () => broadcast('data:changed'),
   });
+
+  const ringing = alarmSource(() => store, subs);
+  // the last changes, to be taken back (src/core/undo.js)
+  const history = createUndo({ getStore: () => store, getState: () => state, titleOf: (uid) => { const d = isSubUid(uid) ? subs.get(uid) : store.get(uid); return d && (d.display || d.summary); } });
 
   // ------------------------------------------------------------ files: an in-memory copy, written in order
   // disk[name] = the text last written (null = no such file); index = the backups and other files we know of
@@ -248,6 +254,7 @@ function createHost(ad) {
       listCounts: store.listCounts(), categoryCounts: store.categoryCounts(),
       dataFile: ad.dataLabel || DATA_FILE, count: store.count(), archiveCount: archive.count(), archiveFile: ad.dataLabel || ARCHIVE_FILE,
       loadError: closed || loadError, loadFiles, closed: !!closed, saveProblem, version: ad.version, archiveMoved, platform: ad.platform, trayMissing: false,
+      undo: history.newest(),
     };
   }
 
@@ -346,7 +353,7 @@ function createHost(ad) {
     if ([store.checkZone(), subs.checkZone()].includes(true)) broadcast('data:changed'); // travelled to another time zone
     try { if (store.syncUntilDone(at)) { saveData(); broadcast('data:changed'); } } catch (e) { console.error('until-done', e.message); }
     let stateChanged = false;
-    try { const r = dueAlarms({ store, state, at, quickRow }); currentAlarms = r.due; stateChanged = r.changed; } catch (e) { console.error('alarms', e.message); }
+    try { const r = dueAlarms({ store: ringing, state, at, quickRow }); currentAlarms = r.due; stateChanged = r.changed; } catch (e) { console.error('alarms', e.message); }
     const due = currentAlarms;
     const seen = new Set(due.map((a) => a.key));
     const sus = suspendedUntil(at);
@@ -455,10 +462,20 @@ function createHost(ad) {
   }
 
   // ------------------------------------------------------------ backups
+  // one file with everything: reminders and list items, archived ones with their marks, and the settings (0.9.8)
   function combinedText() {
     const combo = new Store(store.toString());
     if (archive.count()) combo.import(archive.toString());
+    addSettings(combo, state, DEFAULT_SETTINGS);
     return combo.toString();
+  }
+  // The settings from a backup. The language is left to the page, which sets it last: the windows load afresh for it.
+  async function takeSettings({ settings, ticks }) {
+    const { language, subscriptions, ...rest } = settings;
+    if (ticks) state.subsDone = ticks;
+    setSettings(rest);
+    if (subscriptions) await subs.replaceAll(subscriptions);
+    return language != null && language !== (state.settings.language || '') ? language : null;
   }
   function backupNow() {
     const file = `${BACKUP_DIR}manual-${stamp()}.ics`;
@@ -476,12 +493,12 @@ function createHost(ad) {
     const name = uploads.has(file) ? uploads.get(file).name : baseName(file);
     const text = await textOf(file);
     const st = index.get(file) || { size: text.length, mtime: (uploads.get(file) || {}).mtime || now() };
-    let items = 0; let archived = 0; let error = null;
-    try { const s = new Store(text); for (const d of s.list()) { if (d.archivedAt) archived++; else items++; } } catch (e) { error = e.message; }
+    let items = 0; let archived = 0; let error = null; let settings = false;
+    try { const s = new Store(text); settings = !!readSettings(s, DEFAULT_SETTINGS); for (const d of s.list()) { if (d.archivedAt) archived++; else items++; } } catch (e) { error = e.message; }
     const kind = /^manual-/.test(name) ? 'Backup made by you' : /^before-restore-/.test(name) ? 'Saved before a restore'
       : /^before-import-/.test(name) ? 'Saved before an import replaced everything' : /^archive-before-list-/.test(name) ? 'The archive, before it became a list' : /^archive-/.test(name) ? 'Daily backup of the archive (earlier version)'
         : /^reminders-/.test(name) ? 'Daily backup' : 'Backup';
-    return { name, path: file, modified: st.mtime, size: st.size, items, archived, kind, error };
+    return { name, path: file, modified: st.mtime, size: st.size, items, archived, settings, kind, error };
   }
   async function listBackups() {
     const names = [...index.keys()].filter((f) => f.startsWith(BACKUP_DIR) && /\.ics$/i.test(f));
@@ -489,9 +506,11 @@ function createHost(ad) {
     for (const n of names) out.push(await describeBackup(n));
     return out.sort((a, b) => b.modified - a.modified);
   }
-  async function restoreBackup(file) {
+  // opts.settings: the settings in it too
+  async function restoreBackup(file, opts = {}) {
     const text = await textOf(file);
     const incoming = new Store(text);
+    const saved = opts.settings ? readSettings(incoming, DEFAULT_SETTINGS) : null;
     const name = uploads.has(file) ? uploads.get(file).name : baseName(file);
     const all = incoming.list();
     const live = all.filter((d) => !d.archivedAt).map((d) => d.uid);
@@ -515,12 +534,14 @@ function createHost(ad) {
       archive = next;
       put(ARCHIVE_FILE, archive.toString());
     }
+    const language = saved ? await takeSettings(saved) : null;
+    history.clear(); // the copy saved first is the way back
     const moved = archiveToList();
     if (moved) broadcast('settings:changed', state.settings);
     broadcast('data:changed');
     updateTray();
     checkAlarms();
-    return { items: store.count(), moved, list: ARCHIVE_LIST, safety: baseName(safety) };
+    return { items: store.count(), moved, list: ARCHIVE_LIST, safety: baseName(safety), language };
   }
 
   // ------------------------------------------------------------ import: files the page picked, kept here by token
@@ -645,13 +666,33 @@ function createHost(ad) {
       return store.completedHistory(before, { since });
     },
     'data:all': () => store.list(),
-    'data:get': (uid) => (isSubUid(uid) ? subs.get(uid) : store.get(uid)),
-    'data:save': (dto) => { (dto && dto.uid) ? guardReadOnly(dto.uid) : null; const uid = store.upsert(dto); changed(); return uid; },
+    'data:get': (uid, occ) => (isSubUid(uid) ? subs.get(uid, occ) : store.get(uid, occ)),
+    // opts.occ: it was one date of a repeating reminder that was edited; only: just that one is changed, else all of them
+    'data:save': (dto, opts) => {
+      if (dto && dto.uid) guardReadOnly(dto.uid);
+      const occ = opts && dto && dto.uid ? opts.occ : null;
+      const uid = occ == null ? store.upsert(dto) : opts.only ? store.upsertOne(dto, occ) : store.upsertAll(dto, occ);
+      changed();
+      return uid;
+    },
+    // the whole reminder with what was changed on one of its dates, not saved
+    'data:series': (dto, occ) => { guardReadOnly(dto.uid); return store.seriesWith(dto, occ); },
     'data:delete': (uid, occ) => { guardReadOnly(uid); const r = store.remove(uid, occ); changed(); return r; },
     'data:complete': (uid, done, occ) => { if (isSubUid(uid)) return subs.markDone(uid, done, occ); const r = store.setCompleted(uid, done, occ); changed(); return r; },
     // calendar subscriptions (read-only calendars from a web address)
     ...subscriptionChannels(subs, () => store, () => changed()),
     'data:meta': () => meta(),
+    // the newest change that can be taken back, { id, what, title } (just: if it was the last thing done); and taking it
+    // back (id: that one, when it can be)
+    'undo:get': (just) => history.newest(!!just),
+    'undo:run': (id) => {
+      const u = history.undo(id);
+      if (!u) return null;
+      saveState(true);
+      changed();
+      if (u.names) broadcast('settings:changed', state.settings);
+      return { what: u.what, title: u.title };
+    },
     'open:url': (u) => { if (typeof u === 'string' && /^(https?:\/\/|mailto:)/i.test(u)) { ad.openUrl(u); return true; } return false; },
     'settings:set': (patch) => setSettings(patch),
     'rf:findOld': () => [], // an add-on can't look into other programs' profile folders: the person picks the file
@@ -676,9 +717,9 @@ function createHost(ad) {
     },
     'alarm:complete': (key) => {
       const { uid, start } = keyParts(key);
-      if (uid === 'quick') return dismiss(key);
-      if (!store.has(uid)) return dismiss(key);
+      if (uid === 'quick' || !(isSubUid(uid) ? subs.get(uid) : store.has(uid))) return dismiss(key);
       dismissAlarm(state, key, findAlarm(key), now());
+      if (isSubUid(uid)) { subs.markDone(uid, true, start); saveState(true); checkAlarms(); return true; }
       store.setCompleted(uid, true, start);
       saveState(true);
       changed();
@@ -694,7 +735,7 @@ function createHost(ad) {
     'alarm:closed': () => { alarmClosed(); return true; },
     'alarm:state': () => ({ alarms: suspendedUntil() ? [] : currentAlarms, settings: state.settings }),
     // the Alarms view: ringing, snoozed and coming alarms; skipping one that is to come, and undoing that
-    'alarms:list': (days) => ({ ...listAlarms({ store, state, current: currentAlarms, quickRow, at: now(), days }), suspended: suspendedUntil() }),
+    'alarms:list': (days) => ({ ...listAlarms({ store: ringing, state, current: currentAlarms, quickRow, at: now(), days }), suspended: suspendedUntil() }),
     'alarm:unskip': (key) => { delete state.dismissed[String(key)]; saveState(true); checkAlarms(); return true; },
     'quick:list': () => state.quickAlarms.slice().sort((a, b) => a.at - b.at),
     'quick:add': (q) => {
@@ -763,7 +804,7 @@ function createHost(ad) {
     'backup:text': async (file) => ({ name: `ReminderFoxAgain-backup-${today()}.ics`, text: await textOf(file) }),
     'backup:list': () => listBackups(),
     'backup:describe': (file) => describeBackup(file),
-    'backup:restore': (file) => restoreBackup(file),
+    'backup:restore': (file, opts) => restoreBackup(file, opts || {}),
     'menu:click': (id) => menuClick(id),
     'host:t': (text, vars) => tr(String(text || ''), vars || {}),
     // ---- Thunderbird: emails, address books, invitations
@@ -777,6 +818,7 @@ function createHost(ad) {
     'mail:invite': (uid, organizer, emails) => {
       if (!organizer || !organizer.email) throw new Error('Thunderbird has no email account to send the invitation from.');
       const r = store.invite(uid, organizer, emails);
+      history.drop([uid]);
       changed();
       const d = store.get(uid);
       return { to: r.attendees, subject: tr('Invitation: {title}', { title: d.summary }), body: itemText(d), ics: r.text, file: 'invite.ics' };
@@ -785,6 +827,7 @@ function createHost(ad) {
     'mail:reply': (text) => {
       const r = store.applyReply(text);
       if (!r) return null;
+      history.drop(r.map((x) => x.uid));
       changed();
       const word = { accepted: 'accepted', declined: 'declined', tentative: 'maybe' };
       for (const x of r) { try { ad.notify(`${x.name}: ${tr(word[x.status] || x.status)}`, x.summary); } catch (e) { /* optional */ } }
@@ -851,7 +894,7 @@ function createHost(ad) {
   const contactUid = (id) => `contact-${String(id).replace(/[^\w.-]/g, '_')}@reminderfoxagain`;
   function syncBirthdays(contacts, all) {
     const out = { added: 0, updated: 0, removed: 0 };
-    const seen = new Set();
+    const seen = new Set(); const other = [];
     for (const c of contacts) {
       const b = birthdayOf(c.vcard);
       if (!b) continue;
@@ -864,9 +907,11 @@ function createHost(ad) {
       store.upsert({ ...(old || {}), uid, kind: 'event', summary, date: b.date, allDay: true, time: null, endDate: null, endTime: null,
         repeat: { freq: 'YEARLY', interval: 1, end: 'never' }, categories: old ? old.categories : [tr('Birthday')], alarm: old ? old.alarm : null });
       if (old) out.updated++; else out.added++;
+      other.push(uid);
     }
     // (address books without a single contact are ones that weren't read: nothing is removed for that)
-    if (all && contacts.length) for (const d of store.list()) if (/^contact-.*@reminderfoxagain$/.test(d.uid) && !seen.has(d.uid)) { store.remove(d.uid); out.removed++; }
+    if (all && contacts.length) for (const d of store.list()) if (/^contact-.*@reminderfoxagain$/.test(d.uid) && !seen.has(d.uid)) { store.remove(d.uid); out.removed++; other.push(d.uid); }
+    history.drop(other);
     if (out.added || out.updated || out.removed) changed();
     return out;
   }
@@ -878,7 +923,7 @@ function createHost(ad) {
     const fn = H[ch];
     if (!fn) throw new Error(`Unknown channel ${ch}`);
     if (closed && !WHILE_CLOSED.has(ch)) throw new Error(closed);
-    return fn(...(args || []));
+    return history.run(ch, args || [], () => fn(...(args || [])));
   }
 
   // ------------------------------------------------------------ start

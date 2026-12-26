@@ -1018,3 +1018,23 @@
 1017| Nội dung bạn nhập ở đây chưa được lưu.
 1018| Tiếp tục sửa
 1019| Không lưu
+1020| Hằng tháng vào ngày cuối cùng
+1021| Mỗi {n} tháng vào ngày cuối cùng
+1022| Vào ngày cuối cùng
+1023| Mỗi tháng vào ngày cuối cùng
+1024| Những tháng không có ngày đó sẽ được bỏ qua.
+1025| Thêm báo thức
+1026| Gỡ báo thức này
+1027| Thay đổi lời nhắc lặp lại
+1028| Chỉ thay đổi lần vào {date} hay mọi lần?
+1029| Hoàn tác
+1030| Đã hoàn tác: {what}
+1031| Đã hoàn tác: {what} “{s}”
+1032| Hoàn tác: {what} (Alt+Shift+Z)
+1033| Hoàn tác: {what} “{s}” (Alt+Shift+Z)
+1034| Không có gì để hoàn tác.
+1035| cài đặt
+1036| Các bản bạn tự tạo cũng giữ cài đặt, danh sách và bộ lọc đã lưu của bạn.
+1037| Khôi phục cả cài đặt, danh sách, bộ lọc đã lưu và lịch đăng ký trong đó
+1038| Như trong lịch
+1039| Sự kiện kéo dài cả ngày reo lúc {time}

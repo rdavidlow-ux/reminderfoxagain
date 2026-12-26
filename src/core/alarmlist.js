@@ -166,7 +166,7 @@ function rowOf(a, status, when) {
   return {
     key: a.key, uid: a.uid, kind: a.kind || 'event', summary: a.summary || '', start: a.start == null ? null : a.start, at: a.at,
     when, status, allDay: !!a.allDay, location: a.location || '', quick: !!a.quick, remind: !!a.remind, repeat: !!(a.repeating || a.repeat),
-    important: !!a.important, list: a.list || '', earlier: a.earlier || [],
+    important: !!a.important, list: a.list || '', earlier: a.earlier || [], sub: a.sub || '', subName: a.subName || '',
   };
 }
 

@@ -1018,3 +1018,23 @@
 1017| Ce ați introdus aici nu este încă salvat.
 1018| Continuă editarea
 1019| Nu salva
+1020| În fiecare lună, în ultima zi
+1021| La fiecare {n} luni, în ultima zi
+1022| În ultima zi
+1023| În fiecare lună, în ultima zi
+1024| Lunile fără acea zi sunt omise.
+1025| Încă o alarmă
+1026| Elimină această alarmă
+1027| Schimbă mementoul recurent
+1028| Schimbați doar apariția din {date} sau toate aparițiile?
+1029| Anulează
+1030| Anulat: {what}
+1031| Anulat: {what} „{s}”
+1032| Anulează: {what} (Alt+Shift+Z)
+1033| Anulează: {what} „{s}” (Alt+Shift+Z)
+1034| Nu este nimic de anulat.
+1035| setări
+1036| Cele pe care le faceți dumneavoastră păstrează și setările, listele și filtrele salvate.
+1037| Adu înapoi și setările, listele, filtrele salvate și abonamentele la calendare
+1038| Ca în calendar
+1039| Evenimentele care durează toată ziua sună la {time}

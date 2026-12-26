@@ -3,6 +3,47 @@
 Every ReminderFoxAgain release, newest first. Release files are on the
 [Releases](https://github.com/rdavidlow-ux/reminderfoxagain/releases) page.
 
+## 0.9.8 — undo, one date of a repeating reminder, and several alarms
+
+New, in the add-on and the desktop app:
+
+- **Undo.** After you delete, tick, change, add, move or copy something, the message has an Undo button. `↶ Undo` in the
+  status bar, Alt+Shift+Z and Ctrl+Z do the same, one step further back each time, up to 20 steps. It also takes back an
+  import, and a list or category you renamed or removed. The steps are kept until the app (or Thunderbird) closes.
+- **Change just one date of a repeating reminder.** A date you open shows that date, with its own time, place and notes.
+  When you save a change, the app asks: Only this one, or All occurrences. How it repeats is shown on one line; Edit…
+  beside it opens the whole reminder, with what you typed so far. A later change to all of them reaches the dates you
+  changed on their own too, except in what you changed there. A date you moved is shown on its new day.
+- **Several alarms for one reminder,** up to ten: "＋ Another alarm" adds one, ✕ removes it. Reminders from other programs
+  show all of their alarms.
+- **Alarms for calendars you subscribe to.** Each calendar has its own choice under 📅 Calendars → Manage
+  subscriptions…: none (as before), as in the calendar, or a time before every event. Events that last all day ring at
+  9:00 AM. Done in the alarm window ticks the event.
+- **The theme preview shows the item text colours** (past, today, coming, starred, completed), and stays in sight while
+  you choose.
+
+Fixes:
+
+- **Closing with something typed.** The app asks before it quits (from the tray, the window's ✕, the system), and
+  Thunderbird asks before the ReminderFoxAgain tab is closed, when something you typed isn't saved yet. 0.9.7 asked only
+  for Escape and for another item.
+- **Monthly on the 31st** left out the shorter months without saying so. When the date is the last day of its month,
+  there is now also "On the last day"; for the 29th, 30th and 31st the editor says that months without that day are
+  skipped.
+- **Backups you make yourself are complete.** "Back up now", and the copies saved before a restore or before an import
+  that replaces everything, now also hold your settings, themes, empty lists, saved filters and calendar subscriptions,
+  with what you ticked in them. Restoring asks whether to bring those back too. (So a backup has the web addresses of
+  your calendars in it: keep it as private as your reminders. Exports have none of this.)
+- **Screen readers.** Every button, box and list has a name, every window says what it is, each tick box says which
+  reminder it belongs to, and messages, counts and the row you move to are said aloud.
+- With the keyboard, Enter and Space on a button press that button; they used to open the selected reminder as well.
+
+And:
+
+- Two new modules, shared by the add-on and the desktop app: `src/core/undo.js` and `src/core/settingsfile.js`.
+- New tests: 28 in `test/changes.test.js`, and the window checks `one-date`, `several-alarms`, `undo`, `sub-alarms`,
+  `restore-settings`, `names` (screen readers) and `quit-typed`.
+
 ## 0.9.7 — what you typed is kept, and files from other programs come in right
 
 The rest of the faults that the review of December 2026 confirmed, and a few found while fixing them, in the add-on and

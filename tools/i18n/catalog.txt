@@ -1067,3 +1067,24 @@ Save your changes?
 What you entered here isn't saved yet.
 Keep editing
 Don't save
+# 0.9.8: the last day of the month, one date of a repeating reminder, several alarms, Undo, settings in backups
+Monthly on the last day
+Every {n} months on the last day
+On the last day
+Every month on the last day
+Months without that day are skipped.
+Another alarm
+Remove this alarm
+Change repeating reminder
+Change just the one on {date}, or every occurrence?
+Undo
+Undone: {what}
+Undone: {what} “{s}”
+Undo: {what} (Alt+Shift+Z)
+Undo: {what} “{s}” (Alt+Shift+Z)
+Nothing to undo.
+settings
+The ones you make also hold your settings, lists and saved filters.
+Bring back its settings, lists, saved filters and calendar subscriptions too
+As in the calendar
+Events that last all day ring at {time}

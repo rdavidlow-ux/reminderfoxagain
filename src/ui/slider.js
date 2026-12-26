@@ -18,7 +18,7 @@
     const when = r.kind === 'todo' && r.allDay ? 'To-do' : r.allDay ? (upcoming ? fmt.relDay(r.start) : 'All day')
       : upcoming ? `${fmt.relDay(r.start)}` : fmt.time(r.start);
     const small = [upcoming && !r.allDay ? fmt.time(r.start) : '', r.carried ? RF.T('overdue since {date}', { date: fmt.date(r.overdueSince) }) : '', r.location].filter(Boolean).join(' · ');
-    return `<div class="it${r.important ? ' important' : ''}" data-uid="${esc(r.uid)}" data-start="${r.occStart != null ? r.occStart : r.start}">` +
+    return `<div class="it${r.important ? ' important' : ''}" role="button" tabindex="0" data-uid="${esc(r.uid)}" data-start="${r.occStart != null ? r.occStart : r.start}">` +
       `<div class="tm">${esc(when)}</div><div class="tx"><b>${r.important ? '★ ' : ''}${esc(r.summary)}</b>${small ? `<small translate="no">${esc(small)}</small>` : ''}</div></div>`;
   }
   function render(p) {
@@ -47,7 +47,10 @@
     const it = e.target.closest('.it');
     if (it) window.rf.openFromSlider(it.dataset.uid, Number(it.dataset.start));
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.rf.closeSlider(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') window.rf.closeSlider();
+    else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.it')) { e.preventDefault(); e.target.click(); }
+  });
   window.rf.on('slider:update', (p) => render({ ...p, ring: true }));
   window.rf.sliderState().then((p) => render({ ...p, ring: true })).catch(() => {});
 })();

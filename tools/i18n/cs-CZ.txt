@@ -1018,3 +1018,23 @@
 1017| To, co jste zde zadali, ještě není uložené.
 1018| Pokračovat v úpravách
 1019| Neukládat
+1020| Každý měsíc poslední den
+1021| few=Každé {n} měsíce poslední den | other=Každých {n} měsíců poslední den
+1022| Poslední den v měsíci
+1023| Každý měsíc poslední den
+1024| Měsíce, které takový den nemají, se přeskočí.
+1025| Další alarm
+1026| Odebrat tento alarm
+1027| Změnit opakovanou připomínku
+1028| Změnit jen výskyt {date}, nebo všechny výskyty?
+1029| Zpět
+1030| Vráceno zpět: {what}
+1031| Vráceno zpět: {what} „{s}“
+1032| Vrátit zpět: {what} (Alt+Shift+Z)
+1033| Vrátit zpět: {what} „{s}“ (Alt+Shift+Z)
+1034| Není co vrátit zpět.
+1035| nastavení
+1036| Ty, které vytvoříte sami, obsahují i nastavení, seznamy a uložené filtry.
+1037| Obnovit i její nastavení, seznamy, uložené filtry a odebírané kalendáře
+1038| Jako v kalendáři
+1039| Celodenní události zvoní v {time}

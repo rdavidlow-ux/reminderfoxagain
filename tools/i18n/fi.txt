@@ -1018,3 +1018,23 @@
 1017| Tähän kirjoittamaasi ei ole vielä tallennettu.
 1018| Jatka muokkausta
 1019| Älä tallenna
+1020| Joka kuukauden viimeinen päivä
+1021| {n} kuukauden välein, viimeinen päivä
+1022| Kuukauden viimeinen päivä
+1023| Joka kuukauden viimeinen päivä
+1024| Kuukaudet, joissa tätä päivää ei ole, ohitetaan.
+1025| Toinen hälytys
+1026| Poista tämä hälytys
+1027| Muuta toistuvaa muistutusta
+1028| Muutetaanko vain {date}, vai kaikki kerrat?
+1029| Kumoa
+1030| Kumottu: {what}
+1031| Kumottu: {what} ”{s}”
+1032| Kumoa: {what} (Alt+Shift+Z)
+1033| Kumoa: {what} ”{s}” (Alt+Shift+Z)
+1034| Ei mitään kumottavaa.
+1035| asetukset
+1036| Itse tekemäsi sisältävät myös asetuksesi, listasi ja tallennetut suodattimesi.
+1037| Palauta myös sen asetukset, listat, tallennetut suodattimet ja kalenteritilaukset
+1038| Kuten kalenterissa
+1039| Koko päivän kestävät tapahtumat soivat klo {time}

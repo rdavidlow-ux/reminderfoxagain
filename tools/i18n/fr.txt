@@ -1018,3 +1018,23 @@
 1017| Ce que vous avez saisi ici n'est pas encore enregistré.
 1018| Continuer la modification
 1019| Ne pas enregistrer
+1020| Chaque mois le dernier jour
+1021| Tous les {n} mois le dernier jour
+1022| Le dernier jour du mois
+1023| Chaque mois le dernier jour
+1024| Les mois qui n'ont pas ce jour sont sautés.
+1025| Une autre alarme
+1026| Retirer cette alarme
+1027| Modifier un rappel répétitif
+1028| Modifier seulement celle du {date}, ou toutes les occurrences ?
+1029| Annuler
+1030| Annulé : {what}
+1031| Annulé : {what} « {s} »
+1032| Annuler : {what} (Alt+Shift+Z)
+1033| Annuler : {what} « {s} » (Alt+Shift+Z)
+1034| Rien à annuler.
+1035| paramètres
+1036| Celles que vous faites contiennent aussi vos paramètres, vos listes et vos filtres enregistrés.
+1037| Rétablir aussi ses paramètres, listes, filtres enregistrés et abonnements aux calendriers
+1038| Comme dans le calendrier
+1039| Les événements qui durent toute la journée sonnent à {time}

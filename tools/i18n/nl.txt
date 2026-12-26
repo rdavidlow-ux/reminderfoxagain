@@ -1018,3 +1018,23 @@
 1017| Wat u hier hebt ingevoerd, is nog niet opgeslagen.
 1018| Verder bewerken
 1019| Niet opslaan
+1020| Maandelijks op de laatste dag
+1021| Elke {n} maanden op de laatste dag
+1022| Op de laatste dag
+1023| Elke maand op de laatste dag
+1024| Maanden zonder die dag worden overgeslagen.
+1025| Nog een alarm
+1026| Dit alarm verwijderen
+1027| Terugkerende herinnering wijzigen
+1028| Alleen die op {date} wijzigen, of alle keren?
+1029| Ongedaan maken
+1030| Ongedaan gemaakt: {what}
+1031| Ongedaan gemaakt: {what} ‘{s}’
+1032| Ongedaan maken: {what} (Alt+Shift+Z)
+1033| Ongedaan maken: {what} ‘{s}’ (Alt+Shift+Z)
+1034| Er is niets om ongedaan te maken.
+1035| instellingen
+1036| De back-ups die u zelf maakt, bevatten ook uw instellingen, lijsten en opgeslagen filters.
+1037| Ook de instellingen, lijsten, opgeslagen filters en agenda-abonnementen eruit terugzetten
+1038| Zoals in de agenda
+1039| Afspraken die de hele dag duren, gaan af om {time}

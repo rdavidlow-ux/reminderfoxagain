@@ -8,6 +8,7 @@ cd "$(dirname "$0")/../.."
 LOG="$(mktemp)"; trap 'rm -f "$LOG"' EXIT
 run() { echo "== $*"; timeout 180 node thunderbird/test/run.js "$@" 2>&1 | grep '^E2E' | tee -a "$LOG"; }
 run tb-smoke.js
+run tb-close.js
 run --sample empty tb-welcome.js
 run editor-and-todos.js
 run --sample bills history.js
@@ -39,6 +40,12 @@ run view-options.js
 run --sample bills place-themes.js
 run long-events.js
 run typed-text.js
+run names.js
+run one-date.js
+run several-alarms.js
+run undo.js
+run restore-settings.js
+run --alarm alarm-sub.js sub-alarms.js
 run --lang de own-names.js
 run --break damaged files-damaged.js
 run --break lost files-lost.js

@@ -22,10 +22,12 @@ fs.rmSync(OUT, { recursive: true, force: true });
 // ------------------------------------------------------------ host.js: the core, the store, ical.js and i18n in one file
 // A small CommonJS loader: each module gets module/exports/require; require maps the few names the modules use.
 const MODULES = {
-  core: { file: 'src/host/core.js', req: { '../core/store': 'store', '../ui/i18n.js': 'i18n', './maildate': 'maildate', '../core/alarmlist': 'alarmlist', '../core/subscriptions': 'subscriptions', '../core/startup': 'startup' } },
+  core: { file: 'src/host/core.js', req: { '../core/store': 'store', '../ui/i18n.js': 'i18n', './maildate': 'maildate', '../core/alarmlist': 'alarmlist', '../core/subscriptions': 'subscriptions', '../core/startup': 'startup', '../core/settingsfile': 'settingsfile', '../core/undo': 'undo' } },
+  undo: { file: 'src/core/undo.js', req: { './alarmlist': 'alarmlist' } },
+  settingsfile: { file: 'src/core/settingsfile.js', req: { './subscriptions': 'subscriptions' } },
   startup: { file: 'src/core/startup.js', req: {} },
   alarmlist: { file: 'src/core/alarmlist.js', req: {} },
-  subscriptions: { file: 'src/core/subscriptions.js', req: {} },
+  subscriptions: { file: 'src/core/subscriptions.js', req: { './store': 'store' } },
   maildate: { file: 'src/host/maildate.js', req: {} },
   store: { file: 'src/core/store.js', req: { crypto: 'crypto', 'ical.js': 'ical', './alarmlist': 'alarmlist', './zones': 'zones' } },
   zones: { file: 'src/core/zones.js', req: { 'ical.js': 'ical' } },
@@ -112,7 +114,7 @@ const manifest = {
   // Thunderbird keeps Ctrl+N, Ctrl+T, Ctrl+Q… for itself, so the app's shortcuts are Thunderbird shortcuts with Alt+Shift
   // (people can change them under Add-ons and Themes → ⚙ → Manage Extension Shortcuts). Alt+Shift with the access key
   // of a Thunderbird menu (F E V G M N T H) opens that menu instead, so they avoid those letters: A (add a reminder),
-  // O (to-do), K (search, as Ctrl+K in Thunderbird), J (jump to a date), X (export), Q, B, I, D, S, L. The desktop app
+  // O (to-do), K (search, as Ctrl+K in Thunderbird), J (jump to a date), X (export), Z (undo), Q, B, I, D, S, L. The desktop app
   // uses the same keys.
   commands: Object.fromEntries(Object.entries(require('./shortcuts.json')).map(([name, c]) => [name, { suggested_key: { default: c.key }, description: c.description }])),
 };

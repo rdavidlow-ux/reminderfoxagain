@@ -58,6 +58,8 @@ test('4. text the app puts together: lines, " · " parts, a symbol in front, a c
   assert.equal(de.translate('Not done yet\nAll day Cake\nTo-do Milk'), 'Noch nicht erledigt\nGanztägig Cake\nAufgabe Milk');
   assert.equal(de.translate('Today · 3 reminders'), 'Heute · 3 Erinnerungen');
   assert.equal(de.translate('⏰ Quick alarm'), '⏰ Schnellalarm');
+  assert.equal(de.translate('＋ Another alarm'), '＋ Weiterer Alarm'); // (not "{app} alarm" with "＋ Another" as the app)
+  assert.equal(de.translate('↶ Undo'), '↶ Rückgängig');
   assert.equal(de.translate('List: All lists (7)'), 'Liste: Alle Listen (7)');
   assert.equal(de.translate("To-Do's (3)"), 'Aufgaben (3)');
   assert.equal(de.translate('Groceries (3)'), null); // a list name stays as the user wrote it

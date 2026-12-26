@@ -30,6 +30,8 @@ const MESSAGEID_PROP = 'x-reminderfox-messageid';
 // A standard VALARM with an absolute first trigger (and REPEAT/DURATION for day and week steps) is written beside
 // it, so other calendar apps still get a reminder; ReminderFoxAgain itself follows the plan.
 const REMIND_PROP = 'x-reminderfoxagain-remind';
+// what belongs to a whole series, not to one of its dates
+const OF_THE_SERIES = ['rrule', 'rdate', 'exdate', 'exrule', 'x-reminderfox-completed', 'x-reminderfox-done', RUC_PROP, MESSAGEID_PROP, ORDER_PROP, ARCHIVED_PROP, ARCHIVE_REASON_PROP];
 const REMIND_STEPS = { once: null, day: [1, 'd'], '2days': [2, 'd'], week: [7, 'd'], '2weeks': [14, 'd'], month: [1, 'm'] };
 
 const WD = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
@@ -314,6 +316,8 @@ function emptyCalendar() {
 }
 
 // ---------------------------------------------------------------- repeats
+// (an ICAL.Time: its months count from 1)
+const isLastDay = (t) => new Date(t.year, t.month, 0).getDate() === t.day;
 function parseRule(recur, start) {
   const raw = recur.toString();
   const custom = { custom: true, rrule: raw };
@@ -340,6 +344,8 @@ function parseRule(recur, start) {
   if (freq === 'MONTHLY') {
     if (!keys.length) { rep.mode = 'date'; return rep; }
     if (keys.length === 1 && one('BYMONTHDAY') && sd && Number(parts.BYMONTHDAY[0]) === sd.day) { rep.mode = 'date'; return rep; }
+    // the last day of the month, whatever its number: the 31st alone skips the shorter months (0.9.8)
+    if (keys.length === 1 && one('BYMONTHDAY') && sd && Number(parts.BYMONTHDAY[0]) === -1 && isLastDay(sd)) { rep.mode = 'lastday'; return rep; }
     if (keys.length === 1 && one('BYDAY')) {
       const d = nthDay(parts.BYDAY[0]);
       if (d && ((d.nth >= 1 && d.nth <= 4) || d.nth === -1)) { rep.mode = 'weekday'; rep.nth = d.nth; rep.wd = d.wd; return rep; }
@@ -381,7 +387,7 @@ function buildRule(rep, start, old) {
   } else if ((rep.freq === 'MONTHLY' || rep.freq === 'YEARLY') && rep.mode === 'weekday') {
     if (rep.freq === 'YEARLY') r.setComponent('BYMONTH', [sd.month]);
     r.setComponent('BYDAY', [`${rep.nth}${rep.wd}`]);
-  }
+  } else if (rep.freq === 'MONTHLY' && rep.mode === 'lastday') r.setComponent('BYMONTHDAY', [-1]);
   if (rep.end === 'until' && rep.until) {
     const { y, m, d } = parseDay(rep.until);
     r.until = start.isDate ? ICAL.Time.fromData({ year: y, month: m, day: d, isDate: true })
@@ -397,7 +403,7 @@ function sameRepeat(a, b) {
   const form = (r) => {
     const end = r.end === 'count' && r.count ? `count ${Number(r.count)}` : r.end === 'until' && r.until ? `until ${r.until}` : 'never';
     const on = r.freq === 'WEEKLY' ? WEEK_ORDER.filter((w) => (r.byday || []).includes(w)).join()
-      : (r.freq === 'MONTHLY' || r.freq === 'YEARLY') && r.mode === 'weekday' ? `${Number(r.nth)}${r.wd}` : '';
+      : (r.freq === 'MONTHLY' || r.freq === 'YEARLY') && r.mode === 'weekday' ? `${Number(r.nth)}${r.wd}` : r.freq === 'MONTHLY' && r.mode === 'lastday' ? 'last day' : '';
     return [r.freq, Math.max(1, parseInt(r.interval, 10) || 1), end, on].join('|');
   };
   return form(a) === form(b);
@@ -423,6 +429,7 @@ function describeRecur(rep, startDate) {
     }
     case 'MONTHLY': {
       if (rep.mode === 'weekday') s = n === 1 ? T('Monthly on the {nth} {weekday}', { nth: nth(rep.nth), weekday: PH.weekday(rep.wd) }) : T('Every {n} months on the {nth} {weekday}', { n, nth: nth(rep.nth), weekday: PH.weekday(rep.wd) });
+      else if (rep.mode === 'lastday') s = n === 1 ? T('Monthly on the last day') : T('Every {n} months on the last day', { n });
       else if (st) s = n === 1 ? T('Monthly on day {day}', { day: st.d }) : T('Every {n} months on day {day}', { n, day: st.d });
       else s = n === 1 ? T('Monthly on the same day') : T('Every {n} months on the same day', { n });
       break;
@@ -544,15 +551,19 @@ class Store {
   }
 
   // ------------------------------------------------------------ DTO
-  get(uid) {
+  // occMs: one date of a repeating reminder, by when it starts (0.9.8): the reminder as it is on that date, with what was
+  // changed on it alone, and `occ`: { start, changed }. What has no single dates is given whole, without `occ`.
+  get(uid, occMs) {
     const it = this.items.get(String(uid));
     if (!it) return null;
-    const c = it.master;
+    const m = it.master;
+    const one = occMs == null ? null : this._dateAt(it, ms(occMs));
+    const c = one ? one.item : m;
     const kind = c.name === 'vtodo' ? 'todo' : 'event';
-    const startT = startOf(c);
+    const startT = one ? one.startT : startOf(c);
     const dto = {
       uid: String(uid), kind,
-      summary: str(c.getFirstPropertyValue('summary')),
+      summary: rawSummary(c, m),
       notes: str(c.getFirstPropertyValue('description')),
       location: str(c.getFirstPropertyValue('location')),
       url: str(c.getFirstPropertyValue('url')),
@@ -563,26 +574,29 @@ class Store {
       repeat: null, repeatText: '', alarm: null, timezone: tzidOf(startT),
       completed: false, completedDate: null, doneLog: {},
       list: kind === 'todo' ? str(c.getFirstPropertyValue('x-reminderfox-listid')) || DEFAULT_LIST : null,
-      untilDone: kind === 'event' && rucValue(c) > 0,
+      untilDone: kind === 'event' && rucValue(m) > 0,
       showInTooltip: kind === 'todo' && flagOn(c, TOOLTIP_PROP),
       remind: null,
       display: '',
-      archivedAt: (() => { const v = c.getFirstPropertyValue(ARCHIVED_PROP); return v && v.toJSDate ? v.toJSDate().getTime() : (v ? parseUtcStamp(v) : null); })(),
-      archiveReason: str(c.getFirstPropertyValue(ARCHIVE_REASON_PROP)),
-      order: (() => { const v = parseInt(str(c.getFirstPropertyValue(ORDER_PROP)), 10); return Number.isFinite(v) ? v : null; })(),
+      archivedAt: (() => { const v = m.getFirstPropertyValue(ARCHIVED_PROP); return v && v.toJSDate ? v.toJSDate().getTime() : (v ? parseUtcStamp(v) : null); })(),
+      archiveReason: str(m.getFirstPropertyValue(ARCHIVE_REASON_PROP)),
+      order: (() => { const v = parseInt(str(m.getFirstPropertyValue(ORDER_PROP)), 10); return Number.isFinite(v) ? v : null; })(),
       // the email it came from: the Message-ID ReminderFox kept, e.g. "<abc123@mail.example.com>" (the Thunderbird
       // add-on opens it; the desktop app only keeps it)
-      messageId: str(c.getFirstPropertyValue(MESSAGEID_PROP)),
+      messageId: str(m.getFirstPropertyValue(MESSAGEID_PROP)),
       // invitations: who was invited and what they answered ({email, name, status}: accepted, declined, tentative, needs-action)
-      organizer: personOf(c.getFirstProperty('organizer')),
-      attendees: c.getAllProperties('attendee').map(personOf).filter(Boolean),
+      organizer: personOf(m.getFirstProperty('organizer')),
+      attendees: m.getAllProperties('attendee').map(personOf).filter(Boolean),
+      // it has more dates than one: a rule, or dates listed one by one
+      repeating: m.hasProperty('rrule') || m.hasProperty('rdate'),
+      ...(one ? { occ: { start: one.startMs, changed: c !== m } } : {}),
     };
     if (startT) {
       const sd = jsDate(startT);
       dto.date = dayKey(sd);
       dto.time = startT.isDate ? null : timeKey(sd);
       if (kind === 'event') {
-        const endT = endOf(c, startT);
+        const endT = one && c === m ? (endOf(m, startT) ? one.endT : null) : endOf(c, startT);
         if (endT) {
           if (startT.isDate) {
             const last = addDaysKey(dayKey(jsDate(endT)), -1);
@@ -594,17 +608,19 @@ class Store {
           }
         }
       }
-      const rr = c.getFirstPropertyValue('rrule');
+      const rr = m.getFirstPropertyValue('rrule');
       if (rr) {
-        dto.repeat = parseRule(rr, anchorOf(c));
+        dto.repeat = parseRule(rr, anchorOf(m));
         // a list item's rule counts from the day it starts; shown is the day it is due
-        const apart = startAndDue(c);
+        const apart = startAndDue(m);
         if (apart && !dto.repeat.custom) dto.repeat = ruleMoved(dto.repeat, daysBetween(apart.start, apart.due)) || { custom: true, rrule: rr.toString() };
-        dto.repeatText = describeRecur(dto.repeat, dto.date);
+        dto.repeatText = describeRecur(dto.repeat, one ? dayKey(jsDate(startOf(m))) : dto.date);
       }
     }
     dto.remind = kind === 'todo' ? readRemind(c) : null;
-    dto.alarm = dto.remind ? null : readAlarm(c);
+    // every alarm (0.9.8), and the first one for what only knows one
+    dto.alarms = dto.remind ? [] : one ? alarmsOfDate(c, m) : readAlarms(c);
+    dto.alarm = dto.alarms[0] || null;
     if (kind === 'todo') {
       dto.completed = todoDone(c);
       const cd = c.getFirstPropertyValue('completed');
@@ -612,7 +628,7 @@ class Store {
     } else {
       const st = this._ticks(it);
       for (const [d, at] of st.done) dto.doneLog[d] = at;
-      if (dto.date && !dto.repeat) dto.completed = st.isDone(dto.date);
+      if (dto.date && (one || !dto.repeat)) dto.completed = st.isDone(dto.date);
       if (st.through) dto.completedDate = st.through;
     }
     dto.display = expandAges(dto.summary, new Date(this._now()).getFullYear());
@@ -620,6 +636,44 @@ class Store {
   }
 
   // ------------------------------------------------------------ edit
+  // The texts, the categories, the star and the email of an item, or of one of its dates (c). was: what get() gave for it.
+  _writeTexts(c, dto, was) {
+    setText(c, 'summary', dto.summary);
+    setText(c, 'description', dto.notes);
+    setText(c, 'location', dto.location);
+    setText(c, 'url', dto.url);
+    // categories
+    c.removeAllProperties('categories');
+    c.removeAllProperties('x-reminderfox-categories');
+    const cats = uniq((dto.categories || []).map((x) => String(x).trim()).filter(Boolean));
+    if (cats.length) { const p = new ICAL.Property('categories'); p.setValues(cats); c.addProperty(p); }
+    // importance (1 to 4 count as important; a file's own level stays unless the star is changed)
+    if (!was || !!dto.important !== was.important || !c.hasProperty('priority') || c.hasProperty('x-reminderfox-priority')) {
+      c.removeAllProperties('priority');
+      c.removeAllProperties('x-reminderfox-priority');
+      if (dto.important) c.addPropertyWithValue('priority', 1);
+    }
+    // the email it came from: written only when it changes, so the add-on's own form of the line is kept otherwise
+    if (typeof dto.messageId === 'string' && dto.messageId.trim() !== str(c.getFirstPropertyValue(MESSAGEID_PROP))) {
+      c.removeAllProperties(MESSAGEID_PROP);
+      if (dto.messageId.trim()) c.addPropertyWithValue(MESSAGEID_PROP, dto.messageId.trim());
+    }
+  }
+  // the end of a reminder, or of one of its dates, that starts at `start`
+  _writeEnd(c, dto, start) {
+    const endDate = dto.endDate && dto.endDate !== dto.date ? dto.endDate : null;
+    const endTime = dto.allDay ? null : (dto.endTime || null);
+    c.removeAllProperties('duration');
+    c.removeAllProperties('dtend');
+    if (dto.allDay) {
+      const endKey = endDate && endDate >= dto.date ? endDate : dto.date;
+      replaceTime(c, 'dtend', dateTime(addDaysKey(endKey, 1)));
+    } else if (endTime || endDate) {
+      const end = timeLike(start, endDate || dto.date, endTime || dto.time || '09:00');
+      if (end.compare(start) > 0) replaceTime(c, 'dtend', end);
+    }
+  }
+
   // What the DTO doesn't change stays as the file has it (0.9.6): the start and end with their time zone, the repeat rule,
   // the dates deleted, listed or changed one by one, the priority. Compared with what get() gives for the item.
   upsert(dto) {
@@ -652,26 +706,7 @@ class Store {
       }
     }
     const uid = String(c.getFirstPropertyValue('uid'));
-    setText(c, 'summary', dto.summary);
-    setText(c, 'description', dto.notes);
-    setText(c, 'location', dto.location);
-    setText(c, 'url', dto.url);
-    // categories
-    c.removeAllProperties('categories');
-    c.removeAllProperties('x-reminderfox-categories');
-    const cats = uniq((dto.categories || []).map((x) => String(x).trim()).filter(Boolean));
-    if (cats.length) { const p = new ICAL.Property('categories'); p.setValues(cats); c.addProperty(p); }
-    // importance (1 to 4 count as important; a file's own level stays unless the star is changed)
-    if (!was || !!dto.important !== was.important || !c.hasProperty('priority') || c.hasProperty('x-reminderfox-priority')) {
-      c.removeAllProperties('priority');
-      c.removeAllProperties('x-reminderfox-priority');
-      if (dto.important) c.addPropertyWithValue('priority', 1);
-    }
-    // the email it came from: written only when it changes, so the add-on's own form of the line is kept otherwise
-    if (typeof dto.messageId === 'string' && dto.messageId.trim() !== str(c.getFirstPropertyValue(MESSAGEID_PROP))) {
-      c.removeAllProperties(MESSAGEID_PROP);
-      if (dto.messageId.trim()) c.addPropertyWithValue(MESSAGEID_PROP, dto.messageId.trim());
-    }
+    this._writeTexts(c, dto, was);
     // to-do list
     c.removeAllProperties('x-reminderfox-listid');
     if (wantName === 'vtodo' && dto.list && dto.list.trim() && dto.list.trim() !== DEFAULT_LIST) c.addPropertyWithValue('x-reminderfox-listid', dto.list.trim());
@@ -702,17 +737,7 @@ class Store {
       } else {
         // (a list item made into a reminder: on the day it was due)
         if (!sameStart || !c.hasProperty('dtstart') || apart) replaceTime(c, 'dtstart', start);
-        if (!sameEnd) {
-          c.removeAllProperties('duration');
-          c.removeAllProperties('dtend');
-          if (dto.allDay) {
-            const endKey = endDate && endDate >= dto.date ? endDate : dto.date;
-            replaceTime(c, 'dtend', dateTime(addDaysKey(endKey, 1)));
-          } else if (endTime || endDate) {
-            const end = timeLike(start, endDate || dto.date, endTime || dto.time || '09:00');
-            if (end.compare(start) > 0) replaceTime(c, 'dtend', end);
-          }
-        }
+        if (!sameEnd) this._writeEnd(c, dto, start);
       }
     } else {
       // undated (to-dos only); an event without a date keeps no start
@@ -768,22 +793,16 @@ class Store {
       writeRemindAlarm(c, plan, dto.date, dto.summary);
     } else {
       c.removeAllProperties(REMIND_PROP);
-      setAlarm(dto.alarm);
+      // (dto.alarm alone, or changed while the list of them wasn't: from something that knows only the first)
+      const first = !Array.isArray(dto.alarms) || (!!was && dto.alarm !== undefined && sameAlarms(dto.alarms, was.alarms) && !sameAlarms([dto.alarm], [was.alarm]));
+      if (first) setAlarm(dto.alarm);
+      else if (!(sameStart && sameAlarms(dto.alarms, was.alarms))) writeAlarms(c, dto.alarms, dto.summary);
     }
+    if (was && it.exceptions.length) this._tellDates(it, was);
 
     // the add-on's flags
     if (wantName === 'vtodo') c.removeAllProperties(RUC_PROP);
-    let newlyFlagged = false;
-    if (wantName === 'vevent' && 'untilDone' in dto) {
-      if (!dto.untilDone) c.removeAllProperties(RUC_PROP);
-      else if (!rucValue(c)) {
-        // like the add-on: a one-off that is already missed is carried straight away; a repeating reminder
-        // starts with its next occurrence (earlier misses happened before this edit)
-        const repeatingNow = c.hasProperty('rrule') || c.hasProperty('rdate');
-        c.updatePropertyWithValue(RUC_PROP, !repeatingNow && this._lastMissed(uid, it, this._now(), Infinity) ? '2' : '1');
-        newlyFlagged = true;
-      }
-    }
+    const newlyFlagged = wantName === 'vevent' && 'untilDone' in dto && this._flagUntilDone(uid, it, dto.untilDone);
     if (wantName === 'vtodo' && 'showInTooltip' in dto) {
       if (dto.showInTooltip) c.updatePropertyWithValue(TOOLTIP_PROP, '1'); else c.removeAllProperties(TOOLTIP_PROP);
     }
@@ -791,6 +810,156 @@ class Store {
 
     touch(c, isNew, this._now());
     return uid;
+  }
+
+  // "remind me daily until completed", for all dates of a reminder; → true when it is new
+  _flagUntilDone(uid, it, on) {
+    const c = it.master;
+    if (!on) { c.removeAllProperties(RUC_PROP); return false; }
+    if (rucValue(c)) return false;
+    // like the add-on: a one-off that is already missed is carried straight away; a repeating reminder
+    // starts with its next occurrence (earlier misses happened before this edit)
+    const repeatingNow = c.hasProperty('rrule') || c.hasProperty('rdate');
+    c.updatePropertyWithValue(RUC_PROP, !repeatingNow && this._lastMissed(uid, it, this._now(), Infinity) ? '2' : '1');
+    return true;
+  }
+
+  // ------------------------------------------------------------ one date of a repeating reminder (0.9.8)
+  // Changes one date, and that one only. It becomes a component of its own, as calendar programs write it: its
+  // RECURRENCE-ID says which date of the series it is. "Remind me daily until completed" belongs to the whole series.
+  upsertOne(dto, occMs) {
+    const uid = String(dto.uid);
+    const it = this.items.get(uid);
+    const o = it ? this._dateAt(it, ms(occMs)) : null;
+    if (!o) throw new Error('That item no longer exists.');
+    const m = it.master;
+    const was = this.get(uid, occMs);
+    const wasDone = was.completed; const doneAt = this._ticks(it).done.get(was.date);
+    let ex = o.item === m ? null : o.item;
+    if (!ex) {
+      const first = m.getFirstProperty('dtstart');
+      const zone = first && first.getParameter('tzid');
+      ex = new ICAL.Component(JSON.parse(JSON.stringify(m.jCal)));
+      for (const p of OF_THE_SERIES) ex.removeAllProperties(p);
+      for (const a of ex.getAllSubcomponents('valarm')) if (readOneAlarm(ex, a).at != null) ex.removeSubcomponent(a); // a moment of its own rings once, for the series
+      addTime(ex, 'recurrence-id', o.startT, zone);
+      ex.removeAllProperties('dtstart'); addTime(ex, 'dtstart', o.startT, zone);
+      if (endOf(m, o.startT)) { ex.removeAllProperties('duration'); ex.removeAllProperties('dtend'); addTime(ex, 'dtend', o.endT, zone); }
+      this.root.addSubcomponent(ex);
+      it.exceptions.push(ex);
+    }
+    this._writeDate(ex, m, dto, was);
+    if ('untilDone' in dto && !!dto.untilDone !== was.untilDone) this._flagUntilDone(uid, it, dto.untilDone);
+    this._forget(it);
+    // the same as the others again: no date of its own any more
+    const now = startOf(ex); const nowMs = jsDate(now).getTime();
+    if (this._plainAgain(it, ex)) { this.root.removeSubcomponent(ex); it.exceptions.splice(it.exceptions.indexOf(ex), 1); this._forget(it); } else touch(ex, false, this._now());
+    this._moveTick(uid, it, was.date, dayKey(nowMs), wasDone, doneAt, nowMs);
+    this._syncUntilDone(uid, it, this._now());
+    touch(m, false, this._now());
+    return uid;
+  }
+  // what the DTO says, written to one date (ex) of m; was: what get() gave for that date
+  _writeDate(ex, m, dto, was) {
+    this._writeTexts(ex, dto, was);
+    ex.removeAllProperties(MESSAGEID_PROP);
+    const time = dto.allDay ? null : (dto.time || '09:00');
+    const sameStart = !dto.date || (dto.date === was.date && !!dto.allDay === was.allDay && (dto.allDay || time === was.time));
+    const span = (d) => `${d.endDate && d.endDate !== d.date ? d.endDate : ''} ${d.allDay ? '' : d.endTime || ''}`;
+    const start = sameStart ? startOf(ex) : timeLike(startOf(ex), dto.date, time);
+    if (!sameStart) replaceTime(ex, 'dtstart', start);
+    if (!sameStart || span(dto) !== span(was)) this._writeEnd(ex, dto, start);
+    // no alarm at all for this date is written down: without any of its own it rings as the series does
+    if (!Array.isArray(dto.alarms) || sameAlarms(dto.alarms, was.alarms)) return;
+    if (!hasOwnAlarms(ex)) for (const a of m.getAllSubcomponents('valarm')) if (readOneAlarm(m, a).at == null) ex.addSubcomponent(new ICAL.Component(JSON.parse(JSON.stringify(a.jCal))));
+    writeAlarms(ex, dto.alarms, dto.summary);
+    if (!hasOwnAlarms(ex) && alarmDefs(m).length) ex.addSubcomponent(noAlarm());
+  }
+  // whether a date changed on its own is again just what the series has there
+  _plainAgain(it, ex) {
+    const rid = ex.getFirstPropertyValue('recurrence-id'); const start = startOf(ex);
+    if (!rid || rid.isDate !== start.isDate || rid.compare(start) !== 0) return false;
+    const others = it.exceptions.filter((x) => x !== ex);
+    const plain = new Store(''); // (the series without this one, to read from)
+    plain.items.set('x', { master: it.master, exceptions: others });
+    const mine = new Store('');
+    mine.items.set('x', { master: it.master, exceptions: it.exceptions });
+    const at = jsDate(start).getTime();
+    const [a, b] = [plain.get('x', at), mine.get('x', at)];
+    if (!a || !b) return false;
+    const said = (d) => JSON.stringify([d.summary, d.notes, d.location, d.url, d.categories, d.important, d.allDay, d.date, d.time, d.endDate, d.endTime, d.alarms]);
+    return said(a) === said(b);
+  }
+  // A tick belongs to a day. When a date is moved to another one, its tick goes along; one that isn't done isn't done
+  // there either (a day before the last one ticked would count as done), unless another date of the series is on that day.
+  _moveTick(uid, it, from, to, done, doneAt, startMs) {
+    if (from === to) return;
+    const on = (day) => { let n = 0; const next = addDaysKey(day, 1); this._iter(it, (o) => { const d = dayKey(o.startMs); if (d === day) n++; return d < next; }); return n; };
+    const c = it.master;
+    if (!on(from)) for (const p of c.getAllProperties('x-reminderfox-done')) if (String(p.getFirstValue()).trim() === compact(from)) c.removeProperty(p);
+    it.ticks = null;
+    if (!!this._ticks(it).isDone(to) === !!done || on(to) > 1) return;
+    if (done) { addDone(c, to, doneAt == null ? null : doneAt); it.ticks = null; this._recomputeThrough(it); } else this.setCompleted(uid, false, startMs);
+  }
+  // Changes every date, from what was changed on the one shown: its texts, star, alarms and time become those of all, and
+  // when it was put on another day, all of them move by as many days.
+  upsertAll(dto, occMs) {
+    const was = this.get(dto.uid, occMs);
+    const all = this.seriesWith(dto, occMs);
+    const it = this.items.get(String(dto.uid));
+    const o = was && was.occ && was.occ.changed ? this._dateAt(it, ms(occMs)) : null;
+    const uid = this.upsert(all);
+    // the one shown was changed on its own before: what was changed on it now is on it too
+    if (o && it.exceptions.includes(o.item)) { this._writeDate(o.item, it.master, dto, was); this._forget(it); }
+    return uid;
+  }
+  // the whole reminder with what was changed on the date shown, not saved
+  seriesWith(dto, occMs) {
+    const was = this.get(dto.uid, occMs);
+    const { occ: _occ, ...plain } = dto;
+    if (!was || !was.occ || dto.kind !== was.kind) return plain; // no single dates; or it becomes a list item, due on this date
+    const all = this.get(dto.uid);
+    const same = (a, b) => JSON.stringify(a == null ? null : a) === JSON.stringify(b == null ? null : b);
+    for (const k of ['summary', 'notes', 'location', 'url', 'categories', 'important', 'untilDone', 'messageId']) if (k in dto && !same(dto[k], was[k])) all[k] = dto[k];
+    if ('repeat' in dto && !sameRepeat(dto.repeat, was.repeat)) all.repeat = dto.repeat;
+    if (Array.isArray(dto.alarms) && !sameAlarms(dto.alarms, was.alarms)) { all.alarms = [...dto.alarms, ...all.alarms.filter((a) => a.at != null)]; all.alarm = all.alarms[0] || null; }
+    const days = dto.date ? daysOf(was.date, dto.date) : 0;
+    const span = (d) => (d.endDate ? daysOf(d.date, d.endDate) : 0);
+    const last = span(all);
+    if (days) {
+      const from = all.date;
+      all.date = addDaysKey(from, days);
+      if (all.repeat) all.repeat = repeatMoved(all.repeat, from, all.date);
+    }
+    const timed = !!dto.allDay !== was.allDay || (dto.time || null) !== was.time;
+    if (timed) { all.allDay = !!dto.allDay; all.time = dto.allDay ? null : dto.time; }
+    const ends = span(dto) !== span(was) || (dto.allDay ? null : dto.endTime || null) !== was.endTime;
+    const more = ends ? span(dto) : last;
+    if (ends) all.endTime = dto.allDay ? null : dto.endTime || null;
+    all.endDate = more ? addDaysKey(all.date, more) : null;
+    return all;
+  }
+  // The series was changed: a date changed on its own follows in what it had in common with it (a new title, another
+  // room), and keeps what is its own. was: what get() gave for the series before.
+  _tellDates(it, was) {
+    const now = this.get(str(it.master.getFirstPropertyValue('uid')));
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const texts = ['summary', 'notes', 'location', 'url', 'categories', 'important'];
+    if (texts.every((k) => same(was[k], now[k])) && sameAlarms(was.alarms, now.alarms)) return;
+    const ofDate = (list) => list.filter((a) => a.at == null);
+    for (const ex of it.exceptions) {
+      const mine = { summary: rawSummary(ex, it.master), notes: str(ex.getFirstPropertyValue('description')), location: str(ex.getFirstPropertyValue('location')), url: str(ex.getFirstPropertyValue('url')), categories: readCategories(ex), important: isImportant(ex) };
+      const next = { ...mine };
+      for (const k of texts) if (same(mine[k], was[k])) next[k] = now[k];
+      const own = hasOwnAlarms(ex) ? readAlarms(ex) : [];
+      const ringsNow = own.length > 0 && !sameAlarms(was.alarms, now.alarms) && sameAlarms(own, ofDate(was.alarms));
+      if (!ringsNow && same(mine, next)) continue;
+      if (ringsNow) { writeAlarms(ex, ofDate(now.alarms), next.summary); if (!hasOwnAlarms(ex) && alarmDefs(it.master).length) ex.addSubcomponent(noAlarm()); }
+      const unnamed = !ex.hasProperty('summary'); // it shows the series' title
+      this._writeTexts(ex, next, mine);
+      if (unnamed) ex.removeAllProperties('summary');
+      touch(ex, false, this._now());
+    }
   }
 
   _dropExceptions(it) {
@@ -1039,19 +1208,14 @@ class Store {
     const c = it.master;
     const repeating = c.hasProperty('rrule') || c.hasProperty('rdate');
     if (occurrenceStartMs != null && repeating) {
-      const target = ms(occurrenceStartMs);
-      let hit = null;
-      this._iter(it, (o) => {
-        if (o.startMs === target) { hit = o; return false; }
-        return o.startMs < target;
-      });
+      const hit = this._startsAt(it, ms(occurrenceStartMs));
       if (hit) {
         const rid = (hit.recurrenceId || hit.startT).clone();
         const dtp = c.getFirstProperty('dtstart') || c.getFirstProperty('due');
         addTime(c, 'exdate', rid, dtp && dtp.getParameter('tzid'));
         for (const ex of [...it.exceptions]) {
           const r = ex.getFirstPropertyValue('recurrence-id');
-          if (r && jsDate(r).getTime() === jsDate(rid).getTime()) { this.root.removeSubcomponent(ex); it.exceptions.splice(it.exceptions.indexOf(ex), 1); }
+          if (r && jsDate(r).getTime() === jsDate(rid).getTime() && !isRange(ex)) { this.root.removeSubcomponent(ex); it.exceptions.splice(it.exceptions.indexOf(ex), 1); }
         }
         this._forget(it);
         let left = false;
@@ -1080,6 +1244,20 @@ class Store {
       if (fn(known.list[i]) === false) return;
     }
   }
+  // the date that starts at this moment; of two (one was moved onto another) the one changed on its own
+  _startsAt(it, target) {
+    let hit = null;
+    this._iter(it, (o) => { if (o.startMs === target && (!hit || hit.item === it.master)) hit = o; return o.startMs <= target; });
+    return hit;
+  }
+  // the same, as a date that can be changed on its own; null when there is none, or for what has no single dates (nor has
+  // one that a change to "this and all later" dates is about, which some programs write)
+  _dateAt(it, target) {
+    const m = it.master;
+    if (m.name !== 'vevent' || !(m.hasProperty('rrule') || m.hasProperty('rdate'))) return null;
+    const hit = this._startsAt(it, target);
+    return hit && hit.item !== m && isRange(hit.item) ? null : hit;
+  }
   *_walk(comp, exceptions) {
     if (comp.name === 'vtodo') {
       const apart = startAndDue(comp);
@@ -1105,13 +1283,39 @@ class Store {
       yield new OneDate(s, e, comp);
       return;
     }
-    for (const { t, end } of datesOf(comp, ev.startDate)) {
+    const dateOf = ({ t, end }) => {
       let d;
-      try { d = ev.getOccurrenceDetails(t); } catch (e) { continue; }
+      try { d = ev.getOccurrenceDetails(t); } catch (e) { return null; }
       const own = d.item.component && d.item.component !== comp; // changed on its own
       const s = d.startDate; const e = span(s, end && !own ? end : d.endDate);
-      yield new OneDate(s, e, d.item.component || comp, d.recurrenceId);
+      return new OneDate(s, e, d.item.component || comp, d.recurrenceId);
+    };
+    // The dates moved on their own come where they are now, not where they were (0.9.8): whatever goes over the dates
+    // stops at the first one that is too late, and lost the ones after a date that was moved far ahead. They are looked
+    // up first, by when they were. (The later dates that a change to "this and all later" ones is about are not among
+    // them: those go on in their order.)
+    const moved = [];
+    const ids = new Set();
+    for (const ex of exceptions || []) {
+      const id = ex.getFirstPropertyValue('recurrence-id'); const st = startOf(ex);
+      if (id instanceof ICAL.Time && st && jsDate(id).getTime() !== jsDate(st).getTime()) ids.add(jsDate(id).getTime());
     }
+    const isMoved = (x) => ids.size > 0 && ids.has(jsDate(x.t).getTime());
+    if (ids.size) {
+      const last = Math.max(...ids) + DAY_MS;
+      for (const x of datesOf(comp, ev.startDate)) {
+        if (isMoved(x)) { const o = dateOf(x); if (o && o.item !== comp) moved.push(o); } else if (jsDate(x.t).getTime() > last) break;
+      }
+      moved.sort((a, b) => a.startMs - b.startMs);
+    }
+    for (const x of datesOf(comp, ev.startDate)) {
+      const o = dateOf(x);
+      if (!o || (o.item !== comp && isMoved(x))) continue;
+      const before = (m) => m.startMs < o.startMs || (m.startMs === o.startMs && jsDate(m.recurrenceId).getTime() < jsDate(x.t).getTime()); // (at the same moment: the one that was first)
+      while (moved.length && before(moved[0])) yield moved.shift();
+      yield o;
+    }
+    yield* moved;
   }
 
   _row(uid, it, o) {
@@ -1142,7 +1346,7 @@ class Store {
       repeatText: this._repeatText(it),
       important: isImportant(c),
       categories: readCategories(c),
-      hasAlarm: c.getAllSubcomponents('valarm').length > 0,
+      hasAlarm: rings(c, m),
       completed, completedAt,
       notes: str(c.getFirstPropertyValue('description')),
       location: str(c.getFirstPropertyValue('location')),
@@ -1249,7 +1453,8 @@ class Store {
   }
 
   // The alarms that fire in [from, to), each a row with its fire time (at) and its key (see alarmlist.js).
-  // opts.uids: a Set of the only items to look at.
+  // opts.uids: a Set of the only items to look at. opts.instead: every reminder rings that many minutes before it, instead
+  // of what it says itself (calendars you subscribe to).
   alarms(from, to, opts = {}) {
     const a = ms(from); const b = ms(to);
     const now = opts.now == null ? this._now() : ms(opts.now);
@@ -1273,10 +1478,11 @@ class Store {
       }
       if (!startT) continue;
       // a date changed on its own has alarms of its own, for it alone; without any it rings as the series does
-      const defs = alarmDefs(m);
-      const own = new Map(it.exceptions.map((ex) => [ex, alarmDefs(ex)]).filter(([, list]) => list.length));
+      const same = opts.instead == null ? null : [opts.instead, allDayMinutes(opts.instead)].map((n) => ({ dur: ICAL.Duration.fromSeconds(-n * 60), offset: -n * 60000, related: 'START' }));
+      const defs = same || alarmDefs(m);
+      const own = new Map(same ? [] : it.exceptions.filter(hasOwnAlarms).map((ex) => [ex, alarmDefs(ex)]));
       if (!defs.length && !own.size) continue;
-      const defsOf = (o) => own.get(o.item) || defs;
+      const defsOf = (o) => (same ? [same[o.allDay ? 1 : 0]] : own.get(o.item) || defs);
       // what an alarm counts from: the start or the end; for a list item the day it starts or the one it is due
       const apart = startAndDue(m);
       const base = (d, o) => (d.related === 'END' ? (apart ? o.startT : o.endT) : apart ? movedAlong(apart.start, apart.due, o.startT) : o.startT);
@@ -1329,11 +1535,11 @@ class Store {
       // a changed date's alarm at a moment of its own, however far from that date
       for (const [ex, list] of own) {
         const moments = list.filter((d) => d.abs != null && d.abs >= a && d.abs < b);
-        const rid = moments.length ? ex.getFirstPropertyValue('recurrence-id') : null;
-        if (!rid) continue;
+        const from = moments.length && ex.hasProperty('recurrence-id') ? startOf(ex) : null;
+        if (!from) continue;
         this._iter(it, (o) => {
           if (o.item === ex) { if (!(st && st.isDone(dayKey(o.startMs)))) for (const d of moments) add(this._row(uid, it, o), d.abs, alarmKey(uid, o.startMs, d.abs, fixed, true)); return false; }
-          return (o.recurrenceId ? jsDate(o.recurrenceId).getTime() : o.startMs) <= jsDate(rid).getTime();
+          return o.startMs <= jsDate(from).getTime();
         });
       }
     }
@@ -1555,6 +1761,26 @@ class Store {
     return out.length ? out : null;
   }
 
+  // ------------------------------------------------------------ undo support (undo.js)
+  // a whole item as plain data: itself, then its dates changed on their own
+  copyOf(uid) {
+    const it = this.items.get(String(uid));
+    return it ? { uid: String(uid), comps: JSON.parse(JSON.stringify([it.master, ...it.exceptions].map((c) => c.jCal))) } : null;
+  }
+  // the descriptions of the time zones in this calendar
+  zones() { return this.root.getAllSubcomponents('vtimezone'); }
+  // Puts items back as copyOf gave them, in place of what is here now: entries [uid, data], data null: there was none.
+  putBack(entries, zones = []) {
+    for (const [uid, data] of entries) {
+      const it = this.items.get(uid);
+      if (it) for (const c of [it.master, ...it.exceptions]) this.root.removeSubcomponent(c);
+      for (const j of (data && data.comps) || []) this.root.addSubcomponent(new ICAL.Component(j));
+    }
+    const have = new Set(this.zones().map((z) => String(z.getFirstPropertyValue('tzid'))));
+    for (const z of zones) if (!have.has(String(z.getFirstPropertyValue('tzid')))) this.root.addSubcomponent(new ICAL.Component(JSON.parse(JSON.stringify(z.jCal))));
+    this._reindex();
+  }
+
   // ------------------------------------------------------------ archive support
   // Takes an item out of this calendar, whole (master, exceptions and the time zones it uses), as plain jCal data.
   extract(uid) {
@@ -1769,6 +1995,9 @@ function startAndDue(c) {
   const start = c.name === 'vtodo' ? c.getFirstPropertyValue('dtstart') : null; const due = start ? dueOf(c) : null;
   return due && (start.isDate !== due.isDate || start.compare(due) !== 0) ? { start, due } : null;
 }
+// a change to this date and all later ones, which some calendar programs write
+const isRange = (ex) => { const p = ex.getFirstProperty('recurrence-id'); return !!(p && p.getParameter('range')); };
+const daysOf = (a, b) => { const [x, y] = [parseDay(a), parseDay(b)]; return Math.round((Date.UTC(y.y, y.m - 1, y.d) - Date.UTC(x.y, x.m - 1, x.d)) / DAY_MS); };
 const daysBetween = (a, b) => Math.round((Date.UTC(b.year, b.month - 1, b.day) - Date.UTC(a.year, a.month - 1, a.day)) / DAY_MS);
 // `other` moved by as many days as from → to, at its own time of day
 function movedAlong(other, from, to) { const x = other.clone(); x.adjust(daysBetween(from, to), 0, 0, 0); return x; }
@@ -1778,11 +2007,25 @@ function sameKind(t, like) {
   if (like.isDate) return ICAL.Time.fromData({ year: t.year, month: t.month, day: t.day, isDate: true });
   const x = like.clone(); x.year = t.year; x.month = t.month; x.day = t.day; return x;
 }
+// a repeat whose first day goes from one day to another, as the editor's menu has it: the 2nd Tuesday becomes the 2nd
+// Wednesday; one that is written another way stays
+function repeatMoved(rep, from, to) {
+  if (rep.custom) return rep;
+  const days = daysOf(from, to);
+  const d = parseDay(to);
+  if ((rep.freq === 'MONTHLY' || rep.freq === 'YEARLY') && rep.mode === 'weekday') {
+    const n = Math.ceil(d.d / 7); const last = d.d + 7 > new Date(d.y, d.m, 0).getDate();
+    const out = { ...rep, wd: WD[new Date(d.y, d.m - 1, d.d).getDay()], nth: (rep.nth === -1 && last) || n > 4 ? -1 : n };
+    return rep.end === 'until' && rep.until ? { ...out, until: addDaysKey(rep.until, days) } : out;
+  }
+  if (rep.mode === 'lastday') return { ...rep, mode: new Date(d.y, d.m, 0).getDate() === d.d ? 'lastday' : 'date', ...(rep.end === 'until' && rep.until ? { until: addDaysKey(rep.until, days) } : {}) };
+  return ruleMoved(rep, days);
+}
 // a repeat seen `days` days later (or earlier): "weekly on Mon" from the start is "weekly on Fri" from a due date four
-// days after it; null for one that can't be said that way (the 2nd Tuesday)
+// days after it; null for one that can't be said that way (the 2nd Tuesday, the last day of the month)
 function ruleMoved(rep, days) {
   if (!days) return rep;
-  if ((rep.freq === 'MONTHLY' || rep.freq === 'YEARLY') && rep.mode === 'weekday') return null;
+  if ((rep.freq === 'MONTHLY' || rep.freq === 'YEARLY') && (rep.mode === 'weekday' || rep.mode === 'lastday')) return null;
   const out = { ...rep };
   if (rep.freq === 'WEEKLY' && rep.byday) out.byday = WEEK_ORDER.filter((w) => rep.byday.some((x) => WD[(((WD.indexOf(x) + days) % 7) + 7) % 7] === w));
   if (rep.end === 'until' && rep.until) out.until = addDaysKey(rep.until, days);
@@ -1946,11 +2189,23 @@ function addDone(c, day, atMs) {
 }
 
 // alarms
+// "ACTION:NONE", with a moment long past: there is no alarm here, as Apple's calendar writes it. On one date of a repeat it
+// says that this one doesn't ring as the series does.
+const isNone = (a) => String(a.getFirstPropertyValue('action') || '').toUpperCase() === 'NONE';
+function noAlarm() {
+  const a = new ICAL.Component('valarm');
+  a.updatePropertyWithValue('action', 'NONE');
+  const p = new ICAL.Property('trigger');
+  p.resetType('date-time');
+  p.setValue(ICAL.Time.fromJSDate(new Date(Date.UTC(1976, 3, 1, 0, 55, 45)), true));
+  a.addProperty(p);
+  return a;
+}
 function alarmDefs(c) {
   const out = [];
   for (const a of c.getAllSubcomponents('valarm')) {
     const tp = a.getFirstProperty('trigger');
-    if (!tp) continue;
+    if (!tp || isNone(a)) continue;
     const v = tp.getFirstValue();
     if (v instanceof ICAL.Duration) out.push({ dur: v, offset: v.toSeconds() * 1000, related: String(tp.getParameter('related') || 'START').toUpperCase() });
     else if (v && v.toJSDate) out.push({ abs: v.toJSDate().getTime() });
@@ -1964,11 +2219,15 @@ function fireAt(base, dur) {
   t.addDuration(dur);
   return t.toJSDate().getTime();
 }
-function readAlarm(c) {
-  const a = c.getFirstSubcomponent('valarm');
-  if (!a) return null;
+// whether a date changed on its own has alarms of its own (or none, which is written down): else it rings as the series does
+const hasOwnAlarms = (ex) => ex.getAllSubcomponents('valarm').some((a) => isNone(a) || a.hasProperty('trigger'));
+const rings = (c, m) => (c !== m && !hasOwnAlarms(c) ? m : c).getAllSubcomponents('valarm').some((a) => !isNone(a));
+// One alarm of c, as the editor has it: { minutes } before the start, or { keep, text, trigger }: one it can't show, by
+// its trigger (at: it is at a moment of its own, in milliseconds).
+function readOneAlarm(c, a) {
   const tp = a.getFirstProperty('trigger');
-  if (!tp) return { keep: true, text: 'Custom alarm' };
+  if (!tp) return { keep: true, text: 'Custom alarm', trigger: '' };
+  const trigger = tp.toICALString();
   const v = tp.getFirstValue();
   if (v instanceof ICAL.Duration) {
     const minutes = Math.round(-v.toSeconds() / 60);
@@ -1976,11 +2235,22 @@ function readAlarm(c) {
     // a list item that starts before it is due: always as minutes before it is due
     const apart = startAndDue(c);
     if (apart) return { minutes: toEnd ? minutes : minutes + wallMinutes(apart.due) - wallMinutes(apart.start) };
-    return toEnd ? { keep: true, text: 'Custom alarm' } : { minutes };
+    return toEnd ? { keep: true, text: 'Custom alarm', trigger } : { minutes };
   }
-  if (v && v.toJSDate) { const d = v.toJSDate(); return { keep: true, text: `At ${dayKey(d)} ${timeKey(d)}` }; }
-  return { keep: true, text: 'Custom alarm' };
+  if (v && v.toJSDate) { const d = v.toJSDate(); return { keep: true, text: `At ${dayKey(d)} ${timeKey(d)}`, trigger, at: d.getTime() }; }
+  return { keep: true, text: 'Custom alarm', trigger };
 }
+// so many minutes before, for something that lasts all day: at nine, on the day or as many whole days before
+const allDayMinutes = (minutes) => Math.floor(minutes / 1440) * 1440 - 540;
+const alarmId = (a) => (a.keep ? `keep ${a.trigger == null ? '' : a.trigger}` : `min ${Math.round(Number(a.minutes))}`);
+// all alarms of c, two at the same time as one
+function readAlarms(c) {
+  const seen = new Set();
+  return c.getAllSubcomponents('valarm').filter((a) => !isNone(a)).map((a) => readOneAlarm(c, a)).filter((a) => { const id = alarmId(a); if (seen.has(id)) return false; seen.add(id); return true; });
+}
+// the alarms of one date: its own, else the series', without those at a moment of their own (they ring once)
+const alarmsOfDate = (c, m) => (c !== m && hasOwnAlarms(c) ? readAlarms(c) : readAlarms(m).filter((a) => a.at == null));
+const sameAlarms = (a, b) => { const ids = (l) => uniq((l || []).filter(Boolean).map(alarmId)).sort().join('\n'); return ids(a) === ids(b); };
 // ---------------------------------------------------------------- to-do reminder plans
 const toMinutes = (t) => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
 function normRemind(r) {
@@ -2057,9 +2327,32 @@ function writeAlarm(c, alarm, summary) {
   if (!alarm || alarm.minutes == null || !Number.isFinite(Number(alarm.minutes))) { for (const a of all) c.removeSubcomponent(a); return; }
   let a = all[0];
   if (!a) { a = new ICAL.Component('valarm'); c.addSubcomponent(a); }
-  const old = a.getFirstProperty('trigger');
-  if (old) a.removeProperty(old);
-  const p = a.addPropertyWithValue('trigger', ICAL.Duration.fromSeconds(-Math.round(Number(alarm.minutes)) * 60));
+  setAlarmTime(c, a, alarm.minutes, summary);
+}
+// All alarms of an item (0.9.8). One that stays keeps its component, with what the editor doesn't show (its sound, an
+// email); the ones taken away go; a new one takes over the component of one that goes, or gets its own.
+function writeAlarms(c, list, summary) {
+  const want = (list || []).filter((a) => a && (a.keep || Number.isFinite(Number(a.minutes))) && !(a.minutes == null && !a.keep));
+  if (want.some((a) => a.keep && a.trigger == null)) return; // "as it is"
+  const ids = new Set(want.map(alarmId));
+  const have = new Set(); const free = [];
+  for (const a of c.getAllSubcomponents('valarm')) {
+    const id = isNone(a) ? null : alarmId(readOneAlarm(c, a));
+    if (id && ids.has(id)) have.add(id); else if (isNone(a) || readOneAlarm(c, a).keep) c.removeSubcomponent(a); else free.push(a);
+  }
+  for (const w of want) {
+    const id = alarmId(w);
+    if (w.keep || have.has(id)) continue;
+    have.add(id);
+    let a = free.shift();
+    if (!a) { a = new ICAL.Component('valarm'); c.addSubcomponent(a); }
+    setAlarmTime(c, a, w.minutes, summary);
+  }
+  for (const a of free) c.removeSubcomponent(a);
+}
+function setAlarmTime(c, a, minutes, summary) {
+  a.removeAllProperties('trigger');
+  const p = a.addPropertyWithValue('trigger', ICAL.Duration.fromSeconds(-Math.round(Number(minutes)) * 60));
   if (startAndDue(c)) p.setParameter('related', 'END'); // before it is due, not before the day it starts
   a.updatePropertyWithValue('action', 'DISPLAY');
   a.updatePropertyWithValue('description', (summary && String(summary).trim()) || 'Reminder');
@@ -2069,4 +2362,4 @@ function collectZones(c, set) {
   for (const s of c.getAllSubcomponents()) collectZones(s, set);
 }
 
-module.exports = { setPhrases, Store, DEFAULT_LIST, describeRecur, dayKey, timeKey, parseCalendars, expandAges, normRemind, remindFirst, remindAt, REMIND_STEPS };
+module.exports = { allDayMinutes, setPhrases, Store, DEFAULT_LIST, describeRecur, dayKey, timeKey, parseCalendars, expandAges, normRemind, remindFirst, remindAt, REMIND_STEPS };

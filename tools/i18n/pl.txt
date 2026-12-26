@@ -1018,3 +1018,23 @@
 1017| To, co tu wpisano, nie jest jeszcze zapisane.
 1018| Edytuj dalej
 1019| Nie zapisuj
+1020| Co miesiąc ostatniego dnia
+1021| Co {n} mies. ostatniego dnia
+1022| Ostatniego dnia miesiąca
+1023| Co miesiąc ostatniego dnia
+1024| Miesiące, w których nie ma tego dnia, są pomijane.
+1025| Kolejny alarm
+1026| Usuń ten alarm
+1027| Zmień powtarzające się przypomnienie
+1028| Zmienić tylko wystąpienie z {date} czy wszystkie wystąpienia?
+1029| Cofnij
+1030| Cofnięto: {what}
+1031| Cofnięto: {what} „{s}”
+1032| Cofnij: {what} (Alt+Shift+Z)
+1033| Cofnij: {what} „{s}” (Alt+Shift+Z)
+1034| Nie ma czego cofnąć.
+1035| ustawienia
+1036| Te, które robisz samodzielnie, zawierają też ustawienia, listy i zapisane filtry.
+1037| Przywróć też jej ustawienia, listy, zapisane filtry i subskrypcje kalendarzy
+1038| Jak w kalendarzu
+1039| Wydarzenia całodniowe dzwonią o {time}

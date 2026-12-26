@@ -9,7 +9,8 @@ async function call(ch, ...args) {
 }
 const CHANNELS = ['data:changed', 'settings:changed', 'alarms:update', 'alarms:ring', 'ui:new', 'ui:edit', 'ui:quick', 'ui:suspend', 'slider:update',
   // the macOS application menu (0.9.0)
-  'ui:import', 'ui:export', 'ui:settings', 'ui:goto', 'ui:side', 'ui:find', 'ui:importFiles', 'ui:alarms', 'save:state'];
+  'ui:import', 'ui:export', 'ui:settings', 'ui:goto', 'ui:side', 'ui:find', 'ui:importFiles', 'ui:alarms', 'save:state',
+  'ui:leave']; // about to quit: something typed is asked about first (0.9.8)
 
 // the language data, fetched once and synchronously, so a page is translated before it is first shown
 let i18n = { lang: 'en', dict: {}, dateLocale: '', collect: false };
@@ -22,8 +23,11 @@ contextBridge.exposeInMainWorld('rf', {
   next: (from, opts) => call('data:next', from, opts),
   history: (before, opts) => call('data:history', before, opts),
   all: () => call('data:all'),
-  get: (uid) => call('data:get', uid),
-  save: (dto) => call('data:save', dto),
+  get: (uid, occ) => call('data:get', uid, occ), // occ: one date of a repeating reminder, by its start
+  save: (dto, opts) => call('data:save', dto, opts),
+  series: (dto, occ) => call('data:series', dto, occ),
+  undoable: (now) => call('undo:get', now), // now: only what was the last thing done
+  undo: (id) => call('undo:run', id),
   remove: (uid, occ) => call('data:delete', uid, occ),
   complete: (uid, done, occ) => call('data:complete', uid, done, occ),
   moveToList: (uid, list) => call('data:moveToList', uid, list),
@@ -48,8 +52,11 @@ contextBridge.exposeInMainWorld('rf', {
   backupList: () => call('backup:list'),
   backupDescribe: (file) => call('backup:describe', file),
   backupChoose: () => call('backup:choose'),
-  backupRestore: (file) => call('backup:restore', file),
+  backupRestore: (file, opts) => call('backup:restore', file, opts), // opts.settings: the settings in it too
   openBackups: () => call('backup:openFolder'),
+  // something typed isn't saved yet, or no longer; and the answer to 'ui:leave': 'asking', then 'yes' when the app may quit
+  typed: (on) => call('app:typed', on),
+  leave: (answer) => call('app:leave', answer),
   meta: () => call('data:meta'),
   openDataFolder: () => call('data:openFolder'),
   openUrl: (u) => call('open:url', u),

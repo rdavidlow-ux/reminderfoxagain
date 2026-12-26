@@ -1018,3 +1018,23 @@
 1017| Was Sie hier eingegeben haben, ist noch nicht gespeichert.
 1018| Weiter bearbeiten
 1019| Nicht speichern
+1020| Monatlich am letzten Tag
+1021| Alle {n} Monate am letzten Tag
+1022| Am letzten Tag des Monats
+1023| Jeden Monat am letzten Tag
+1024| Monate ohne diesen Tag werden übersprungen.
+1025| Weiterer Alarm
+1026| Diesen Alarm entfernen
+1027| Wiederkehrende Erinnerung ändern
+1028| Nur den Termin am {date} ändern oder alle Termine?
+1029| Rückgängig
+1030| Rückgängig gemacht: {what}
+1031| Rückgängig gemacht: {what} „{s}“
+1032| Rückgängig: {what} (Alt+Shift+Z)
+1033| Rückgängig: {what} „{s}“ (Alt+Shift+Z)
+1034| Es gibt nichts rückgängig zu machen.
+1035| Einstellungen
+1036| Die, die Sie selbst machen, enthalten auch Ihre Einstellungen, Listen und gespeicherten Filter.
+1037| Auch die Einstellungen, Listen, gespeicherten Filter und Kalenderabonnements daraus zurückholen
+1038| Wie im Kalender
+1039| Ganztägige Termine klingeln um {time}

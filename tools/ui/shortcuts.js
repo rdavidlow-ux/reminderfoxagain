@@ -16,6 +16,9 @@ try {
   await press('J'); check('Alt+Shift+J: go to a date', !!document.querySelector('dialog[open]'), true); await closeAll();
   await press('X'); check('Alt+Shift+X: export', open('exportDlg'), true); await closeAll();
   await press('L'); check('Alt+Shift+L: alarms', open('alarmsDlg'), true); await closeAll();
+  const n = (await window.rf.meta()).count; // Alt+Shift+Z (0.9.8): takes back the last change
+  const uid = await window.rf.save({ kind: 'event', summary: 'A slip', date: '2027-05-04', allDay: true });
+  await press('Z'); await sleep(400); check('Alt+Shift+Z: undo', `${(await window.rf.get(uid)) == null} ${(await window.rf.meta()).count === n}`, 'true true');
   const side = document.body.classList.contains('no-side');
   await press('B'); check('Alt+Shift+B: calendar panel', document.body.classList.contains('no-side') !== side, true);
   await press('B');
