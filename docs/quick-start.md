@@ -1,4 +1,4 @@
-# ReminderFoxAgain 0.9.7 — Quick Start
+# ReminderFoxAgain 0.9.8 — Quick Start
 
 Dec 25, 2026 · David
 
@@ -8,13 +8,13 @@ Install the Thunderbird add-on (or, without Thunderbird, the desktop app), bring
 
 **In Thunderbird** (128 or later, on Windows, macOS or Linux):
 
-1.  Download ReminderFoxAgain-0.9.7-thunderbird.xpi.
+1.  Download ReminderFoxAgain-0.9.8-thunderbird.xpi.
 
 2.  In Thunderbird, open **≡ → Add-ons and Themes → ⚙ → Install Add-on From File…** and pick the .xpi.
 
 3.  Thunderbird asks you to confirm and lists what the add-on may do. Click **Add**. The fox button appears in the toolbar at the top right, and ReminderFoxAgain opens in a tab.
 
-**Without Thunderbird**, use the desktop app. It has the same features, except those that need email. **On Windows**, put the .bat, the .ps1, the .asar and the six runtime parts in one folder and double-click **Install or Update ReminderFoxAgain.bat** (no administrator rights needed). **On a Mac**, unzip ReminderFoxAgain-0.9.7-macos-universal.zip, drag the app into Applications, and open it once with System Settings → Privacy & Security → **Open Anyway** (macOS 15 and later), or Control-click → **Open** (macOS 13–14). **On Linux**, run sudo apt install ./reminderfoxagain_0.9.7_amd64.deb, or unpack the .tar.gz and run ./install.sh.
+**Without Thunderbird**, use the desktop app. It has the same features, except those that need email. **On Windows**, put the .bat, the .ps1, the .asar and the six runtime parts in one folder and double-click **Install or Update ReminderFoxAgain.bat** (no administrator rights needed). **On a Mac**, unzip ReminderFoxAgain-0.9.8-macos-universal.zip, drag the app into Applications, and open it once with System Settings → Privacy & Security → **Open Anyway** (macOS 15 and later), or Control-click → **Open** (macOS 13–14). **On Linux**, run sudo apt install ./reminderfoxagain_0.9.8_amd64.deb, or unpack the .tar.gz and run ./install.sh.
 
 Updating? Install the newer .xpi the same way, or, for the desktop app on Windows, run the .bat with the new .ps1 and .asar (coming from 0.9.5.2 or earlier, with the six runtime parts too). Your data is never touched by an update.
 
@@ -58,27 +58,27 @@ You can still bring in a file later from **Settings → Data**. Nothing you add 
 
 ## 4. Example 1: a one-time reminder
 
-*Dentist appointment on Thursday, Nov 26 at 2:30 PM, with an alarm an hour before.*
+*Dentist appointment on Thursday, Jan 28 at 2:30 PM, with an alarm an hour before.*
 
 1.  Click **＋ Reminder** (or press **Alt+Shift+A**). In Thunderbird you can also right-click the email that books it → **ReminderFoxAgain → Add reminder…**: the date, time and place it mentions are filled in for you.
 
 2.  **Description:** type Dentist — Dr. Patel.
 
-3.  **Date:** choose Nov 26, 2026.
+3.  **Date:** choose Jan 28, 2027.
 
 4.  Untick **All day**, then set **Time** to 2:30 PM. If you like, set the end time under **Ends** to 3:30 PM.
 
 5.  Leave **Repeat** on **Does not repeat**.
 
-6.  **Alarm:** choose **1 hour before**.
+6.  **Alarm:** choose **1 hour before**. **＋ Another alarm** adds more, for example 1 day before.
 
 7.  Optional: **Category** Health, **Location** Yonge & Eglinton, **Notes** Bring the insurance card.
 
-8.  Click **Save** (or press **Alt+Shift+S**). If you press Esc instead, it asks first, so nothing you typed is lost.
+8.  Click **Save** (or press **Alt+Shift+S**). If you press Esc or close the tab instead, it asks first, so nothing you typed is lost.
 
 <img src="media/quick-start/image3.png" style="width:6in;height:3.86441in" alt="The editor filled in for a one-time reminder" />
 
-The reminder appears in the list under November 2026, and Nov 26 gets a dot in the calendar. At 1:30 PM on the day, the alarm window pops up with your notes.
+The reminder appears in the list under January 2027, and Jan 28 gets a dot in the calendar. At 1:30 PM on the day, the alarm window pops up with your notes.
 
 Shortcut: double-click a day in the calendar to start a reminder already set to that date. A single click moves the Reminders list to that day.
 
@@ -90,9 +90,9 @@ Shortcut: double-click a day in the calendar to start a reminder already set to 
 
 2.  **Description:** type Pay the hydro bill.
 
-3.  **Date:** choose the first due date, Dec 5, 2026. Leave **All day** ticked, since a bill has no time.
+3.  **Date:** choose the first due date, Jan 5, 2027. Leave **All day** ticked, since a bill has no time.
 
-4.  **Repeat:** choose **Monthly**, every **1** month, **On:** day 5, **Ends:** Never. The line underneath confirms the rule: “Every month on day 5”.
+4.  **Repeat:** choose **Monthly: On day 5**. The line underneath confirms the rule: “Every month on day 5”. **More repeat options…** is for anything else, such as every 2 months or an end date.
 
 5.  **Alarm:** choose **Remind me…**, then **1 day before** at **9:00 AM**.
 
@@ -104,15 +104,18 @@ Shortcut: double-click a day in the calendar to start a reminder already set to 
 
 The list shows the next payment with “↻ Monthly on day 5”, and the 5th of every month gets a dot in the calendar. Each month, tick that month's payment when it's paid. Show → Upcoming lists the coming year's payments all at once, one per month. Past months stay in **Show → All reminders** and **Past**, ticked or not.
 
+**One of them is different?** Open that date from the list, change it and click **Save**. It asks whether to change **Only this one** or **All occurrences**.
+
 Other common repeats work the same way:
 
-| Reminder                        | Repeat settings                                       |
-|---------------------------------|-------------------------------------------------------|
-| Recycling every second Thursday | Weekly, every 2 weeks, tick Th                        |
-| Team meeting every weekday      | Weekly, tick Mo Tu We Th Fr                           |
-| Book club on the last Tuesday   | Date on a last Tuesday; Monthly, On: the last Tuesday |
-| A birthday with the age shown   | Yearly; type the title as Sarah's \<1985\> birthday   |
-| A course with 10 sessions       | Weekly, Ends: after 10 times                          |
+| Reminder                               | Repeat settings                                              |
+|----------------------------------------|--------------------------------------------------------------|
+| Recycling every second Thursday        | Date on a Thursday; Biweekly                                 |
+| Team meeting every weekday             | More repeat options…: every week, tick Mo Tu We Th Fr        |
+| Book club on the last Tuesday          | Date on a last Tuesday; Monthly by day: On the last Tuesday  |
+| The rent on the last day of each month | Date on a last day, such as Jan 31; Monthly: On the last day |
+| A birthday with the age shown          | Yearly; type the title as Sarah's \<1985\> birthday          |
+| A course with 10 sessions              | More repeat options…: every week, Ends after 10 times        |
 
 <img src="media/quick-start/image5.png" style="width:6in;height:3.86441in" alt="Both reminders in the Upcoming list" />
 
@@ -134,16 +137,18 @@ Alarms ring while Thunderbird is running. An alarm stays until you answer it, an
 
 | To                                                                                         | Go to                                                                                         |
 |--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
+| Take back a delete, a tick or a change                                                     | **↶ Undo** in the status bar (Alt+Shift+Z)                                                    |
 | Turn an email into a reminder or a list item (add-on)                                      | Right-click the email → **ReminderFoxAgain → Add reminder…**                                  |
 | Be reminded about an email you send (add-on)                                               | **Remind me** in the message's toolbar, then send                                             |
 | Add a to-do with a due-by date and reminders until it's done                               | **＋ List Item** (Alt+Shift+O)                                                                |
 | Keep lists of your own (Groceries, Movies to see…)                                         | The **List dropdown** in the tab bar → **＋ New list…**                                       |
 | Set a one-off “in 20 minutes” alarm                                                        | **⏰ Quick alarm** (Alt+Shift+Q)                                                              |
 | See holidays, sports or a team calendar among your reminders                               | **📅 Calendars → Subscribe to a calendar…** in the Reminders toolbar                          |
+| Have alarms for a calendar you subscribe to                                                | **📅 Calendars → Manage subscriptions… → Alarm**                                              |
 | Scroll through past and coming months, or see a day or a week                              | The **Month** tab: the mouse wheel, or Page Up / Page Down; Day / Week / Month in its toolbar |
 | Pick a theme or make your own, with colours for past, today's, starred and completed items | **Settings → General / Display**                                                              |
 | Use the app in another language (34 languages)                                             | **Settings → Display → Language**                                                             |
 | Pick one of five alarm sounds (or your own), or get a daily pop-up of today's reminders    | **Settings → Alarms**                                                                         |
-| Make a backup you can restore                                                              | **Settings → Data → Back up now**                                                             |
+| Make a backup you can restore, with your settings and lists                                | **Settings → Data → Back up now**                                                             |
 
 The User's Guide covers every feature in detail.

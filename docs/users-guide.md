@@ -1,4 +1,4 @@
-# ReminderFoxAgain 0.9.7 — User's Guide
+# ReminderFoxAgain 0.9.8 — User's Guide
 
 Dec 25, 2026 · David
 
@@ -12,7 +12,7 @@ Where Thunderbird isn't available or can't be used, the same app runs on its own
 
 You need Thunderbird 128 or later, on Windows, macOS or Linux.
 
-1.  Download **ReminderFoxAgain-0.9.7-thunderbird.xpi**.
+1.  Download **ReminderFoxAgain-0.9.8-thunderbird.xpi**.
 
 2.  In Thunderbird, open **≡ → Add-ons and Themes**, click **⚙ → Install Add-on From File…** and pick the .xpi.
 
@@ -38,18 +38,18 @@ Put every release file in one folder, then double-click **Install or Update Remi
 |------------------------------------------------------|---------------------------------------------------|
 | Install or Update ReminderFoxAgain.bat               | Always                                            |
 | ReminderFoxAgain-Setup.ps1                           | Always                                            |
-| ReminderFoxAgain-app-0.9.7.asar                      | Always                                            |
-| ReminderFoxAgain-runtime-0.9.7.part1.bin … part6.bin | New installs, and updates from 0.9.5.2 or earlier |
+| ReminderFoxAgain-app-0.9.8.asar                      | Always                                            |
+| ReminderFoxAgain-runtime-0.9.8.part1.bin … part6.bin | New installs, and updates from 0.9.5.2 or earlier |
 
 - The app goes to %LOCALAPPDATA%\Programs\ReminderFoxAgain, with Start-menu and desktop shortcuts and an entry in Settings → Apps.
 
-- Updating from 0.9.6 needs only the .bat, the .ps1 and the .asar, because the runtime (Electron 44.13.3) is the same. From 0.9.5.2 or earlier the runtime parts are needed too; without them the setup says so and changes nothing.
+- Updating from 0.9.6 or 0.9.7 needs only the .bat, the .ps1 and the .asar, because the runtime (Electron 44.13.3) is the same. From 0.9.5.2 or earlier the runtime parts are needed too; without them the setup says so and changes nothing.
 
 - Your data lives in %APPDATA%\ReminderFoxAgain. Updating never touches it.
 
 #### On a Mac
 
-Since 0.9.0 there has been one app for Apple silicon and Intel Macs, macOS 13 Ventura or later: ReminderFoxAgain-0.9.7-macos-universal.zip.
+Since 0.9.0 there has been one app for Apple silicon and Intel Macs, macOS 13 Ventura or later: ReminderFoxAgain-0.9.8-macos-universal.zip.
 
 1.  Double-click the zip, then drag **ReminderFoxAgain.app** into **Applications**.
 
@@ -61,9 +61,9 @@ On a Mac the shortcuts use ⌥⇧ and the letter (⌥⇧A new reminder, ⌥⇧O 
 
 #### On Linux
 
-- **Debian, Ubuntu, Mint and similar:** download reminderfoxagain_0.9.7_amd64.deb (arm64 for ARM) and run sudo apt install ./reminderfoxagain_0.9.7_amd64.deb. Install a newer file the same way to update; sudo apt remove reminderfoxagain removes it.
+- **Debian, Ubuntu, Mint and similar:** download reminderfoxagain_0.9.8_amd64.deb (arm64 for ARM) and run sudo apt install ./reminderfoxagain_0.9.8_amd64.deb. Install a newer file the same way to update; sudo apt remove reminderfoxagain removes it.
 
-- **Any other distribution, without root:** unpack ReminderFoxAgain-0.9.7-linux-x64.tar.gz and run ./install.sh in its folder. Run it again from a newer download to update; ./uninstall.sh removes the app and keeps your reminders.
+- **Any other distribution, without root:** unpack ReminderFoxAgain-0.9.8-linux-x64.tar.gz and run ./install.sh in its folder. Run it again from a newer download to update; ./uninstall.sh removes the app and keeps your reminders.
 
 - **GNOME:** add the "AppIndicator and KStatusNotifierItem Support" extension to see the fox in the top bar. Without it, closing the window quits the app, and Settings says so.
 
@@ -99,7 +99,7 @@ When there is nothing to show yet, ReminderFoxAgain opens a welcome page with th
 
 - **A narrow window.** When the window is narrower than about 980 pixels, the calendar panel is hidden and so is the name beside the fox icon, and the search box gets narrower. At the smallest size the window allows, everything in the top bar still fits.
 
-- **Status bar.** It shows the item count and the version. **⏰ Alarms** (the Alarms view), **🔔 Alarms on** (click it to suspend alarms) and **Data file** sit at the right. In the desktop app, Data file opens the folder that holds your reminders; in the add-on it saves a copy of reminders.ics.
+- **Status bar.** It shows the item count and the version. At the right are **↶ Undo** (once there is something to take back), **⏰ Alarms** (the Alarms view), **🔔 Alarms on** (click it to suspend alarms) and **Data file**. In the desktop app, Data file opens the folder that holds your reminders; in the add-on it saves a copy of reminders.ics.
 
 - **Fox button or tray icon.** In Thunderbird, the fox button's tooltip lists today's reminders and its right-click menu has the everyday commands; alarms ring whenever Thunderbird is running. The desktop app keeps running in the system tray when its window is closed, so alarms still pop up; right-click the fox for the tray menu.
 
@@ -109,22 +109,22 @@ A reminder is something that happens on a date: a one-off, a repeating event or 
 
 ### The editor, field by field
 
-| Field                           | What it does                                                                                                                                                                                                                                                                                                                                                   |
-|---------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Description                     | The title. ★ next to it marks the item as important (starred items get their own colour).                                                                                                                                                                                                                                                                      |
-| Date, Time, All day             | A timed reminder has a time; an all-day one fills the whole day.                                                                                                                                                                                                                                                                                               |
-| Ends                            | An optional end date and time, for events that last.                                                                                                                                                                                                                                                                                                           |
-| Repeat                          | The original ReminderFox's choices, each on the reminder's date: Yearly, Yearly by day (for example the 2nd Tuesday of November), Monthly, Monthly by day (the 2nd Tuesday), Weekly, Biweekly or Daily. More repeat options… sets every N days, weeks, months or years, the week days, by date or by week day, and an end: never, on a date, or after N times. |
-| Alarm                           | For timed reminders: at the time, 5 minutes up to 1 week before, or a custom number of minutes, hours, days or weeks. For all-day ones: on the day, or 1–14 days before, at a time you choose.                                                                                                                                                                 |
-| Remind me daily until completed | If you miss it, it moves to today and alarms every day until you tick it.                                                                                                                                                                                                                                                                                      |
-| Category                        | One or more, separated by commas. ▾ opens a tick list of the categories you have.                                                                                                                                                                                                                                                                              |
-| Location                        | 🗺 opens the place on a map.                                                                                                                                                                                                                                                                                                                                    |
-| Link                            | ↗ opens the web address.                                                                                                                                                                                                                                                                                                                                       |
-| Notes                           | Free text, shown in the alarm window.                                                                                                                                                                                                                                                                                                                          |
+| Field                           | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+|---------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Description                     | The title. ★ next to it marks the item as important (starred items get their own colour).                                                                                                                                                                                                                                                                                                                                                      |
+| Date, Time, All day             | A timed reminder has a time; an all-day one fills the whole day.                                                                                                                                                                                                                                                                                                                                                                               |
+| Ends                            | An optional end date and time, for events that last.                                                                                                                                                                                                                                                                                                                                                                                           |
+| Repeat                          | The original ReminderFox's choices, each on the reminder's date: Yearly, Yearly by day (for example the 2nd Tuesday of November), Monthly, Monthly by day (the 2nd Tuesday), Weekly, Biweekly or Daily. When the date is the last of its month, there is also Monthly: On the last day. More repeat options… sets every N days, weeks, months or years, the week days, by date or by week day, and an end: never, on a date, or after N times. |
+| Alarm                           | For timed reminders: at the time, 5 minutes up to 1 week before, or a custom number of minutes, hours, days or weeks. For all-day ones: on the day, or 1–14 days before, at a time you choose. ＋ Another alarm adds more, up to ten, and ✕ takes one away.                                                                                                                                                                                    |
+| Remind me daily until completed | If you miss it, it moves to today and alarms every day until you tick it.                                                                                                                                                                                                                                                                                                                                                                      |
+| Category                        | One or more, separated by commas. ▾ opens a tick list of the categories you have.                                                                                                                                                                                                                                                                                                                                                              |
+| Location                        | 🗺 opens the place on a map.                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Link                            | ↗ opens the web address.                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Notes                           | Free text, shown in the alarm window.                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 The coloured line under Repeat says the rule in words, for example “Every 2 weeks on Thu”. **Save** (or Alt+Shift+S) stores the reminder.
 
-**What you typed isn’t lost.** If you press Esc, or open another item from an alarm, the reminder pop-up, the tray or an email, while something in the editor isn’t saved yet, it asks: **Keep editing**, **Don’t save** or **Save**. Without changes it closes at once, and **Cancel** always does. Quick alarm, saved filters, your own themes and Invite people ask the same way.
+**What you typed isn’t lost.** If you press Esc, or open another item from an alarm, the reminder pop-up, the tray or an email, while something in the editor isn’t saved yet, it asks: **Keep editing**, **Don’t save** or **Save**. Without changes it closes at once, and **Cancel** always does. Quick alarm, saved filters, your own themes and Invite people ask the same way. The desktop app also asks before it quits, and Thunderbird before it closes the ReminderFoxAgain tab.
 
 <img src="media/users-guide/image1.png" style="width:6in;height:3.86441in" alt="The editor with a made-up reminder and the question Save your changes?, with Keep editing, Don&#39;t save and Save" />
 
@@ -134,15 +134,35 @@ Your reminders follow the clock on the wall: 9:00 stays 9:00 when you travel to 
 
 - **Dentist next Monday at 2:30 PM, alarm an hour before.** Choose the date, untick All day, type 14:30, then set Alarm to “1 hour before”.
 
+- **A flight, with an alarm the day before and one two hours before.** Set Alarm to “1 day before”, click **＋ Another alarm** and choose “2 hours before”.
+
 - **Recycling every second Thursday.** Pick a Thursday and set Repeat to **Biweekly**.
 
 - **Book club on the last Tuesday of each month.** Pick a date that is a last Tuesday and set Repeat to Monthly by day (“On the last Tuesday”).
+
+- **The rent on the last day of each month.** Pick a date that is the last of its month, such as Jan 31, and set Repeat to **Monthly: On the last day**. (Monthly on day 31 skips the shorter months; the editor says so.)
 
 - **Canadian Thanksgiving.** Pick the 2nd Monday of October and set Repeat to Yearly by day.
 
 - **Sarah's birthday with her age.** Type Sarah's \<1985\> birthday and set Repeat to Yearly. The lists show “Sarah's 41st birthday” in 2026 and “42nd” in 2027. \<1985#\> shows just the number (“41”). The editor keeps the raw text and previews the result underneath.
 
 - **Pay the property tax, and keep nagging until it's paid.** Make it all-day with an alarm on the day, then tick **Remind me daily until completed**. If the day passes unticked, the reminder appears on today with an “Overdue since …” badge and alarms again each day.
+
+### Change just one date of a repeating reminder
+
+Open a date from the list, the calendar or its alarm: the editor shows that date, with its own time, place, notes and alarms. Change what is different this time and click **Save**. It asks which ones you mean:
+
+- **Only this one** changes that date and leaves the others as they are. A date you move shows on its new day.
+
+- **All occurrences** changes every date. A date you changed on its own before keeps what you changed there.
+
+<img src="media/users-guide/image2.png" style="width:6in;height:3.86441in" alt="The editor asks whether to change only this date of a made-up weekly choir or all occurrences" />
+
+How it repeats is the same for every date, so the editor shows it on one line. **Edit…** beside it opens the whole reminder, with what you typed so far, to change the repeat, its first date or its end.
+
+<img src="media/users-guide/image3.png" style="width:6in;height:3.86441in" alt="One date of the made-up choir in the editor: its own time, the repeat on one line with Edit…, and two alarms" />
+
+*Example:* choir is every Wednesday at 7:00 PM, but on Jan 6 it starts an hour later. Open Jan 6, set the time to 8:00 PM, click Save and choose **Only this one**.
 
 ### Completing, duplicating, deleting
 
@@ -153,6 +173,14 @@ Your reminders follow the clock on the wall: 9:00 stays 9:00 when you travel to 
 - Deleting a repeating reminder asks whether to remove **only this one** or **all occurrences**. A date you removed stays removed when you later change the reminder, also its time or day. When you delete the last date that is left, the reminder goes too.
 
 - Keyboard: ↑/↓ select a row, Enter opens it, Delete deletes it (after asking).
+
+### Undo
+
+After you delete, tick, change, add, move or copy something, the message has an **Undo** button. **↶ Undo** in the status bar and **Alt+Shift+Z** do the same (in the desktop app also Ctrl+Z), one step further back each time, up to 20 steps. Point at ↶ Undo to see what it would take back.
+
+<img src="media/users-guide/image4.png" style="width:6in;height:3.86441in" alt="A reminder was just deleted: Undo in the message, and ↶ Undo in the status bar" />
+
+Undo also takes back an import, and a list or category you renamed or removed. The steps are kept until you close Thunderbird or quit the app; after that, a backup brings things back (chapter 6).
 
 ## 3. To-dos and lists
 
@@ -168,7 +196,7 @@ Tick a to-do to complete it. A repeating to-do moves on to its next date (“Don
 
 ### Due by, and reminders until it's done
 
-A reminder happens **at** a time; a to-do has to be done **by** a date. So a to-do's date is its **Due by** date: tick **Any time**, give the time it's due by, or tick **No date**. Instead of one alarm, a to-do has its own reminders:
+A reminder happens **at** a time; a to-do has to be done **by** a date. So a to-do's date is its **Due by** date: tick **Any time**, give the time it's due by, or tick **No date**. Instead of alarms, a to-do has its own reminders:
 
 | Setting                 | Choices                                                                                                                      |
 |-------------------------|------------------------------------------------------------------------------------------------------------------------------|
@@ -243,7 +271,7 @@ Right-click a to-do and choose **Move to list…** or **Copy to list…**, then 
 
 *Example:* a long Errands list. Choose Order → Category to see everything for the hardware store together, then Order → Due by to see what is most urgent.
 
-<img src="media/users-guide/image2.png" style="width:6in;height:3.86441in" alt="A list ordered by Category, with Order before Show completed in the toolbar" />
+<img src="media/users-guide/image5.png" style="width:6in;height:3.86441in" alt="A list ordered by Category, with Order before Show completed in the toolbar" />
 
 ### My order
 
@@ -337,7 +365,7 @@ The **Day \| Week \| Month** switch at the left of the toolbar picks the view, a
 
 - Back in **Month**, the month of the picked day is shown.
 
-<img src="media/users-guide/image3.png" style="width:6in;height:3.86441in" alt="The Week view in the add-on: a week of 24 hours with made-up reminders at their times, all-day items and a subscribed holiday at the top, and a line at the time now" />
+<img src="media/users-guide/image6.png" style="width:6in;height:3.86441in" alt="The Week view in the add-on: a week of 24 hours with made-up reminders at their times, all-day items and a subscribed holiday at the top, and a line at the time now" />
 
 The Month view is a full month grid. Timed items show their time, all-day ones are solid, and to-dos start with ☐. An event that lasts for days or months shows on each of its days. Click an item to open it. Double-click an empty spot to add a reminder on that day. “+3 more” opens that day in the list. **Show to-dos** turns to-dos on and off. **Show completed** is ticked every time the app starts, so the reminders and list items you have ticked show too, struck through; untick it to see only what is still to do (until you close the app).
 
@@ -351,9 +379,9 @@ The Month tab scrolls: it is a run of weeks, so past and coming months are a tur
 
 - A change to your reminders, a filter or a search keeps the view where it is.
 
-<img src="media/users-guide/image4.png" style="width:6in;height:3.86441in" alt="The Month tab scrolled halfway between November and December, with made-up reminders" />
+<img src="media/users-guide/image7.png" style="width:6in;height:3.86441in" alt="The Month tab scrolled halfway between November and December, with made-up reminders" />
 
-<img src="media/users-guide/image5.png" style="width:6in;height:3.86441in" alt="The Month tab with Show completed ticked: a ticked reminder and a completed list item, struck through" />
+<img src="media/users-guide/image8.png" style="width:6in;height:3.86441in" alt="The Month tab with Show completed ticked: a ticked reminder and a completed list item, struck through" />
 
 ### Calendar panel and Go to date
 
@@ -377,7 +405,7 @@ For an item with a location, right-click → **Show on a map**, or click 🗺 in
 
 Subscribe to any calendar with a web address: holidays, sports, a school or team calendar (https://, http:// or webcal://). Its events show among your reminders in the subscription's own colour, marked with its name, and they are read-only. A calendar larger than 10 MB isn't added: the download stops there and says so.
 
-<img src="media/users-guide/image6.png" style="width:6in;height:3.86441in" alt="The Month tab with a subscribed holiday calendar in green, and the Calendars menu open, with made-up reminders" />
+<img src="media/users-guide/image9.png" style="width:6in;height:3.86441in" alt="The Month tab with a subscribed holiday calendar in green, and the Calendars menu open, with made-up reminders" />
 
 - **Subscribe:** **📅 Calendars** in the Reminders or Month toolbar → **Subscribe to a calendar…**, or Settings → Data → **Calendar subscriptions…**. Paste the address and click **Subscribe**; the calendar's own name is used. The add-on asks Thunderbird once for permission to read that site.
 
@@ -387,7 +415,11 @@ Subscribe to any calendar with a web address: holidays, sports, a school or team
 
 - **Mark past events completed:** an option for each subscription in **Calendar subscriptions…** (off at first). Its events then count as completed once they are over, so past holidays or games don't stand out as open. You can still untick one, and it stays open.
 
+- **Alarms:** another option for each subscription in **Calendar subscriptions…** (None at first, so a calendar of holidays stays quiet). **As in the calendar** rings the alarms that the calendar itself has; the other choices ring a time before every event. Events that last all day ring at 9:00 AM. Such an alarm names its calendar, and **Done** ticks the event.
+
 - **Kept up to date:** each subscription is fetched again every hour, 6 hours, 12 hours, day (at first) or week. If its site can't be reached, the last good copy stays, the dialog says why, and it is tried again: after 1, 5 and 15 minutes, then every half hour. **Calendar subscriptions…** also renames, recolours, refreshes and removes them.
+
+<img src="media/users-guide/image10.png" style="width:6in;height:3.86441in" alt="Calendar subscriptions with a made-up holiday calendar and its Alarm set to 1 day before" />
 
 *Example:* paste the web address of your country's public holidays, click Subscribe, then in the Reminders toolbar's 📅 Calendars untick it: the holidays show in the Month tab only.
 
@@ -409,7 +441,7 @@ When an alarm is due, a window opens in the bottom-right corner of the screen, o
 
 **Missed alarms.** What fell due while the app was closed, or the PC was off or asleep, rings as soon as the app runs again, however long that was. The newest card is at the top. When several dates of one reminder were missed, they share one card, which names the earlier ones. **Snooze** and **Dismiss** answer all of them. **Done** ticks the date shown, and the others stay open under Show → **Past**.
 
-<img src="media/users-guide/image7.png" style="width:5.20833in;height:3.75in" alt="The alarm window after some days away, with made-up reminders: one card names the earlier dates that were missed" />
+<img src="media/users-guide/image11.png" style="width:5.20833in;height:3.75in" alt="The alarm window after some days away, with made-up reminders: one card names the earlier dates that were missed" />
 
 *Example:* the dentist alarm goes off at 1:30 PM, but you want it again just before you leave. Choose **until…**, type 2:05 pm, and press Snooze.
 
@@ -417,7 +449,7 @@ When an alarm is due, a window opens in the bottom-right corner of the screen, o
 
 Every alarm in one place: **⏰ Alarms** in the status bar, **Alarms…** in the fox button's menu (the tray menu on the desktop), or **Alt+Shift+L**.
 
-<img src="media/users-guide/image8.png" style="width:6in;height:3.86441in" alt="The Alarms view with made-up reminders: one ringing, one snoozed, a quick alarm, alarms to come and one skipped" />
+<img src="media/users-guide/image12.png" style="width:6in;height:3.86441in" alt="The Alarms view with made-up reminders: one ringing, one snoozed, a quick alarm, alarms to come and one skipped" />
 
 It lists what is ringing, what is snoozed and until when, then every alarm still to ring in the next 24 hours, 7 days, 30 days or 12 months (the choice is remembered), in the order they ring, with quick alarms among them. It refreshes itself while open.
 
@@ -521,7 +553,7 @@ The Import dialog names the file, counts its reminders and list items, and says 
 | Duplicates | **Skip items with the same title and date as one I have**, or **Import them anyway**       |
 | Category   | None, or a category added to every imported item (pick one you have or type a new one)     |
 
-<img src="media/users-guide/image9.png" style="width:6in;height:3.86441in" alt="The Import dialog for an add-on file, with one likely duplicate and a category typed in" />
+<img src="media/users-guide/image13.png" style="width:6in;height:3.86441in" alt="The Import dialog for an add-on file, with one likely duplicate and a category typed in" />
 
 Replace everything asks once more. What you had is saved as “Saved before an import replaced everything”, so **Restore from a backup…** can bring it back. Duplicates only matter when adding: replacing brings in everything in the file.
 
@@ -539,9 +571,11 @@ The app keeps these backups in the backups folder next to your data:
 |----------------------------|-------------------------------------------------------|-------------------------------------------------------------------------|
 | Daily backup               | The first change each day (the last 30 days are kept) | reminders-YYYY-MM-DD.ics (archive-YYYY-MM-DD.ics from earlier versions) |
 | Daily copy of the settings | The first change each day (the last 30 days are kept) | state-YYYY-MM-DD.json                                                   |
-| Backup made by you         | **Back up now**                                       | manual-\<date-time\>.ics (everything)                                   |
+| Backup made by you         | **Back up now**                                       | manual-\<date-time\>.ics (everything, with your settings)               |
 | Saved before a restore     | Every restore                                         | before-restore-\<date-time\>.ics                                        |
 | Saved before an import     | Every import that replaces everything                 | before-import-\<date-time\>.ics                                         |
+
+The backups you make yourself, and the ones saved before a restore or an import, also hold your settings, themes, empty lists, saved filters and calendar subscriptions. So they have the web addresses of your calendars in them: keep a backup as private as your reminders. An export has none of this.
 
 If your reminders or settings file is ever damaged, the app uses the newest good one of these by itself and tells you.
 
@@ -559,13 +593,15 @@ Settings → Data → **Restore from a backup…** lists every backup, newest fi
 
 1.  Click a backup, or **Choose another file…** for one stored elsewhere.
 
-2.  Click **Restore…** The app says what will be replaced and asks you to confirm.
+2.  Click **Restore…** The app says what will be replaced and asks you to confirm. When the backup also holds your settings, a ticked box offers to bring back its settings, lists, saved filters and calendar subscriptions too. Untick it to restore only the reminders.
 
 3.  Your current data is saved first as “Saved before a restore”. Then the backup replaces it, and a message confirms what was restored.
 
+<img src="media/users-guide/image14.png" style="width:6in;height:3.86441in" alt="The question before a restore, with the box for the settings, lists, saved filters and calendar subscriptions" />
+
 A backup from an earlier version that holds archived items brings them into the “Terminated or Suspended” list; items you already have are left as they are.
 
-*Example — undoing a mistake:* you deleted a list of to-dos by accident this afternoon. Restore this morning's daily backup. If that turns out to be the wrong one, open Restore again and pick the “Saved before a restore” entry at the top to go back.
+*Example — undoing a mistake:* you deleted a list of to-dos by accident yesterday, and the app was closed since, so Undo no longer has it. Restore yesterday’s daily backup. If that turns out to be the wrong one, open Restore again and pick the “Saved before a restore” entry at the top to go back.
 
 ## 7. Settings, themes, shortcuts and help
 
@@ -619,7 +655,7 @@ For even larger text, combine High contrast with Text size 125 % or 150 %.
 
 ### Your own themes
 
-**Settings → General → ＋ New theme…** makes a theme from five colours (and, if you like, seven item colours): **Background**, **Lists and panels**, **Text**, **Accent** (buttons, today, selection) and **Starred items**. Pick a colour, or type its code (#rrggbb). The whole window shows the theme while you choose, and a small preview shows text, a starred item and a button. Everything else — lines, hover colours, soft tints, whether text on buttons is black or white, light or dark — is worked out from the five.
+**Settings → General → ＋ New theme…** makes a theme from five colours (and, if you like, seven item colours): **Background**, **Lists and panels**, **Text**, **Accent** (buttons, today, selection) and **Starred items**. Pick a colour, or type its code (#rrggbb). The whole window shows the theme while you choose, and a small preview, which stays in sight, shows text, a button and the colours of past, today’s, coming, starred and completed items. Everything else — lines, hover colours, soft tints, whether text on buttons is black or white, light or dark — is worked out from the five.
 
 - **Start from** fills in the colours of any theme, built-in or yours, as a starting point.
 
@@ -631,13 +667,13 @@ For even larger text, combine High contrast with Text size 125 % or 150 %.
 
 **Item text colours** (optional): tick a colour to use it for items that are **Completed**, **Not completed**, **Starred** or **Not starred**, and **Past**, **Today** or **Coming**. The most particular one wins: Completed, then Starred or Not starred, then Past, Today or Coming, then Not completed. Unticked ones follow the theme. They apply in the lists, the Month tab and the calendar panel's day list.
 
-<img src="media/users-guide/image10.png" style="width:6in;height:3.86441in" alt="The theme editor&#39;s item text colours, with Past and Today ticked" />
+<img src="media/users-guide/image15.png" style="width:6in;height:3.86441in" alt="The theme editor&#39;s item text colours, with Past and Today ticked, and the preview that shows them" />
 
 In every built-in theme, a past reminder that is neither completed nor starred has the same colour as today's and coming ones.
 
-<img src="media/users-guide/image11.png" style="width:6in;height:3.86441in" alt="The theme editor with a dark green theme being made" />
+<img src="media/users-guide/image16.png" style="width:6in;height:3.86441in" alt="The theme editor with a dark green theme being made" />
 
-<img src="media/users-guide/image12.png" style="width:6in;height:3.86441in" alt="The main window in the new theme" />
+<img src="media/users-guide/image17.png" style="width:6in;height:3.86441in" alt="The main window in the new theme" />
 
 *Example — a calm dark theme:* ＋ New theme…, Start from Dark, set Accent to a soft teal (#4db6ac) and Starred items to amber (#ffca28), name it “Evening” and Save.
 
@@ -655,7 +691,7 @@ ReminderFoxAgain speaks the same 34 languages as the original ReminderFox add-on
 
 - Your own words — titles, notes, places, categories, lists, saved filters — are never translated, even when the app uses the same word itself. The main list “To-Do's” shows under its name in your language (“Aufgaben” in German), but the file keeps the add-on's name, so the add-on still finds it.
 
-<img src="media/users-guide/image13.png" style="width:6in;height:3.86441in" alt="Settings → Display in Japanese, with the Language list" />
+<img src="media/users-guide/image18.png" style="width:6in;height:3.86441in" alt="Settings → Display in Japanese, with the Language list" />
 
 The translations were written for ReminderFoxAgain and have not yet been checked by native speakers; the Language setting says so too. Corrections are welcome.
 
@@ -665,7 +701,7 @@ The translations were written for ReminderFoxAgain and have not yet been checked
 
 **Settings → Display → Columns** chooses which columns the Reminders tab and the lists show. Each has a row of ticks: ✓ Completed, ★ Important, Date (Due by in the lists), Day (Reminders only), Time, Repeat, Category and 🔔 Alarm. Untick one to hide it; the Description always shows and takes the room. The two rows are separate, so the lists can be simpler than the Reminders tab.
 
-<img src="media/users-guide/image14.png" style="width:6in;height:3.86441in" alt="Settings → Display → Columns, with Day and Repeat hidden in the Reminders tab" />
+<img src="media/users-guide/image19.png" style="width:6in;height:3.86441in" alt="Settings → Display → Columns, with Day and Repeat hidden in the Reminders tab" />
 
 *Example — a cleaner shopping list:* in the Lists row, untick Due by, Time, Repeat and 🔔 Alarm. The lists now show just the tick, the star, the item and its category.
 
@@ -685,6 +721,7 @@ The shortcuts are **Alt+Shift** and a letter, the same in the add-on and the des
 | Alt+Shift+I / Alt+Shift+X | Import / export                                                                 |
 | Alt+Shift+S               | Save in the editor                                                              |
 | Alt+Shift+D               | Duplicate the selected item                                                     |
+| Alt+Shift+Z               | Undo the last change (in the desktop app also Ctrl+Z)                           |
 | Alt+Shift+L               | The Alarms view                                                                 |
 | ↑ / ↓, Enter, Delete      | Select, open, delete the selected row                                           |
 | Alt+↑ / Alt+↓             | Move a to-do up or down (My order)                                              |
@@ -693,11 +730,19 @@ The shortcuts are **Alt+Shift** and a letter, the same in the add-on and the des
 
 To change a shortcut in Thunderbird: Add-ons and Themes → ⚙ → Manage Extension Shortcuts. The tooltips (“New reminder (Alt+Shift+A)”) show the shortcuts as they are set.
 
+### With a screen reader
+
+Every button, box and list has a name, every window says what it is, and each tick box says which reminder it belongs to. Messages, the number of reminders found, and the row you move to with ↑ and ↓ are read out. Enter and Space press the button you are on.
+
 ### Troubleshooting and questions
 
 - **No alarm appeared.** Check the status bar: “🔕 Alarms suspended” means alarms are off, so click it to resume. In the add-on, alarms ring while Thunderbird is running. In the desktop app, check that it is running (the fox in the tray); with **Keep running in the tray** off, closing the window quits the app.
 
 - **An alarm keeps coming back every day.** The reminder has **Remind me daily until completed**. Tick it, or untick the option.
+
+- **A monthly reminder is missing in some months.** Monthly on day 31 (or 30, or 29) skips the months without that day. Open it, click **Edit…** beside how it repeats, and choose **Monthly: On the last day** (it is there when the first date is the last of its month).
+
+- **Thunderbird asks whether you want to leave the page.** Something you typed in the ReminderFoxAgain tab isn’t saved yet. Stay on the page, then save it or close the editor.
 
 - **“Your reminders file was damaged and could not be read.”** The app uses the newest good backup and says from when it is; changes made after that may be missing. The damaged file is kept as reminders.ics.unreadable. To use another backup, click Restore from a backup… in that message. The settings file is looked after the same way.
 
@@ -713,7 +758,7 @@ To change a shortcut in Thunderbird: Add-ons and Themes → ⚙ → Manage Exten
 
 - **Where are my files?** In the add-on, in its storage in your Thunderbird profile (Settings → Data says so); **Data file** saves a copy of reminders.ics, and **Save a backup copy…** a backup. In the desktop app, in %APPDATA%\ReminderFoxAgain: reminders.ics, state.json (settings and alarm state), sounds\\ and backups\\ Click **Data file** in the status bar to open the folder.
 
-- **Moving to a new computer.** Use **Save a backup copy…** on the old one, then **Restore → Choose another file…** on the new one (this also moves data between the add-on and the desktop app). For the desktop app you can also copy the whole %APPDATA%\ReminderFoxAgain folder.
+- **Moving to a new computer.** Use **Save a backup copy…** on the old one, then **Restore → Choose another file…** on the new one (this also moves data between the add-on and the desktop app). Your settings, lists, saved filters and calendar subscriptions come along; an alarm sound file of your own, and whether the app starts with the computer, are set again there. For the desktop app you can also copy the whole %APPDATA%\ReminderFoxAgain folder.
 
 - **Uninstall.** The add-on: Add-ons and Themes → ReminderFoxAgain → ⋯ → Remove (save a backup copy first: its data goes with it). The desktop app: Settings → Apps → ReminderFoxAgain; you are asked before your data folder is removed.
 

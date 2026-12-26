@@ -8,8 +8,9 @@ Every ReminderFoxAgain release, newest first. Release files are on the
 New, in the add-on and the desktop app:
 
 - **Undo.** After you delete, tick, change, add, move or copy something, the message has an Undo button. `↶ Undo` in the
-  status bar, Alt+Shift+Z and Ctrl+Z do the same, one step further back each time, up to 20 steps. It also takes back an
-  import, and a list or category you renamed or removed. The steps are kept until the app (or Thunderbird) closes.
+  status bar and Alt+Shift+Z do the same (in the desktop app also Ctrl+Z), one step further back each time, up to 20
+  steps. It also takes back an import, and a list or category you renamed or removed. The steps are kept until the app
+  (or Thunderbird) closes.
 - **Change just one date of a repeating reminder.** A date you open shows that date, with its own time, place and notes.
   When you save a change, the app asks: Only this one, or All occurrences. How it repeats is shown on one line; Edit…
   beside it opens the whole reminder, with what you typed so far. A later change to all of them reaches the dates you
@@ -37,11 +38,12 @@ Fixes:
 - **Screen readers.** Every button, box and list has a name, every window says what it is, each tick box says which
   reminder it belongs to, and messages, counts and the row you move to are said aloud.
 - With the keyboard, Enter and Space on a button press that button; they used to open the selected reminder as well.
+- **A repeating reminder with one date moved far ahead** (by another program) no longer loses the dates behind it.
 
 And:
 
 - Two new modules, shared by the add-on and the desktop app: `src/core/undo.js` and `src/core/settingsfile.js`.
-- New tests: 28 in `test/changes.test.js`, and the window checks `one-date`, `several-alarms`, `undo`, `sub-alarms`,
+- New tests: 31 in `test/changes.test.js`, and the window checks `one-date`, `several-alarms`, `undo`, `sub-alarms`,
   `restore-settings`, `names` (screen readers) and `quit-typed`.
 
 ## 0.9.7 — what you typed is kept, and files from other programs come in right

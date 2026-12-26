@@ -8,7 +8,7 @@ on Linux).
 
 Node.js 22, Electron **44.13.3**, `ical.js` **2.2.1** (only runtime dependency), `@electron/packager` **20.3.1**. Pin
 exact versions; commit `package-lock.json`. Plain HTML/CSS/JS, no framework. `package.json` as in the reference
-(`name reminderfoxagain`, `productName ReminderFoxAgain`, `version 0.9.7`, `main src/main.js`) including its `package`
+(`name reminderfoxagain`, `productName ReminderFoxAgain`, `version 0.9.8`, `main src/main.js`) including its `package`
 script.
 
 ## Host specifics
@@ -49,7 +49,7 @@ Exactly as `reference/source/installer/`:
 1. Unit tests in seven time zones.
 2. `npm run package` (win32 x64, asar, ignores tests/docs/installer).
 3. Keep only the en-US and en-GB Chromium locales plus those in `CHROMIUM_LOCALES` in `src/main.js` (30 files), so date pickers follow the chosen language.
-4. Copy `app.asar` → `ReminderFoxAgain-app-0.9.7.asar`.
+4. Copy `app.asar` → `ReminderFoxAgain-app-0.9.8.asar`.
 5. Runtime zip: `touch` everything to 2026-01-01 UTC, `zip -X -9 -D` from a sorted list, split into 28 MiB parts.
 6. Fill the setup template (CRLF) and the .bat (CRLF).
 
@@ -57,12 +57,12 @@ Two builds in a row must give identical SHA-256 for every release file.
 
 ## Checks
 
-`npm test` in 7 zones · `tools/e2e.sh` (about 960 lines, no WRONG/ERROR; six of its runs in German, French as the system language, a pick in Settings, and Arabic; three in the alarm window) ·
+`npm test` in 7 zones · `tools/e2e.sh` (about 1,135 lines, no WRONG/ERROR; six of its runs in German, French as the system language, a pick in Settings, and Arabic; four in the alarm window) ·
 `tools/test-setup.sh` 22/22 · `tools/shots.sh` vs `reference/screenshots/` · two identical builds.
 
 ## Deliverables
 
 `dist/release/`: `Install or Update ReminderFoxAgain.bat`, `ReminderFoxAgain-Setup.ps1`,
-`ReminderFoxAgain-app-0.9.7.asar`, `ReminderFoxAgain-runtime-0.9.7.part1.bin … part6.bin`; a source zip (no
-`node_modules`, no `dist`); the screenshots. Updating with the same runtime needs only the .bat, .ps1 and .asar: 0.9.7 has the one
-of 0.9.6 (Electron 44.13.3). Updating from 0.9.5.2 or earlier needs the parts too.
+`ReminderFoxAgain-app-0.9.8.asar`, `ReminderFoxAgain-runtime-0.9.8.part1.bin … part6.bin`; a source zip (no
+`node_modules`, no `dist`); the screenshots. Updating with the same runtime needs only the .bat, .ps1 and .asar: 0.9.7 and 0.9.8 have
+the one of 0.9.6 (Electron 44.13.3). Updating from 0.9.5.2 or earlier needs the parts too.

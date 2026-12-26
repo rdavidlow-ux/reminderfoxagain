@@ -1,4 +1,4 @@
-# ReminderFoxAgain 0.9.7
+# ReminderFoxAgain 0.9.8
 
 A Thunderbird add-on for reminders, to-dos and pop-up alarms — a tribute to the original
 [ReminderFox](https://github.com/tommut/reminderfox) add-on for Firefox and Thunderbird, created by Tom Mutdosch and
@@ -66,20 +66,23 @@ layouts and several months at once, go to date, date formats, "Show map", backup
   without Thunderbird, with its own installers, start at login, tray or menu bar icon.
 - **To-dos with a due-by date and their own reminders**: a "remind me" start, a time and how often, until it's done; a
   to-do can become a dated reminder once the date is known.
-- **Planning**: future repeats shown in every list, with counts per month; past occurrences listed ticked or not; an
-  Alarms view of every alarm to come, with skip and undo; a Month view that scrolls, and Day and Week views of the
-  24 hours.
+- **Undo**: the last 20 changes can be taken back, imports included.
+- **Planning**: future repeats shown in every list, with counts per month; past occurrences listed ticked or not; one
+  date of a repeating reminder changed on its own; repeats on the last day of the month; an Alarms view of every alarm
+  to come, with skip and undo; a Month view that scrolls, and Day and Week views of the 24 hours.
 - **Lists**: picked from a dropdown that includes To-Do's; duplicate, move and copy items between lists; the "Terminated
   or Suspended" list keeps expired items for reference, out of the other views, and can't be renamed or removed; the add-on's list names come across on import.
 - **Your layout**: Show completed in every view (keeping your place), the columns you want, ordering by any column, and
   a day picked in the calendar starting the list there; each subscribed calendar shown in the views you choose, its
-  items ticked off like your own (or marked completed once they are over).
+  items ticked off like your own (or marked completed once they are over), with alarms if you want them.
 - **Your look**: six themes including high contrast, starred items in their own colour, and your own themes from five
   colours plus colours for completed, starred, past, today's and coming items, with contrast warnings.
 - **Email**: the date, time and place found in an email when you make it a reminder.
-- **Alarms**: an alarm stays until you answer it, also one missed while the app was closed; five built-in sounds
-  besides your own file, repeated continuously until cleared if you like.
-- **Data safety and standards**: automatic daily backups, a damaged file replaced by its newest good backup (and kept),
+- **Alarms**: up to ten for one reminder; an alarm stays until you answer it, also one missed while the app was closed;
+  five built-in sounds besides your own file, repeated continuously until cleared if you like.
+- **Accessible**: everything works with the keyboard, and has a name and spoken messages for screen readers.
+- **Data safety and standards**: automatic daily backups, complete backups of your own with the settings in them, a
+  damaged file replaced by its newest good backup (and kept), a question before something you typed is lost,
   a message when a change can't be saved, proper time zones, data it doesn't understand kept from Google or Outlook
   files, and dates, due dates and time zones written by other programs read correctly.
 - **Builds and tests**: byte-identical release builds, and unit, UI and installer tests.
@@ -92,20 +95,23 @@ layouts and several months at once, go to date, date formats, "Show map", backup
 
 ## What's new
 
-**0.9.7** keeps what you typed, and reads files from other programs the way they are meant:
+**0.9.8** lets you take back what you just did, and gives repeating reminders and alarms more room:
 
-- **What you typed isn't lost.** Escape, or another item opened from an alarm or an email, asks first when something in
-  the editor isn't saved yet.
-- **Files from other programs** come in with the right dates, due dates and time zones. Repeats brought over from the
-  original ReminderFox no longer lose their last day.
-- **Notes that hold the text of a calendar file**, such as a pasted invitation, no longer make the reminders file
-  unreadable.
-- **Repeating reminders**: the alarm of one changed date rings for that date only, and invitations to repeating meetings
-  keep their time of day after a clock change.
-- **Your own words** are never translated, and an event longer than two months shows on all its days in the calendar.
+- **Undo** after a delete, a tick, a change, a move or an import: beside the message, in the status bar, or Alt+Shift+Z.
+  Up to 20 steps.
+- **Change just one date of a repeating reminder**, or all of them: the app asks which ones you mean.
+- **Several alarms for one reminder**, up to ten, such as the day before and two hours before.
+- **Alarms for the calendars you subscribe to**, if you want them: as in the calendar, or a time before every event.
+- **"On the last day" of the month** as a repeat, so a reminder for the 31st no longer skips the shorter months.
+- **Backups you make yourself are complete**: they also hold your settings, themes, lists, saved filters and
+  subscriptions.
+- **Closing with something typed** asks first, also when the app quits or the Thunderbird tab is closed. Every control
+  has a name for screen readers.
 
 Before that:
 
+- **0.9.7**: a question before something you typed is lost inside the window; the right dates, due dates and time zones
+  in files from other programs; your own words are never translated.
 - **0.9.6**: alarms that stay until you answer them, damaged files replaced by their newest good backup, and a much faster
   window.
 - **0.9.5.2**: the original ReminderFox's repeat choices, such as "Yearly by day: On the 2nd Tuesday of November".
@@ -124,7 +130,7 @@ Download the files for your system from the [Releases](https://github.com/rdavid
 
 ### Thunderbird add-on (recommended)
 
-1. Download `ReminderFoxAgain-0.9.7-thunderbird.xpi`.
+1. Download `ReminderFoxAgain-0.9.8-thunderbird.xpi`.
 2. In Thunderbird 128 or later: **≡ → Add-ons and Themes → ⚙ → Install Add-on From File…** and pick the .xpi.
    Thunderbird asks you to confirm, since the add-on isn't on addons.thunderbird.net yet, and lists what it may do.
 3. The fox button appears in the toolbar at the top right, and ReminderFoxAgain opens in a tab on its welcome page.
@@ -144,7 +150,7 @@ The desktop app and the add-on keep separate data; to move between them, export 
 
 #### macOS
 
-1. Download `ReminderFoxAgain-0.9.7-macos-universal.zip` and double-click it to unzip.
+1. Download `ReminderFoxAgain-0.9.8-macos-universal.zip` and double-click it to unzip.
 2. Drag **ReminderFoxAgain.app** into **Applications**.
 3. The first time, macOS says it can't check the app for malicious software: it is signed ad hoc, not by an Apple
    developer account, and not notarized. Open it once anyway — on macOS 15 Sequoia and later, try to open it, then
@@ -156,17 +162,17 @@ it, drag it to the Bin. Your data is in `~/Library/Application Support/ReminderF
 
 #### Linux
 
-**Debian, Ubuntu, Linux Mint, Pop!_OS…** — download `reminderfoxagain_0.9.7_amd64.deb` (`arm64` for ARM) and run
-`sudo apt install ./reminderfoxagain_0.9.7_amd64.deb` (or open it with your software centre). Updating is the same
+**Debian, Ubuntu, Linux Mint, Pop!_OS…** — download `reminderfoxagain_0.9.8_amd64.deb` (`arm64` for ARM) and run
+`sudo apt install ./reminderfoxagain_0.9.8_amd64.deb` (or open it with your software centre). Updating is the same
 command with the newer file; `sudo apt remove reminderfoxagain` removes it. The package puts the app in
 `/opt/ReminderFoxAgain` with the command `reminderfoxagain`, a menu entry and icons, and sets up Chromium's sandbox
 (on Ubuntu 24.04 and later it adds the AppArmor profile Electron apps need).
 
-**Any other distribution (no root needed)** — download `ReminderFoxAgain-0.9.7-linux-x64.tar.gz` (or `-arm64`), then:
+**Any other distribution (no root needed)** — download `ReminderFoxAgain-0.9.8-linux-x64.tar.gz` (or `-arm64`), then:
 
 ```sh
-tar -xzf ReminderFoxAgain-0.9.7-linux-x64.tar.gz
-cd ReminderFoxAgain-0.9.7-linux-x64
+tar -xzf ReminderFoxAgain-0.9.8-linux-x64.tar.gz
+cd ReminderFoxAgain-0.9.8-linux-x64
 ./install.sh          # again with a newer download to update
 ./uninstall.sh        # removes the app, keeps your reminders (--purge removes them too)
 ```
@@ -187,11 +193,11 @@ Put these files in one folder and double-click **Install or Update ReminderFoxAg
 | --- | --- |
 | `Install or Update ReminderFoxAgain.bat` | always |
 | `ReminderFoxAgain-Setup.ps1` | always |
-| `ReminderFoxAgain-app-0.9.7.asar` | always |
-| `ReminderFoxAgain-runtime-0.9.7.part1.bin` … `part6.bin` | new installs, and updates from 0.9.5.2 or earlier |
+| `ReminderFoxAgain-app-0.9.8.asar` | always |
+| `ReminderFoxAgain-runtime-0.9.8.part1.bin` … `part6.bin` | new installs, and updates from 0.9.5.2 or earlier |
 
-**Updating from 0.9.6 needs only the .bat, the .ps1 and the .asar**: the runtime (Electron 44.13.3) is the same. From
-0.9.5.2 or earlier the runtime parts are needed too; without them the setup says so and changes nothing.
+**Updating from 0.9.6 or 0.9.7 needs only the .bat, the .ps1 and the .asar**: the runtime (Electron 44.13.3) is the
+same. From 0.9.5.2 or earlier the runtime parts are needed too; without them the setup says so and changes nothing.
 
 The app goes to `%LOCALAPPDATA%\Programs\ReminderFoxAgain`, with Start-menu and desktop shortcuts and an entry in
 Settings → Apps. Data lives in `%APPDATA%\ReminderFoxAgain` (`reminders.ics`, `state.json`, daily `backups\`;
@@ -205,7 +211,7 @@ Settings → Data → Import from ReminderFox…): the desktop app finds the fil
 - **From the source (the supported way):** clone this repository and run `./build-thunderbird.sh` (the add-on),
   `./build.sh` (Windows), `./build-linux.sh` or `./build-macos.sh` on Linux with Node.js 22 (see [Develop](#develop) below). Each build gives byte-identical files,
   so you can check them against a release's `SHA256SUMS.txt`.
-- **From the build prompt pack:** [`build-prompt/`](build-prompt/) (and `ReminderFoxAgain-0.9.7-build-prompt.zip` on the
+- **From the build prompt pack:** [`build-prompt/`](build-prompt/) (and `ReminderFoxAgain-0.9.8-build-prompt.zip` on the
   Releases page, which adds the full source as its reference) is a specification for an AI coding agent. It rebuilds
   the add-on or the app for Windows, Linux or macOS, or ports it to Android or iOS. A rebuild from it works and looks the same, but its
   files won't match the release checksums.
@@ -231,6 +237,7 @@ tools/release.sh         # all of them, the build prompt pack and SHA256SUMS.txt
 | `src/core/store.js` | Data layer: the `.ics` file kept as ical.js components and edited in place (no Electron) |
 | `src/core/alarmlist.js`, `src/core/startup.js`, `src/core/subscriptions.js` | What rings and the Alarms view's list, opening the files (damaged ones included), and calendar subscriptions; shared by both hosts |
 | `src/core/zones.js` | Time zones by name: which zone a name in a file means (also Outlook's names), and its description for other programs |
+| `src/core/undo.js`, `src/core/settingsfile.js` | Undo (which calls are steps, and how each is taken back), and the settings in a backup; shared by both hosts |
 | `src/host/core.js`, `src/host/maildate.js` | The add-on's host core (data, alarms, every `window.rf` call, no Electron), and the date, time and place finder for emails |
 | `src/host/diskfiles.js` | The desktop app's files on disk: written so that a power cut leaves the old file or the new one |
 | `thunderbird/` | The add-on: `background.js` (Thunderbird adapter), `bridge.js` (`window.rf` in its pages), `tb.js`/`tb.css` (its overlay), `shortcuts.json`, `build.js`, and `test/` (UI checks with a mock Thunderbird) |
@@ -239,7 +246,7 @@ tools/release.sh         # all of them, the build prompt pack and SHA256SUMS.txt
 | `src/ui/` | `index.html`, `alarm.html`, `styles.css` and `common.js`, `app.js`, `features.js` (settings sections and the feature dialogs), `alarm.js`, `slider.html`/`slider.js` (reminder pop-up), `i18n.js` (translation core: language choice, patterns, plurals) and `i18n-dom.js` (translates each window as it renders) |
 | `src/ui/locales/` | One JSON file per language, built from `tools/i18n/` |
 | `tools/i18n/` | `catalog.txt` (every English string, the keys), `<language>.txt` (its translations, one numbered line each) and `build.js` (checks placeholders and writes `src/ui/locales/`) |
-| `test/*.test.js` | 117 unit tests: the data layer, translations, the host core, the email date finder, the Alarms view, subscriptions, damaged and locked files, missed alarms, files from other programs and 640 random changes, against `test/reminderfox-addon-sample.ics` and `test/reminderfox-addon-full.ics` (`test/reminderfox-addon-prefs.js` is an add-on profile's prefs for the list import check) |
+| `test/*.test.js` | 148 unit tests: the data layer, translations, the host core, the email date finder, the Alarms view, subscriptions, damaged and locked files, missed alarms, files from other programs, one date of a repeating reminder, Undo and 640 random changes, against `test/reminderfox-addon-sample.ics` and `test/reminderfox-addon-full.ics` (`test/reminderfox-addon-prefs.js` is an add-on profile's prefs for the list import check) |
 | `installer/` | Setup template (filled in by `build.sh` via `fill-setup.sh`) and the .bat |
 | `build/linux/` | install.sh, uninstall.sh, the menu entry, icons and the .deb's scripts and AppArmor profile |
 | `build/macos/` | The icon, Info.plist additions, entitlements, `universal.mjs` (joins the arm64 and x64 apps) and `lipo` (a small stand-in for Apple's, so the universal app builds on Linux) |
@@ -253,7 +260,7 @@ tools/e2e.sh             # UI checks (incl. every theme's contrast and starred c
 thunderbird/test/e2e.sh  # the add-on's UI checks in Chromium with a mock Thunderbird: last line 0 problem(s)
                          # (RF_FIREFOX=/path/to/firefox runs them in that Firefox, which has Thunderbird's engine)
 tools/test-setup.sh      # 22 checks (optional argument: the pwsh binary)
-tools/test-linux-install.sh dist/release-linux/ReminderFoxAgain-0.9.7-linux-x64.tar.gz   # 18 checks in a fake home
+tools/test-linux-install.sh dist/release-linux/ReminderFoxAgain-0.9.8-linux-x64.tar.gz   # 18 checks in a fake home
 tools/shots.sh shots/    # every screen, to compare with reference/screenshots/
 tools/screenshot.sh <dataDir> <out.png> [script.js]
 node tools/sounds.js <outDir>   # the built-in alarm sounds as .wav files (for platforms that need sound files)

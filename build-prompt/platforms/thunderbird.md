@@ -43,7 +43,7 @@ a compose window.
 ## Build (`build-thunderbird.sh`, `thunderbird/build.js`)
 
 1. Run the unit tests (seven time zones as the desktop build).
-2. Bundle the core, the store, `zones.js`, `startup.js`, `alarmlist.js`, `subscriptions.js`, `maildate.js`, ical.js and the locales into `host.js`.
+2. Bundle the core, the store, `zones.js`, `startup.js`, `alarmlist.js`, `subscriptions.js`, `undo.js`, `settingsfile.js`, `maildate.js`, ical.js and the locales into `host.js`.
 3. Copy `src/ui` into the add-on with `bridge.js`, `tb.js` and `tb.css` added to each page.
 4. Write `manifest.json` (version from `package.json`) and zip `dist/release-thunderbird/ReminderFoxAgain-<ver>-thunderbird.xpi`
    with sorted entries and fixed dates (`SOURCE_DATE_EPOCH=1767225600`), so two builds give the same file.
@@ -56,8 +56,8 @@ a compose window.
 - **UI:** `thunderbird/test/e2e.sh` serves the built add-on, opens its background page in Chromium with
   `mock-browser.js` (storage, tabs, windows, browserAction, menus, notifications, commands, permissions, messages and
   tags, compose, addressBooks, accounts), clicks the toolbar button, and runs the desktop's `tools/ui/*.js` scripts in
-  the tab and the alarm window, plus `tb-smoke.js` and `tb-welcome.js` for what the add-on does its own way. Last line:
-  `0 problem(s)` (about 1,020 checks). Thunderbird has Firefox's engine, so run them there too:
+  the tab and the alarm window, plus `tb-smoke.js`, `tb-welcome.js` and `tb-close.js` for what the add-on does its own way. Last line:
+  `0 problem(s)` (about 1,210 checks). Thunderbird has Firefox's engine, so run them there too:
   `RF_FIREFOX=/path/to/firefox` (0.9.7, with `puppeteer-core`).
 - **Lint:** `web-ext lint -s dist/thunderbird`: 0 errors. Its warnings name only Thunderbird-only APIs and permissions (since 0.9.4 the pages use `RF.setHTML` instead of `innerHTML`).
 - **Real Thunderbird:** install the .xpi (Add-ons and Themes → ⚙ → Install Add-on From File…) or load
