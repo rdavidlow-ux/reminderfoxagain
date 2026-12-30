@@ -1038,3 +1038,57 @@
 1037| Ta även tillbaka inställningarna, listorna, de sparade filtren och kalenderprenumerationerna
 1038| Som i kalendern
 1039| Händelser som varar hela dagen ringer kl. {time}
+1040| Skriv ut
+1041| Skriv ut…
+1042| Spara som PDF…
+1043| Skriv ut eller spara som PDF (Alt+Shift+P)
+1044| Listan som den visas ({name})
+1045| Kalendern som den visas ({name})
+1046| Det markerade objektet ({name})
+1047| En agenda, dag för dag
+1048| Från
+1049| Med platser och anteckningar
+1050| Välj PDF i stället för en skrivare i nästa fönster om du vill ha en sådan.
+1051| Inget att visa.
+1052| Den sista dagen får inte ligga före den första.
+1053| Välj högst två år.
+1054| Utskriften misslyckades. Kontrollera att en skrivare är inställd, eller spara som PDF.
+1055| I mejlet står det {said}, men {date} är en {day}.
+1056| Använd {date}
+1057| Ett annat program har ändrat filen med påminnelser. Ändringarna visas nu här.
+1058| Ett annat program har ändrat filen med påminnelser och den kunde inte läsas. Dina påminnelser är kvar som de var här.
+1059| Den andra versionen finns i mappen för säkerhetskopior som {file}.
+1060| Ett annat program ändrade det här objektet medan du har det öppet. Om du sparar ersätts de ändringarna.
+1061| Något ändrades både här och av ett annat program. Den nyare ändringen behölls.
+1062| Ändrat här och av ett annat program: det som inte behölls
+1063| Från det här mejlet
+1064| Använd mejlets text i stället
+1065| Uppdatera
+1066| Tillagt i dina påminnelser
+1067| Dina påminnelser är uppdaterade
+1068| Från {name}
+1069| Ändrat. Tidigare: {when}
+1070| Detaljerna har ändrats.
+1071| Liknar en som du redan har.
+1072| Finns redan bland dina påminnelser.
+1073| Du har redan en nyare version av detta.
+1074| Inställt av arrangören. Det finns inte bland dina påminnelser.
+1075| Inställt av arrangören: detta tar bort det från dina påminnelser.
+1076| Det här datumet är inställt: bara det här datumet tas bort.
+1077| Ändrat av arrangören: {title}
+1078| Inställt av arrangören: {title}
+1079| Klicka här för att se det och uppdatera dina påminnelser.
+1080| Detta är inte längre tillgängligt. Öppna det från mejlet igen.
+1081| Flyg {n}
+1082| Tåg {n}
+1083| Buss {n}
+1084| Hotell: {name}
+1085| Restaurang: {name}
+1086| Hyrbil: {name}
+1087| Leverans: {name}
+1088| Räkning: {name}
+1089| Bokningsnummer: {n}
+1090| Spårningsnummer: {n}
+1091| Terminal {n}
+1092| Gate {n}
+1093| Lokal tid där: {time}

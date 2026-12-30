@@ -63,7 +63,7 @@ function trip(word) {
     const t = obj(o.reservationFor); const from = obj(t.departureStation || t.departureBusStop); const to = obj(t.arrivalStation || t.arrivalBusStop);
     const n = text(t.trainNumber || t.busNumber || t.trainName || t.busName || t.name, 40);
     const [a, b] = [text(from), text(to)];
-    return { summary: a && b ? tr(word, { n, from: a, to: b }).replace(/\s+/g, ' ').replace(' ,', ',') : n, start: when(t.departureTime), end: when(t.arrivalTime), location: [place(from), text(t.departurePlatform, 20)].filter(Boolean).join(', '),
+    return { summary: [n && tr(word, { n }), a && b ? `${a} → ${b}` : ''].filter(Boolean).join(', '), start: when(t.departureTime), end: when(t.arrivalTime), location: [place(from), text(t.departurePlatform, 20)].filter(Boolean).join(', '),
       notes: [text(t.provider || o.provider), ...reservation(o, tr)] };
   };
 }
@@ -76,10 +76,10 @@ const READ = {
     const line = obj(f.airline || o.airline || f.provider); const code = text(line.iataCode, 5); const n = text(f.flightNumber, 12);
     const number = code && !n.toUpperCase().startsWith(code.toUpperCase()) ? `${code} ${n}` : n;
     const gate = [text(f.departureTerminal, 10) && tr('Terminal {n}', { n: text(f.departureTerminal, 10) }), text(f.departureGate, 10) && tr('Gate {n}', { n: text(f.departureGate, 10) })].filter(Boolean);
-    return { summary: from.short && to.short ? tr('Flight {n}, {from} to {to}', { n: number, from: from.short, to: to.short }) : number && tr('Flight {n}', { n: number }), start: when(f.departureTime || f.departureDay), end: when(f.arrivalTime), location: [from.long, ...gate].filter(Boolean).join(', '), notes: [text(line.name), ...reservation(o, tr)] };
+    return { summary: [number && tr('Flight {n}', { n: number }), from.short && to.short ? `${from.short} → ${to.short}` : ''].filter(Boolean).join(', '), start: when(f.departureTime || f.departureDay), end: when(f.arrivalTime), location: [from.long, ...gate].filter(Boolean).join(', '), notes: [text(line.name), ...reservation(o, tr)] };
   },
-  TrainReservation: trip('Train {n}, {from} to {to}'),
-  BusReservation: trip('Bus {n}, {from} to {to}'),
+  TrainReservation: trip('Train {n}'),
+  BusReservation: trip('Bus {n}'),
   LodgingReservation: (o, tr) => {
     const h = obj(o.reservationFor); const tel = text(h.telephone, 40);
     return { summary: tr('Hotel: {name}', { name: text(h.name) }), named: text(h.name), start: when(o.checkinTime || o.checkinDate || o.checkInTime), end: when(o.checkoutTime || o.checkoutDate || o.checkOutTime), location: place(h), notes: [...reservation(o, tr), tel] };
@@ -91,10 +91,10 @@ const READ = {
   },
   EventReservation: (o, tr) => eventOf(obj(o.reservationFor), o, tr),
   ParcelDelivery: (o, tr) => {
-    const [a, b] = [when(o.expectedArrivalFrom), when(o.expectedArrivalUntil)]; const what = text(o.itemShipped) || text(obj(obj(o.partOfOrder).merchant || obj(o.partOfOrder).seller).name);
+    const [a, b] = [when(o.expectedArrivalFrom), when(o.expectedArrivalUntil)]; const no = text(o.trackingNumber, 60);
+    const what = text(o.itemShipped) || text(obj(obj(o.partOfOrder).merchant || obj(o.partOfOrder).seller).name) || text(obj(o.carrier || o.provider).name) || no;
     const one = a && b && dayKey(new Date(a.ms)) !== dayKey(new Date(b.ms)); // some days: it is there by the last one
-    const no = text(o.trackingNumber, 60);
-    return { summary: what ? tr('Delivery: {name}', { name: what }) : tr('Delivery'), start: one ? { ms: b.ms, day: true } : a || (b && { ms: b.ms, day: true }), end: one || !a ? null : b,
+    return { summary: tr('Delivery: {name}', { name: what }), named: what, start: one ? { ms: b.ms, day: true } : a || (b && { ms: b.ms, day: true }), end: one || !a ? null : b,
       location: '', notes: [text(obj(o.carrier || o.provider).name), no && tr('Tracking number: {n}', { n: no })], url: link(o.trackingUrl) };
   },
   Invoice: (o, tr) => {

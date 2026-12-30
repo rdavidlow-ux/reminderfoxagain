@@ -1038,3 +1038,57 @@
 1037| Tabhair ar ais a shocruithe, a liostaí, a scagairí sábháilte agus a shíntiúis féilire freisin
 1038| Mar atá san fhéilire
 1039| Buaileann imeachtaí a mhaireann an lá ar fad ag {time}
+1040| Priontáil
+1041| Priontáil…
+1042| Sábháil mar PDF…
+1043| Priontáil, nó sábháil mar PDF (Alt+Shift+P)
+1044| An liosta mar a thaispeántar é ({name})
+1045| An féilire mar a thaispeántar é ({name})
+1046| An mhír roghnaithe ({name})
+1047| Clár, lá i ndiaidh lae
+1048| Ó
+1049| Le háiteanna agus nótaí
+1050| Le haghaidh PDF, roghnaigh é in ionad printéara sa chéad fhuinneog eile.
+1051| Níl aon rud le taispeáint.
+1052| Ní féidir leis an lá deireanach a bheith roimh an gcéad lá.
+1053| Roghnaigh dhá bhliain ar a mhéad.
+1054| Níorbh fhéidir é a phriontáil. Seiceáil go bhfuil printéir socraithe, nó sábháil mar PDF é.
+1055| Deir an ríomhphost {said}, ach is {day} é {date}.
+1056| Úsáid {date}
+1057| D'athraigh clár eile do chomhad meabhrúchán. Tá na hathruithe le feiceáil anseo anois.
+1058| D'athraigh clár eile do chomhad meabhrúchán, agus níorbh fhéidir é a léamh. Coinníodh do mheabhrúcháin mar a bhí siad anseo.
+1059| Tá an leagan eile san fhillteán cúltacaí mar {file}.
+1060| D'athraigh clár eile an mhír seo agus í oscailte agat. Má shábhálann tú, cuirfear na hathruithe sin as.
+1061| Athraíodh rud éigin anseo agus ag clár eile. Coinníodh an t-athrú is déanaí.
+1062| Athraithe anseo agus ag clár eile: an rud nár coinníodh
+1063| Ón ríomhphost seo
+1064| Úsáid téacs an ríomhphoist ina ionad
+1065| Nuashonraigh
+1066| Curtha le do mheabhrúcháin
+1067| Tá do mheabhrúcháin nuashonraithe
+1068| Ó {name}
+1069| Athraithe. Roimhe seo: {when}
+1070| Tá na sonraí athraithe.
+1071| Tá cuma ceann atá agat cheana air.
+1072| I do mheabhrúcháin cheana.
+1073| Tá leagan níos nuaí de seo agat cheana.
+1074| Curtha ar ceal ag an eagraí. Níl sé i do mheabhrúcháin.
+1075| Curtha ar ceal ag an eagraí: scriosann sé seo as do mheabhrúcháin é.
+1076| Tá an dáta seo curtha ar ceal: ní scriostar ach an dáta seo.
+1077| Athraithe ag an eagraí: {title}
+1078| Curtha ar ceal ag an eagraí: {title}
+1079| Cliceáil anseo chun é a fheiceáil agus do mheabhrúcháin a nuashonrú.
+1080| Níl sé seo ar fáil a thuilleadh. Oscail arís é ón ríomhphost.
+1081| Eitilt {n}
+1082| Traein {n}
+1083| Bus {n}
+1084| Óstán: {name}
+1085| Bialann: {name}
+1086| Carr ar cíos: {name}
+1087| Seachadadh: {name}
+1088| Bille: {name}
+1089| Uimhir áirithinte: {n}
+1090| Uimhir rianaithe: {n}
+1091| Teirminéal {n}
+1092| Geata {n}
+1093| Am áitiúil ansin: {time}

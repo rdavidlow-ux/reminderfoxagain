@@ -128,8 +128,8 @@ test('bookings 1. flights: there and back, once for two travellers', () => {
   const out = book([flight('110', 'MPC', 'BYT', '2027-03-04T20:15:00', '2027-03-04T22:30:00'), flight('110', 'MPC', 'BYT', '2027-03-04T20:15:00', '2027-03-04T22:30:00', { underName: { name: 'Olivia' } }),
     flight('111', 'BYT', 'MPC', '2027-03-11T23:10:00', '2027-03-12T06:05:00')]);
   assert.deepEqual(out.map((b) => [b.summary, b.date, b.time, b.endDate, b.endTime, b.location, b.notes]), [
-    ['Flight XX 110, MPC to BYT', '2027-03-04', '20:15', null, '22:30', 'Maple City (MPC)', 'Sample Air\nReservation number: ABC123'],
-    ['Flight XX 111, BYT to MPC', '2027-03-11', '23:10', '2027-03-12', '06:05', 'Maple City (BYT)', 'Sample Air\nReservation number: ABC123']]);
+    ['Flight XX 110, MPC → BYT', '2027-03-04', '20:15', null, '22:30', 'Maple City (MPC)', 'Sample Air\nReservation number: ABC123'],
+    ['Flight XX 111, BYT → MPC', '2027-03-11', '23:10', '2027-03-12', '06:05', 'Maple City (BYT)', 'Sample Air\nReservation number: ABC123']]);
 });
 
 test('bookings 2. a time somewhere else is this computer\'s, with the time there in the notes', () => {
@@ -157,7 +157,7 @@ test('bookings 3. hotel, restaurant, rental car, train, event, delivery, bill', 
     ['Hotel: Harbour Inn', '2027-03-04', null, '2027-03-07', null, 'Harbour Inn, 1 Pine Street, Bay Town, A1A 1A1', 'Reservation number: H1\n555-0100', ''],
     ['Restaurant: Blue Spoon', '2027-03-05', '19:00', null, null, 'Blue Spoon, 2 Pine Street', '', ''],
     ['Rental car: Bay Cars', '2027-03-06', '09:00', null, '18:00', 'Bay Cars, 1 Pine Street, Bay Town, A1A 1A1', '', ''],
-    ['Train 42, Bay Town to Hillside', '2027-03-07', '08:00', null, '10:00', 'Bay Town', '', ''],
+    ['Train 42, Bay Town → Hillside', '2027-03-07', '08:00', null, '10:00', 'Bay Town', '', ''],
     ['Spring concert', '2027-03-08', '20:00', null, null, 'Town Hall', '', ''],
     ['Delivery: Desk lamp', '2027-03-11', null, null, null, '', 'Parcel Co\nTracking number: T-77', 'https://parcels.example/T-77'],
     ['Bill: City Water', '2027-03-20', null, null, null, '', '64.20 CAD', '']]);

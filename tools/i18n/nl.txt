@@ -1038,3 +1038,57 @@
 1037| Ook de instellingen, lijsten, opgeslagen filters en agenda-abonnementen eruit terugzetten
 1038| Zoals in de agenda
 1039| Afspraken die de hele dag duren, gaan af om {time}
+1040| Afdrukken
+1041| Afdrukken…
+1042| Opslaan als pdf…
+1043| Afdrukken of opslaan als pdf (Alt+Shift+P)
+1044| De lijst zoals weergegeven ({name})
+1045| De agenda zoals weergegeven ({name})
+1046| Het geselecteerde item ({name})
+1047| Een agenda, dag voor dag
+1048| Van
+1049| Met plaatsen en notities
+1050| Kies voor een pdf die optie in plaats van een printer in het volgende venster.
+1051| Niets om weer te geven.
+1052| De laatste dag mag niet vóór de eerste liggen.
+1053| Kies hooguit twee jaar.
+1054| Het afdrukken is mislukt. Controleer of er een printer is ingesteld, of sla het op als pdf.
+1055| In de e-mail staat {said}, maar {date} is een {day}.
+1056| {date} gebruiken
+1057| Een ander programma heeft je herinneringenbestand gewijzigd. De wijzigingen worden nu hier getoond.
+1058| Een ander programma heeft je herinneringenbestand gewijzigd en het kon niet worden gelezen. Je herinneringen blijven zoals ze hier waren.
+1059| De andere versie staat in de map met back-ups als {file}.
+1060| Een ander programma heeft dit item gewijzigd terwijl je het open hebt. Opslaan vervangt die wijzigingen.
+1061| Er is iets hier en door een ander programma gewijzigd. De nieuwste wijziging is behouden.
+1062| Hier en door een ander programma gewijzigd: wat niet is behouden
+1063| Uit deze e-mail
+1064| Liever de tekst van de e-mail gebruiken
+1065| Bijwerken
+1066| Toegevoegd aan je herinneringen
+1067| Je herinneringen zijn bijgewerkt
+1068| Van {name}
+1069| Gewijzigd. Eerder: {when}
+1070| De details zijn gewijzigd.
+1071| Lijkt op een die je al hebt.
+1072| Staat al in je herinneringen.
+1073| Je hebt hier al een nieuwere versie van.
+1074| Geannuleerd door de organisator. Het staat niet in je herinneringen.
+1075| Geannuleerd door de organisator: hiermee wordt het uit je herinneringen verwijderd.
+1076| Deze datum is geannuleerd: alleen deze datum wordt verwijderd.
+1077| Gewijzigd door de organisator: {title}
+1078| Geannuleerd door de organisator: {title}
+1079| Klik hier om het te bekijken en je herinneringen bij te werken.
+1080| Dit is niet meer beschikbaar. Open het opnieuw vanuit de e-mail.
+1081| Vlucht {n}
+1082| Trein {n}
+1083| Bus {n}
+1084| Hotel: {name}
+1085| Restaurant: {name}
+1086| Huurauto: {name}
+1087| Bezorging: {name}
+1088| Rekening: {name}
+1089| Reserveringsnummer: {n}
+1090| Volgnummer: {n}
+1091| Terminal {n}
+1092| Gate {n}
+1093| Plaatselijke tijd daar: {time}

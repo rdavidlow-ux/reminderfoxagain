@@ -1038,3 +1038,57 @@
 1037| Trazer de volta também as configurações, listas, filtros salvos e assinaturas de calendários
 1038| Como no calendário
 1039| Os eventos de dia inteiro tocam às {time}
+1040| Imprimir
+1041| Imprimir…
+1042| Salvar como PDF…
+1043| Imprimir ou salvar como PDF (Alt+Shift+P)
+1044| A lista como mostrada ({name})
+1045| O calendário como mostrado ({name})
+1046| O item selecionado ({name})
+1047| Uma agenda, dia a dia
+1048| De
+1049| Com locais e notas
+1050| Para um PDF, escolha-o no lugar de uma impressora na próxima janela.
+1051| Nada para mostrar.
+1052| O último dia não pode ser antes do primeiro.
+1053| Escolha no máximo dois anos.
+1054| Não foi possível imprimir. Verifique se há uma impressora configurada ou salve como PDF.
+1055| O e-mail diz {said}, mas {date} é {day}.
+1056| Usar {date}
+1057| Outro programa alterou seu arquivo de lembretes. As alterações agora aparecem aqui.
+1058| Outro programa alterou seu arquivo de lembretes, e não foi possível lê-lo. Seus lembretes foram mantidos como estavam aqui.
+1059| A outra versão está na pasta de backups como {file}.
+1060| Outro programa alterou este item enquanto você o tem aberto. Salvar substitui as alterações dele.
+1061| Algo foi alterado aqui e por outro programa. A alteração mais recente foi mantida.
+1062| Alterado aqui e por outro programa: o que não foi mantido
+1063| Deste e-mail
+1064| Usar o texto do e-mail
+1065| Atualizar
+1066| Adicionado aos seus lembretes
+1067| Seus lembretes estão atualizados
+1068| De {name}
+1069| Alterado. Antes: {when}
+1070| Os detalhes mudaram.
+1071| Parece um que você já tem.
+1072| Já está nos seus lembretes.
+1073| Você já tem uma versão mais recente.
+1074| Cancelado pelo organizador. Não está nos seus lembretes.
+1075| Cancelado pelo organizador: isto o exclui dos seus lembretes.
+1076| Esta data foi cancelada: só esta data é excluída.
+1077| Alterado pelo organizador: {title}
+1078| Cancelado pelo organizador: {title}
+1079| Clique aqui para ver e atualizar seus lembretes.
+1080| Isto não está mais disponível. Abra novamente a partir do e-mail.
+1081| Voo {n}
+1082| Trem {n}
+1083| Ônibus {n}
+1084| Hotel: {name}
+1085| Restaurante: {name}
+1086| Carro alugado: {name}
+1087| Entrega: {name}
+1088| Conta: {name}
+1089| Número da reserva: {n}
+1090| Código de rastreamento: {n}
+1091| Terminal {n}
+1092| Portão {n}
+1093| Hora local lá: {time}

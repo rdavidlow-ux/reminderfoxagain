@@ -1038,3 +1038,57 @@
 1037| Ayarlarını, listelerini, kayıtlı filtrelerini ve takvim aboneliklerini de geri getir
 1038| Takvimdeki gibi
 1039| Tüm gün süren etkinlikler saat {time} olunca çalar
+1040| Yazdır
+1041| Yazdır…
+1042| PDF olarak kaydet…
+1043| Yazdır veya PDF olarak kaydet (Alt+Shift+P)
+1044| Gösterildiği haliyle liste ({name})
+1045| Gösterildiği haliyle takvim ({name})
+1046| Seçili öğe ({name})
+1047| Gün gün ajanda
+1048| Başlangıç
+1049| Yerler ve notlarla
+1050| PDF için sonraki pencerede yazıcı yerine onu seçin.
+1051| Gösterilecek bir şey yok.
+1052| Son gün ilk günden önce olamaz.
+1053| Lütfen en fazla iki yıl seçin.
+1054| Yazdırılamadı. Bir yazıcının kurulu olduğunu denetleyin veya PDF olarak kaydedin.
+1055| E-postada {said} yazıyor, ancak {date} günü {day}.
+1056| {date} tarihini kullan
+1057| Başka bir program hatırlatıcı dosyanızı değiştirdi. Değişiklikleri artık burada gösteriliyor.
+1058| Başka bir program hatırlatıcı dosyanızı değiştirdi ve dosya okunamadı. Hatırlatıcılarınız burada oldukları gibi korundu.
+1059| Diğer sürüm, yedekler klasöründe {file} adıyla duruyor.
+1060| Bu öğe sizde açıkken başka bir program onu değiştirdi. Kaydederseniz o değişikliklerin yerini alır.
+1061| Bir şey hem burada hem de başka bir programda değiştirildi. Daha yeni olan değişiklik korundu.
+1062| Burada ve başka bir programda değiştirildi: korunmayan sürüm
+1063| Bu e-postadan
+1064| Bunun yerine e-postanın metnini kullan
+1065| Güncelle
+1066| Hatırlatıcılarınıza eklendi
+1067| Hatırlatıcılarınız güncellendi
+1068| Gönderen: {name}
+1069| Değişti. Önce: {when}
+1070| Ayrıntıları değişti.
+1071| Zaten sahip olduğunuz birine benziyor.
+1072| Zaten hatırlatıcılarınızda.
+1073| Bunun daha yeni bir sürümü zaten sizde var.
+1074| Düzenleyen iptal etti. Hatırlatıcılarınızda yok.
+1075| Düzenleyen iptal etti: bu işlem onu hatırlatıcılarınızdan siler.
+1076| Bu tarih iptal edildi: yalnızca bu tarih silinir.
+1077| Düzenleyen değiştirdi: {title}
+1078| Düzenleyen iptal etti: {title}
+1079| Görmek ve hatırlatıcılarınızı güncellemek için burayı tıklayın.
+1080| Bu artık kullanılamıyor. E-postadan yeniden açın.
+1081| Uçuş {n}
+1082| Tren {n}
+1083| Otobüs {n}
+1084| Otel: {name}
+1085| Restoran: {name}
+1086| Kiralık araba: {name}
+1087| Teslimat: {name}
+1088| Fatura: {name}
+1089| Rezervasyon numarası: {n}
+1090| Takip numarası: {n}
+1091| Terminal {n}
+1092| Kapı {n}
+1093| Oradaki yerel saat: {time}

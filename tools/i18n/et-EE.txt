@@ -1038,3 +1038,57 @@
 1037| Too tagasi ka selle sätted, loendid, salvestatud filtrid ja kalendritellimused
 1038| Nagu kalendris
 1039| Terve päeva kestvad sündmused helisevad kell {time}
+1040| Prindi
+1041| Prindi…
+1042| Salvesta PDF-ina…
+1043| Prindi või salvesta PDF-ina (Alt+Shift+P)
+1044| Loend, nagu see on näha ({name})
+1045| Kalender, nagu see on näha ({name})
+1046| Valitud kirje ({name})
+1047| Päevakava päevade kaupa
+1048| Alates
+1049| Koos kohtade ja märkmetega
+1050| PDF-i saamiseks vali see järgmises aknas printeri asemel.
+1051| Pole midagi näidata.
+1052| Viimane päev ei tohi olla enne esimest.
+1053| Vali kõige rohkem kaks aastat.
+1054| Printimine ebaõnnestus. Kontrolli, kas printer on seadistatud, või salvesta PDF-ina.
+1055| E-kirjas on {said}, aga {date} on {day}.
+1056| Kasuta: {date}
+1057| Teine programm muutis sinu meeldetuletuste faili. Muudatused on nüüd siin näha.
+1058| Teine programm muutis sinu meeldetuletuste faili ja seda ei saanud lugeda. Sinu meeldetuletused jäid nii, nagu need siin olid.
+1059| Teine versioon on varukoopiate kaustas nimega {file}.
+1060| Teine programm muutis seda kirjet, kui see on sul avatud. Salvestamine asendab need muudatused.
+1061| Midagi muudeti nii siin kui ka teises programmis. Alles jäi uuem muudatus.
+1062| Muudetud siin ja teises programmis: see, mis alles ei jäänud
+1063| Sellest e-kirjast
+1064| Kasuta hoopis e-kirja teksti
+1065| Uuenda
+1066| Lisatud sinu meeldetuletustesse
+1067| Sinu meeldetuletused on uuendatud
+1068| Saatja: {name}
+1069| Muudetud. Enne: {when}
+1070| Üksikasjad on muutunud.
+1071| Sarnaneb millegagi, mis sul juba on.
+1072| Juba sinu meeldetuletustes.
+1073| Sul on sellest juba uuem versioon.
+1074| Korraldaja tühistas. Seda pole sinu meeldetuletustes.
+1075| Korraldaja tühistas: see kustutatakse sinu meeldetuletustest.
+1076| See kuupäev on tühistatud: kustutatakse ainult see kuupäev.
+1077| Korraldaja muutis: {title}
+1078| Korraldaja tühistas: {title}
+1079| Klõpsa siin, et seda näha ja meeldetuletusi uuendada.
+1080| See pole enam saadaval. Ava see e-kirjast uuesti.
+1081| Lend {n}
+1082| Rong {n}
+1083| Buss {n}
+1084| Hotell: {name}
+1085| Restoran: {name}
+1086| Rendiauto: {name}
+1087| Kohaletoimetamine: {name}
+1088| Arve: {name}
+1089| Broneeringu number: {n}
+1090| Saadetise number: {n}
+1091| Terminal {n}
+1092| Värav {n}
+1093| Sealne kohalik aeg: {time}

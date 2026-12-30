@@ -1038,3 +1038,57 @@
 1037| Khôi phục cả cài đặt, danh sách, bộ lọc đã lưu và lịch đăng ký trong đó
 1038| Như trong lịch
 1039| Sự kiện kéo dài cả ngày reo lúc {time}
+1040| In
+1041| In…
+1042| Lưu thành PDF…
+1043| In hoặc lưu thành PDF (Alt+Shift+P)
+1044| Danh sách như đang hiển thị ({name})
+1045| Lịch như đang hiển thị ({name})
+1046| Mục đã chọn ({name})
+1047| Lịch trình theo từng ngày
+1048| Từ
+1049| Kèm địa điểm và ghi chú
+1050| Để có PDF, hãy chọn PDF thay cho máy in trong cửa sổ tiếp theo.
+1051| Không có gì để hiển thị.
+1052| Ngày cuối không được trước ngày đầu.
+1053| Vui lòng chọn tối đa hai năm.
+1054| Không in được. Hãy kiểm tra xem đã thiết lập máy in chưa, hoặc lưu thành PDF.
+1055| Email ghi {said}, nhưng {date} là {day}.
+1056| Dùng {date}
+1057| Một chương trình khác đã thay đổi tệp lời nhắc của bạn. Các thay đổi đó hiện được hiển thị ở đây.
+1058| Một chương trình khác đã thay đổi tệp lời nhắc của bạn và không đọc được tệp đó. Lời nhắc của bạn được giữ nguyên như ở đây.
+1059| Phiên bản kia nằm trong thư mục sao lưu với tên {file}.
+1060| Một chương trình khác đã thay đổi mục này trong khi bạn đang mở nó. Lưu sẽ thay thế các thay đổi đó.
+1061| Có nội dung được thay đổi cả ở đây lẫn trong chương trình khác. Thay đổi mới hơn được giữ lại.
+1062| Được thay đổi ở đây và trong chương trình khác: phần không được giữ
+1063| Từ email này
+1064| Dùng nội dung email thay thế
+1065| Cập nhật
+1066| Đã thêm vào lời nhắc của bạn
+1067| Lời nhắc của bạn đã được cập nhật
+1068| Từ {name}
+1069| Đã thay đổi. Trước đây: {when}
+1070| Chi tiết đã thay đổi.
+1071| Có vẻ giống một mục bạn đã có.
+1072| Đã có trong lời nhắc của bạn.
+1073| Bạn đã có phiên bản mới hơn.
+1074| Người tổ chức đã hủy. Không có trong lời nhắc của bạn.
+1075| Người tổ chức đã hủy: thao tác này xóa nó khỏi lời nhắc của bạn.
+1076| Ngày này đã bị hủy: chỉ ngày này bị xóa.
+1077| Người tổ chức đã thay đổi: {title}
+1078| Người tổ chức đã hủy: {title}
+1079| Bấm vào đây để xem và cập nhật lời nhắc của bạn.
+1080| Nội dung này không còn nữa. Hãy mở lại từ email.
+1081| Chuyến bay {n}
+1082| Tàu {n}
+1083| Xe buýt {n}
+1084| Khách sạn: {name}
+1085| Nhà hàng: {name}
+1086| Xe thuê: {name}
+1087| Giao hàng: {name}
+1088| Hóa đơn: {name}
+1089| Mã đặt chỗ: {n}
+1090| Mã theo dõi: {n}
+1091| Nhà ga {n}
+1092| Cổng {n}
+1093| Giờ địa phương ở đó: {time}

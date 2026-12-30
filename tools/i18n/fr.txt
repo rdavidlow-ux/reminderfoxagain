@@ -1038,3 +1038,57 @@
 1037| Rétablir aussi ses paramètres, listes, filtres enregistrés et abonnements aux calendriers
 1038| Comme dans le calendrier
 1039| Les événements qui durent toute la journée sonnent à {time}
+1040| Imprimer
+1041| Imprimer…
+1042| Enregistrer en PDF…
+1043| Imprimer ou enregistrer en PDF (Alt+Shift+P)
+1044| La liste telle qu'affichée ({name})
+1045| Le calendrier tel qu'affiché ({name})
+1046| L'élément sélectionné ({name})
+1047| Un agenda, jour par jour
+1048| Du
+1049| Avec les lieux et les notes
+1050| Pour un PDF, choisissez-le à la place d'une imprimante dans la fenêtre suivante.
+1051| Rien à afficher.
+1052| Le dernier jour ne peut pas précéder le premier.
+1053| Choisissez deux ans au maximum.
+1054| L'impression a échoué. Vérifiez qu'une imprimante est configurée, ou enregistrez en PDF.
+1055| Le message indique {said}, mais le {date} est un {day}.
+1056| Utiliser le {date}
+1057| Un autre programme a modifié votre fichier de rappels. Ses modifications sont maintenant affichées ici.
+1058| Un autre programme a modifié votre fichier de rappels, et il est illisible. Vos rappels restent tels qu'ils étaient ici.
+1059| L'autre version se trouve dans le dossier des sauvegardes sous le nom {file}.
+1060| Un autre programme a modifié cet élément pendant qu'il est ouvert ici. L'enregistrement remplace ses modifications.
+1061| Quelque chose a été modifié ici et par un autre programme. La modification la plus récente a été conservée.
+1062| Modifié ici et par un autre programme : ce qui n'a pas été conservé
+1063| De ce message
+1064| Utiliser plutôt le texte du message
+1065| Mettre à jour
+1066| Ajouté à vos rappels
+1067| Vos rappels sont à jour
+1068| De {name}
+1069| Modifié. Avant : {when}
+1070| Les détails ont changé.
+1071| Ressemble à un élément que vous avez déjà.
+1072| Déjà dans vos rappels.
+1073| Vous en avez déjà une version plus récente.
+1074| Annulé par l'organisateur. N'est pas dans vos rappels.
+1075| Annulé par l'organisateur : ceci le supprime de vos rappels.
+1076| Cette date est annulée : seule cette date est supprimée.
+1077| Modifié par l'organisateur : {title}
+1078| Annulé par l'organisateur : {title}
+1079| Cliquez ici pour le voir et mettre à jour vos rappels.
+1080| Ce n'est plus disponible. Ouvrez-le de nouveau depuis le message.
+1081| Vol {n}
+1082| Train {n}
+1083| Bus {n}
+1084| Hôtel : {name}
+1085| Restaurant : {name}
+1086| Voiture de location : {name}
+1087| Livraison : {name}
+1088| Facture : {name}
+1089| Numéro de réservation : {n}
+1090| Numéro de suivi : {n}
+1091| Terminal {n}
+1092| Porte {n}
+1093| Heure locale là-bas : {time}

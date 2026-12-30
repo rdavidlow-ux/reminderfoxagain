@@ -10,6 +10,8 @@ const ev = (uid, title, seq, start, ...more) => ['BEGIN:VEVENT', `UID:${uid}`, `
 const html = (body) => ({ contentType: 'multipart/alternative', parts: [{ contentType: 'text/html', body: `<html><body>${body}</body></html>` }] });
 
 async function run({ bg, main, line, sleep }) {
+  // RF_MAIL_SHOTS=<folder>: pictures of what is shown on the way
+  const shot = async (name) => { if (process.env.RF_MAIL_SHOTS) await main.screenshot({ path: `${process.env.RF_MAIL_SHOTS}/${name}.png` }); };
   let no = 500;
   const put = (part) => bg.evaluate(([id, p]) => window.__mock.addMessage(id, p), [++no, part]).then(() => no);
   const open = async (part, subject, menu = 'rf-mail-reminder') => {
@@ -42,6 +44,7 @@ async function run({ bg, main, line, sleep }) {
   // 2. the same as an attached file, moved: compared with the one that is here
   const moved = at(10, 10); const change = cal('REQUEST', ev('team-1@example.com', 'Team meeting', 1, moved, 'LOCATION:Room 9'));
   await open({ contentType: 'multipart/mixed', parts: [{ contentType: 'text/plain', body: 'Moved.' }], files: [{ name: 'invite.ics', contentType: 'application/ics', text: change }] }, 'Updated: Team meeting');
+  await shot('changed');
   line('changed: says what it was', await found(), `Team meeting; Room 9; From Olivia Brown; Changed. Before: ${await fmt(first, 'long')}, ${await fmt(first, 'time')} → Update`);
   await go();
   d = await get('team-1@example.com');
@@ -74,14 +77,15 @@ async function run({ bg, main, line, sleep }) {
   const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o)}</script><p>Thank you for booking on January 1, 2030.</p>`;
   await open(html(ld(flight('110', 'MPC', 'BYT', at(20, 20, 15), at(20, 22, 30)))), 'Your booking');
   let e = await editor();
-  line('one flight: the editor, filled in', `${e.open} ${e.summary} | ${e.date} ${e.time} | ${e.end} | ${e.location} | ${e.notes.replace(/\n/g, ' / ')}`, `true Flight XX 110, MPC to BYT | ${key(at(20))} 20:15 | 22:30 | Maple City (MPC) | Sample Air / Reservation number: ABC123`);
+  line('one flight: the editor, filled in', `${e.open} ${e.summary} | ${e.date} ${e.time} | ${e.end} | ${e.location} | ${e.notes.replace(/\n/g, ' / ')}`, `true Flight XX 110, MPC → BYT | ${key(at(20))} 20:15 | 22:30 | Maple City (MPC) | Sample Air / Reservation number: ABC123`);
   await close();
   // several: picked from
   await open(html(ld([flight('110', 'MPC', 'BYT', at(20, 20, 15), at(20, 22, 30)), flight('111', 'BYT', 'MPC', at(27, 9), at(27, 11))])), 'Your booking');
-  line('two flights: both offered', await found(), '[x] Flight XX 110, MPC to BYT; Maple City (MPC) / [x] Flight XX 111, BYT to MPC; Maple City (BYT) → Add');
+  await shot('bookings');
+  line('two flights: both offered', await found(), '[x] Flight XX 110, MPC → BYT; Maple City (MPC) / [x] Flight XX 111, BYT → MPC; Maple City (BYT) → Add');
   await main.evaluate(() => document.querySelector('#tbFound input').click());
   await go();
-  line('only what is ticked is added', await main.evaluate(async () => (await window.rf.range(Date.now(), Date.now() + 40 * 864e5, {})).filter((r) => /^Flight/.test(r.summary)).map((r) => r.summary).join()), 'Flight XX 111, BYT to MPC');
+  line('only what is ticked is added', await main.evaluate(async () => (await window.rf.range(Date.now(), Date.now() + 40 * 864e5, {})).filter((r) => /^Flight/.test(r.summary)).map((r) => r.summary).join()), 'Flight XX 111, BYT → MPC');
   // microdata, and as a list item
   const micro = `<div itemscope itemtype="http://schema.org/LodgingReservation"><meta itemprop="reservationNumber" content="H1"><div itemprop="reservationFor" itemscope itemtype="http://schema.org/LodgingBusiness"><b itemprop="name">Harbour Inn</b><div itemprop="address" itemscope itemtype="http://schema.org/PostalAddress"><span itemprop="streetAddress">1 Pine Street</span></div></div><time itemprop="checkinDate" datetime="${key(at(20))}T15:00">soon</time><time itemprop="checkoutDate" datetime="${key(at(22))}T11:00">later</time></div>`;
   await open(html(micro), 'Your stay');
@@ -101,6 +105,7 @@ async function run({ bg, main, line, sleep }) {
   const x = at(12); const wrong = at(14); const long = (y, o) => y.toLocaleDateString('en-US', { ...o, month: 'long', day: 'numeric', year: 'numeric' });
   await open(html(`<p>Appointment: ${wrong.toLocaleDateString('en-US', { weekday: 'long' })}, ${long(x)} at 11:40 am</p>`), 'Appointment');
   e = await editor();
+  await shot('weekday');
   line('a weekday that isn\'t the date\'s: said', `${e.date} ${e.time} | ${e.note}`, `${key(x)} 11:40 | The email says ${await fmt(wrong, 'weekdayLong')}, but ${await fmt(x, 'monthDayYear')} is a ${await fmt(x, 'weekdayLong')}. Use ${await fmt(wrong, 'long')}`);
   await main.evaluate(() => document.getElementById('edWkUse').click()); await sleep(300);
   e = await editor();

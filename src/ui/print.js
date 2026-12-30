@@ -42,7 +42,7 @@
   // the Reminders list or a to-do list, with the rows, the order and the headings it has on the screen
   function shownTitle() {
     if (S.tab === 'month') return calSpan().title;
-    if (S.search.trim()) return T('Search: {s}', { s: S.search.trim() });
+    if (S.search.trim()) return `${T('Search')}: ${S.search.trim()}`;
     if (S.tab !== 'reminders') return A.curList() ? listName(A.curList()) : T('All lists');
     if (S.filter === 'day') return fmt.long(parseKey(S.selDay));
     if (S.filter === 'month') return fmt.month(parseKey(S.selDay));

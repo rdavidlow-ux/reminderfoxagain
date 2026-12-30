@@ -1038,3 +1038,57 @@
 1037| Obnoviť aj jej nastavenia, zoznamy, uložené filtre a odoberané kalendáre
 1038| Ako v kalendári
 1039| Celodenné udalosti zvonia o {time}
+1040| Tlač
+1041| Tlač…
+1042| Uložiť ako PDF…
+1043| Tlač alebo uloženie do PDF (Alt+Shift+P)
+1044| Zoznam, ako je zobrazený ({name})
+1045| Kalendár, ako je zobrazený ({name})
+1046| Vybraná položka ({name})
+1047| Program deň po dni
+1048| Od
+1049| S miestami a poznámkami
+1050| Ak chcete PDF, v ďalšom okne ho vyberte namiesto tlačiarne.
+1051| Nie je čo zobraziť.
+1052| Posledný deň nesmie byť pred prvým.
+1053| Vyberte najviac dva roky.
+1054| Tlač sa nepodarila. Skontrolujte, či je nastavená tlačiareň, alebo uložte ako PDF.
+1055| V e-maile je {said}, ale {date} je {day}.
+1056| Použiť {date}
+1057| Súbor s pripomienkami zmenil iný program. Jeho zmeny sú teraz zobrazené tu.
+1058| Súbor s pripomienkami zmenil iný program a nedá sa prečítať. Vaše pripomienky zostali tak, ako tu boli.
+1059| Druhá verzia je v priečinku záloh ako {file}.
+1060| Túto položku zmenil iný program, kým ju máte otvorenú. Uložením jeho zmeny nahradíte.
+1061| Niečo sa zmenilo tu aj v inom programe. Ponechala sa novšia zmena.
+1062| Zmenené tu aj iným programom: čo sa neponechalo
+1063| Z tohto e-mailu
+1064| Použiť namiesto toho text e-mailu
+1065| Aktualizovať
+1066| Pridané do vašich pripomienok
+1067| Vaše pripomienky sú aktualizované
+1068| Od: {name}
+1069| Zmenené. Predtým: {when}
+1070| Zmenili sa podrobnosti.
+1071| Vyzerá ako niečo, čo už máte.
+1072| Už je vo vašich pripomienkach.
+1073| Už máte novšiu verziu.
+1074| Zrušené organizátorom. Vo vašich pripomienkach to nie je.
+1075| Zrušené organizátorom: týmto sa odstráni z vašich pripomienok.
+1076| Tento dátum je zrušený: odstráni sa iba on.
+1077| Zmenené organizátorom: {title}
+1078| Zrušené organizátorom: {title}
+1079| Kliknite sem, ak to chcete zobraziť a aktualizovať pripomienky.
+1080| Toto už nie je k dispozícii. Otvorte to z e-mailu znova.
+1081| Let {n}
+1082| Vlak {n}
+1083| Autobus {n}
+1084| Hotel: {name}
+1085| Reštaurácia: {name}
+1086| Prenajaté auto: {name}
+1087| Doručenie: {name}
+1088| Účet: {name}
+1089| Číslo rezervácie: {n}
+1090| Číslo zásielky: {n}
+1091| Terminál {n}
+1092| Brána {n}
+1093| Miestny čas tam: {time}

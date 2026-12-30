@@ -1038,3 +1038,57 @@
 1037| Hent også dens indstillinger, lister, gemte filtre og kalenderabonnementer tilbage
 1038| Som i kalenderen
 1039| Begivenheder, der varer hele dagen, ringer kl. {time}
+1040| Udskriv
+1041| Udskriv…
+1042| Gem som PDF…
+1043| Udskriv, eller gem som PDF (Alt+Shift+P)
+1044| Listen, som den vises ({name})
+1045| Kalenderen, som den vises ({name})
+1046| Det valgte element ({name})
+1047| En dagsorden, dag for dag
+1048| Fra
+1049| Med steder og noter
+1050| Vil du have en PDF, så vælg den i stedet for en printer i det næste vindue.
+1051| Intet at vise.
+1052| Den sidste dag må ikke ligge før den første.
+1053| Vælg højst to år.
+1054| Der kunne ikke udskrives. Kontrollér, at en printer er sat op, eller gem som PDF.
+1055| I e-mailen står der {said}, men {date} er en {day}.
+1056| Brug {date}
+1057| Et andet program har ændret din fil med påmindelser. Ændringerne vises her nu.
+1058| Et andet program har ændret din fil med påmindelser, og den kunne ikke læses. Dine påmindelser er bevaret, som de var her.
+1059| Den anden version ligger i mappen med sikkerhedskopier som {file}.
+1060| Et andet program har ændret dette element, mens du har det åbent. Hvis du gemmer, erstattes ændringerne.
+1061| Noget blev ændret både her og af et andet program. Den nyeste ændring er bevaret.
+1062| Ændret her og af et andet program: det, der ikke blev bevaret
+1063| Fra denne e-mail
+1064| Brug e-mailens tekst i stedet
+1065| Opdater
+1066| Føjet til dine påmindelser
+1067| Dine påmindelser er opdateret
+1068| Fra {name}
+1069| Ændret. Før: {when}
+1070| Detaljerne er ændret.
+1071| Ligner en, du allerede har.
+1072| Findes allerede i dine påmindelser.
+1073| Du har allerede en nyere version af denne.
+1074| Aflyst af arrangøren. Den er ikke i dine påmindelser.
+1075| Aflyst af arrangøren: dette sletter den fra dine påmindelser.
+1076| Denne dato er aflyst: kun denne dato slettes.
+1077| Ændret af arrangøren: {title}
+1078| Aflyst af arrangøren: {title}
+1079| Klik her for at se den og opdatere dine påmindelser.
+1080| Dette er ikke længere tilgængeligt. Åbn det fra e-mailen igen.
+1081| Fly {n}
+1082| Tog {n}
+1083| Bus {n}
+1084| Hotel: {name}
+1085| Restaurant: {name}
+1086| Lejebil: {name}
+1087| Levering: {name}
+1088| Regning: {name}
+1089| Reservationsnummer: {n}
+1090| Sporingsnummer: {n}
+1091| Terminal {n}
+1092| Gate {n}
+1093| Lokal tid der: {time}

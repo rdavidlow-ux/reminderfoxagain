@@ -152,7 +152,7 @@
         `<span><b translate="no">${esc(e.title || T('(no description)'))}</b><span translate="no">${esc(whenOf(e))}</span>${lines.map((l) => `<span class="note" translate="no">${esc(l)}</span>`).join('')}${state ? `<span class="found-state" translate="no">${esc(state)}</span>` : ''}</span></label>`;
     }).join('');
     const kinds = new Set(ask.events.filter(can).map((e) => e.state));
-    const word = kinds.size > 1 ? 'Update my reminders' : kinds.has('changed') ? 'Update' : kinds.has('new') ? 'Add' : 'Delete';
+    const word = kinds.size > 1 || kinds.has('changed') ? 'Update' : kinds.has('new') ? 'Add' : 'Delete';
     window.RF.setHTML(found, '<form class="dlg small" method="dialog"><div class="dlg-head"><h2 id="tbFoundTitle">From this email</h2></div>' +
       `<div class="dlg-body"><div class="found-list">${rows}</div></div>` +
       `<div class="dlg-foot">${p.prefill ? '<button type="button" class="btn ghost" id="tbFoundText">Use the email\'s text instead</button>' : ''}<span class="spacer"></span>` +

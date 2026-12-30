@@ -1168,7 +1168,7 @@ function setupIpc() {
   }));
   handle('print:pdf', async (e, name) => {
     const file = `${String(name || '').replace(/[^\p{L}\p{N} ._()-]+/gu, ' ').replace(/\s+/g, ' ').replace(/^[ .]+|[ .]+$/g, '').slice(0, 80) || APP_NAME}.pdf`;
-    const r = await dialog.showSaveDialog(parentOf(e), { title: tr('Save as PDF'), defaultPath: path.join(app.getPath('documents'), file), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    const r = await dialog.showSaveDialog(parentOf(e), { title: tr('Save as PDF…').replace('…', ''), defaultPath: path.join(app.getPath('documents'), file), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
     if (r.canceled || !r.filePath) return null;
     const pdf = await e.sender.printToPDF({
       pageSize: LETTER.has(app.getLocaleCountryCode()) ? 'Letter' : 'A4', margins: { top: 0.6, bottom: 0.7, left: 0.6, right: 0.6 }, displayHeaderFooter: true, headerTemplate: '<span></span>',

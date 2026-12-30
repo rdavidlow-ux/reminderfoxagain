@@ -1088,3 +1088,58 @@ The ones you make also hold your settings, lists and saved filters.
 Bring back its settings, lists, saved filters and calendar subscriptions too
 As in the calendar
 Events that last all day ring at {time}
+# 0.9.9: print and PDF, invitations and bookings in emails, a weekday that is not the date's, changes by another program
+Print
+Print…
+Save as PDF…
+Print, or save as PDF (Alt+Shift+P)
+The list as shown ({name})
+The calendar as shown ({name})
+The selected item ({name})
+An agenda, day by day
+From
+With places and notes
+For a PDF, choose it in place of a printer in the next window.
+Nothing to show.
+The last day must be on or after the first.
+Please choose at most two years.
+It could not be printed. Check that a printer is set up, or save it as a PDF.
+The email says {said}, but {date} is a {day}.
+Use {date}
+Another program changed your reminders file. Its changes are shown here now.
+Another program changed your reminders file, and it could not be read. Your reminders are kept as they were here.
+The other version is in the backups folder as {file}.
+Another program changed this item while you have it open. Saving replaces its changes.
+Something was changed here and by another program. The newer change was kept.
+Changed here and by another program: what was not kept
+From this email
+Use the email's text instead
+Update
+Added to your reminders
+Your reminders are updated
+From {name}
+Changed. Before: {when}
+Its details have changed.
+Looks like one you already have.
+Already in your reminders.
+You already have a newer version of this.
+Cancelled by the organizer. It is not in your reminders.
+Cancelled by the organizer: this deletes it from your reminders.
+This date is cancelled: only this date is deleted.
+Changed by its organizer: {title}
+Cancelled by its organizer: {title}
+Click here to see it and update your reminders.
+This is no longer available. Open it from the email again.
+Flight {n}
+Train {n}
+Bus {n}
+Hotel: {name}
+Restaurant: {name}
+Rental car: {name}
+Delivery: {name}
+Bill: {name}
+Reservation number: {n}
+Tracking number: {n}
+Terminal {n}
+Gate {n}
+Local time there: {time}

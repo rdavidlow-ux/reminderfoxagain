@@ -1038,3 +1038,57 @@
 1037| Recupera també la configuració, les llistes, els filtres desats i les subscripcions a calendaris
 1038| Com al calendari
 1039| Els esdeveniments de tot el dia sonen a les {time}
+1040| Imprimeix
+1041| Imprimeix…
+1042| Desa com a PDF…
+1043| Imprimeix o desa com a PDF (Alt+Shift+P)
+1044| La llista tal com es mostra ({name})
+1045| El calendari tal com es mostra ({name})
+1046| L'element seleccionat ({name})
+1047| Una agenda, dia a dia
+1048| Des del
+1049| Amb llocs i notes
+1050| Per obtenir un PDF, trieu-lo en lloc d'una impressora a la finestra següent.
+1051| No hi ha res per mostrar.
+1052| L'últim dia ha de ser el primer o un de posterior.
+1053| Trieu com a màxim dos anys.
+1054| No s'ha pogut imprimir. Comproveu que hi hagi una impressora configurada o deseu-ho com a PDF.
+1055| El correu diu {said}, però el {date} és {day}.
+1056| Usa {date}
+1057| Un altre programa ha canviat el fitxer de recordatoris. Els seus canvis ja es mostren aquí.
+1058| Un altre programa ha canviat el fitxer de recordatoris i no s'ha pogut llegir. Els recordatoris es conserven tal com eren aquí.
+1059| L'altra versió és a la carpeta de còpies de seguretat com a {file}.
+1060| Un altre programa ha canviat aquest element mentre el teniu obert. Si deseu, se'n substituiran els canvis.
+1061| S'ha canviat alguna cosa aquí i també en un altre programa. S'ha conservat el canvi més recent.
+1062| Canviat aquí i en un altre programa: el que no s'ha conservat
+1063| D'aquest correu
+1064| Usa el text del correu
+1065| Actualitza
+1066| Afegit als recordatoris
+1067| Els recordatoris s'han actualitzat
+1068| De {name}
+1069| Ha canviat. Abans: {when}
+1070| Se n'han canviat els detalls.
+1071| S'assembla a un que ja teniu.
+1072| Ja és als recordatoris.
+1073| Ja en teniu una versió més recent.
+1074| Cancel·lat per l'organitzador. No és als vostres recordatoris.
+1075| Cancel·lat per l'organitzador: això el suprimeix dels recordatoris.
+1076| Aquesta data s'ha cancel·lat: només se suprimeix aquesta data.
+1077| Canviat per l'organitzador: {title}
+1078| Cancel·lat per l'organitzador: {title}
+1079| Feu clic aquí per veure-ho i actualitzar els recordatoris.
+1080| Això ja no està disponible. Torneu a obrir-ho des del correu.
+1081| Vol {n}
+1082| Tren {n}
+1083| Autobús {n}
+1084| Hotel: {name}
+1085| Restaurant: {name}
+1086| Cotxe de lloguer: {name}
+1087| Lliurament: {name}
+1088| Factura: {name}
+1089| Número de reserva: {n}
+1090| Número de seguiment: {n}
+1091| Terminal {n}
+1092| Porta {n}
+1093| Hora local allà: {time}
