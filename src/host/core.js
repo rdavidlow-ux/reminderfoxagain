@@ -27,6 +27,8 @@
 const { Store, dayKey, timeKey, setPhrases } = require('../core/store');
 const I18N = require('../ui/i18n.js');
 const { reminderFromEmail } = require('./maildate');
+const { readInvitation, applyInvitation } = require('./invites');
+const { bookingsOf } = require('./bookings');
 const { listAlarms, dueAlarms, dismissAlarm, snoozeAlarm, upgradeKeys, keyParts } = require('../core/alarmlist');
 const { openFiles, noteTexts } = require('../core/startup');
 const { alarmSource, createSubscriptions, subscriptionChannels, guardReadOnly, isSubUid } = require('../core/subscriptions');
@@ -843,13 +845,54 @@ function createHost(ad) {
     // birthdays from address-book contacts [{id, vcard}]: one yearly reminder per contact with a birthday, kept in step;
     // with `all`, reminders of contacts no longer there (or without a birthday) are removed
     'contacts:sync': (contacts, all) => syncBirthdays(contacts || [], !!all),
-    // an email {subject, date (ms), body}: what the editor opens with (ui:new): its subject, date, time and place
+    // an email {subject, date (ms), body, calendars, data}: what the editor opens with (ui:new): its subject, date, time
+    // and place. When it brings calendar files, or booking details for programs (0.9.9), those say it exactly: one
+    // booking fills the editor in; an invitation, or several bookings, are asked about first (`found`, ui:found).
     'mail:reminder': (mail, kind) => {
       const r = reminderFromEmail(mail, { now: now(), locale: dateLocale() });
       // the email's Message-ID, kept as ReminderFox kept it ("<…>"), so the item can open its email later
       const mid = String((mail && mail.messageId) || '').trim().replace(/^<|>$/g, '');
-      return { kind: kind === 'todo' ? 'todo' : 'event', date: r.date, prefill: { summary: r.summary, time: r.time, location: r.location, ...(mid ? { messageId: `<${mid}>` } : {}) }, found: r.found };
+      const fromText = { kind: kind === 'todo' ? 'todo' : 'event', date: r.date, prefill: { summary: r.summary, time: r.time, location: r.location, ...(r.weekday ? { weekday: r.weekday } : {}), ...(mid ? { messageId: `<${mid}>` } : {}) }, found: r.found };
+      const link = mid ? { messageId: `<${mid}>` } : {};
+      const events = invitations((mail && mail.calendars) || []);
+      const booked = events.length ? [] : bookingsOf((mail && mail.data) || [], { now: now(), tr, time: fmtTime });
+      const asForm = (b) => ({ kind: fromText.kind, date: b.date, prefill: { summary: b.summary, time: b.time, location: b.location, endDate: b.endDate, endTime: b.endTime, notes: b.notes, url: b.url, ...link }, found: b.summary });
+      if (kind === 'todo') { // an item in the list being shown: filled in from the first of them
+        const e = events.find((x) => ['new', 'changed', 'same'].includes(x.state));
+        if (e) return asForm({ summary: e.title, date: dayKey(e.start || now()), time: e.allDay || !e.start ? null : timeKey(e.start), location: e.location });
+        return booked.length ? asForm(booked[0]) : fromText;
+      }
+      if (events.length) return { ...fromText, ask: keepFound({ calendars: mail.calendars, ...link }, 'calendar', events) };
+      if (booked.length === 1) return asForm(booked[0]);
+      if (booked.length) return { ...fromText, ask: keepFound({ booked, ...link }, 'bookings', booked.map((b, i) => ({ uid: String(i), title: b.summary, state: 'new', start: b.start, end: null, allDay: !b.time, endDate: b.endDate, repeatText: '', location: b.location, organizer: '' }))) };
+      return fromText;
     },
+    // what was picked of it (uids): → { added, changed, removed } (uids)
+    'mail:take': (token, uids) => {
+      const f = foundInMail.get(String(token));
+      if (!f) throw new Error('This is no longer available. Open it from the email again.');
+      const want = new Set((uids || []).map(String));
+      const alarmMinutes = state.settings.defaultAlarm == null || state.settings.defaultAlarm === '' ? null : Number(state.settings.defaultAlarm);
+      const out = { added: [], changed: [], removed: [] };
+      for (const text of f.calendars || []) { const r = applyInvitation(store, text, [...want], { alarmMinutes, messageId: f.messageId }); for (const k of Object.keys(out)) out[k].push(...r[k]); }
+      for (const [i, b] of (f.booked || []).entries()) {
+        if (!want.has(String(i))) continue;
+        out.added.push(store.upsert({ kind: 'event', summary: b.summary, date: b.date, time: b.time, allDay: !b.time, endDate: b.endDate, endTime: b.endTime, location: b.location, notes: b.notes, url: b.url,
+          alarms: alarmMinutes == null ? [] : [{ minutes: b.time ? alarmMinutes : -540 }], ...(f.messageId ? { messageId: f.messageId } : {}) }));
+      }
+      foundInMail.delete(String(token));
+      if (out.added.length || out.changed.length || out.removed.length) changed();
+      return out;
+    },
+    // new mail with a calendar file: is it about something that is here, changed or cancelled by its organizer? → the
+    // notification { title, body }, or null (a new invitation is Thunderbird's to show, and yours to add)
+    'mail:incoming': (texts) => {
+      const e = invitations(texts || []).find((x) => ['changed', 'cancel', 'cancelDate'].includes(x.state));
+      if (!e) return null;
+      const s = store.get(e.uid);
+      return { title: tr(e.state === 'changed' ? 'Changed by its organizer: {title}' : 'Cancelled by its organizer: {title}', { title: (s && s.summary) || e.title }), body: tr('Click here to see it and update your reminders.') };
+    },
+    'mail:invitation': (texts, messageId) => { const events = invitations(texts || []); return events.length ? { kind: 'event', prefill: null, ask: keepFound({ calendars: texts, messageId: messageId || '' }, 'calendar', events) } : null; },
     // open the email an item came from (its Message-ID), where the host can
     'mail:open': async (messageId) => {
       const mid = String(messageId || '').trim();
@@ -860,6 +903,20 @@ function createHost(ad) {
     'host:i18n': () => i18nInfo(),
   };
   // ------------------------------------------------------------ helpers for the Thunderbird channels
+  // the events of an email's calendar files; the same file is often there twice
+  function invitations(texts) {
+    const out = new Map();
+    for (const x of texts.slice(0, 10)) for (const e of readInvitation(store, x)) if (!out.has(e.uid)) out.set(e.uid, e);
+    return [...out.values()];
+  }
+  // what an email brought, until the person has picked from it (the last few)
+  const foundInMail = new Map(); let foundNo = 0;
+  function keepFound(what, from, events) {
+    const token = String(++foundNo);
+    foundInMail.set(token, what);
+    if (foundInMail.size > 5) foundInMail.delete(foundInMail.keys().next().value);
+    return { token, from, events };
+  }
   function itemText(d) {
     const loc = dateLocale();
     const lines = [d.summary];

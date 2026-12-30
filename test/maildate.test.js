@@ -97,3 +97,30 @@ test('maildate 9. the place: a labelled field, with the address lines under it, 
   assert.equal(findLocation('Thanks!\n> Location: an old place'), null); // quoted
   assert.equal(findLocation('No place in this one. We have 3 kids.'), null);
 });
+
+// ---------------------------------------------------------------- 0.9.9
+const off = (text, locale = 'en-US', ref = REF, now = NOW) => { const r = findDate(text, { ref, now, locale }); return r && [r.date, r.weekday ? [r.weekday.said, r.weekday.other] : null]; };
+test('maildate 10. a weekday that is not the date\'s: said, with the nearest date that has it', () => {
+  // found in a real email
+  assert.deepEqual(off('Appointment: Saturday, November 26, 2026 at 11:40 AM'), ['2026-11-26', [6, '2026-11-28']]);
+  assert.deepEqual(off('Thursday, November 26, 2026'), ['2026-11-26', null]);
+  for (const t of ['Sat, Nov 26', 'Sat. 26 November 2026', 'Saturday 26th of November', 'Saturday 2026-11-26', 'Saturday, 11/26/2026', 'November 26, 2026 (Saturday)', 'Nov 26, Saturday, at noon']) {
+    assert.deepEqual(off(t), ['2026-11-26', [6, '2026-11-28']], t);
+  }
+  assert.deepEqual(off('Monday, November 26, 2026'), ['2026-11-26', [1, '2026-11-23']]); // the nearest is before it
+  assert.deepEqual(off('Friday, November 2, 2026'), ['2026-11-02', [5, '2026-11-06']]); // October 30 has passed
+  assert.deepEqual(off('Samstag, 26. November 2026', 'de'), ['2026-11-26', [6, '2026-11-28']]);
+  assert.deepEqual(off('Sa., 26.11.2026', 'de'), ['2026-11-26', [6, '2026-11-28']]);
+  assert.deepEqual(off('sam. 26 novembre 2026', 'fr'), ['2026-11-26', [6, '2026-11-28']]);
+  assert.deepEqual(off('Суббота, 26 ноября 2026', 'ru-RU'), ['2026-11-26', [6, '2026-11-28']]);
+});
+
+test('maildate 11. what is no weekday of the date is left alone', () => {
+  assert.deepEqual(off('We sat November 26, 2026 aside'), ['2026-11-26', null]); // a word
+  assert.deepEqual(off('Voici mon 26 novembre 2026', 'fr'), ['2026-11-26', null]);
+  assert.deepEqual(off('On Nov 26, Saturday Nov 28 and Sunday'), ['2026-11-26', null]); // the next date's weekday
+  assert.deepEqual(off('See you next Monday'), ['2026-11-02', null]);
+  // without a year: the one that has just been is not next year's
+  assert.equal(off('Thanks for coming on Saturday, October 24!'), null);
+  assert.deepEqual(off('Saturday, January 9'), ['2027-01-09', null]);
+});

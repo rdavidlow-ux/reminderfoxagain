@@ -110,6 +110,7 @@
     <span id="statusCount"></span><span id="statusVersion"></span>
     <span class="spacer"></span>
     <button type="button" class="link hidden" id="undoLink">↶ Undo</button>
+    <button type="button" class="link" id="printLink" title="Print, or save as PDF (Alt+Shift+P)">🖨 Print</button>
     <a id="alarmList" href="#" title="Every alarm that is ringing, snoozed or still to ring (Alt+Shift+L)">⏰ Alarms</a>
     <button type="button" class="link" id="alarmState" title="Suspend or resume alarms">🔔 Alarms on</button>
     <button type="button" class="link" id="openFolder" title="Show the reminders file in File Explorer">Data file</button>
@@ -140,6 +141,8 @@
         <div class="field" style="justify-content:flex-end;padding-bottom:7px"><label class="inline-chk"><input type="checkbox" class="chk" id="edAllDay"> <span id="edAllDayTxt">All day</span></label></div>
         <div class="field hidden" id="edNoDateWrap" style="justify-content:flex-end;padding-bottom:7px"><label class="inline-chk"><input type="checkbox" class="chk" id="edNoDate"> No date</label></div>
       </div>
+      <!-- an email's weekday that isn't the date's (0.9.9) -->
+      <div class="wk-note hidden" id="edWkNote" role="status"><span id="edWkText"></span> <button type="button" class="btn sm" id="edWkUse"></button></div>
       <div class="row" id="edEndRow">
         <div class="field"><label for="edEndDate" id="edEndLbl">Ends</label><input class="inp" type="date" id="edEndDate"></div>
         <div class="field" id="edEndTimeWrap"><label for="edEndTime">&nbsp;</label><input class="inp" type="time" id="edEndTime" aria-labelledby="edEndLbl edTimeLbl"></div>
@@ -364,7 +367,7 @@
   </div>
 </dialog>
 
-<div class="ctx hidden" id="ctx"></div>
+<div class="ctx hidden" id="ctx" role="menu" data-own></div>
 <div class="ctx cal-pop hidden" id="calPop"></div>
 
 <script src="i18n.js"></script>
@@ -372,5 +375,6 @@
 <script src="common.js"></script>
 <script src="app.js"></script>
 <script src="features.js"></script>
+<script src="print.js"></script>
 </body>
 </html>

@@ -940,6 +940,7 @@
     const q = S.search.trim().toLowerCase();
     // Show completed (the Month toolbar, off at first): ticked reminders and list items
     const rows = (await rangeWithSubs(from.getTime(), to.getTime(), { includeTodos: S.mTodos }, 'month')).filter((r) => (S.mShowDone || !r.completed) && matches(r, q));
+    S.calRows = rows;
     const map = spreadByDay(rows, from, to);
     // how many lines fit in a day: its number (about 20 px with the padding), then 19 px a line plus a 2 px gap
     const fit = Math.max(1, Math.floor((rowH - 28) / 21));
@@ -1080,6 +1081,7 @@
     const to = addDays(from, n);
     const q = S.search.trim().toLowerCase();
     const rows = (await rangeWithSubs(from.getTime(), to.getTime(), { includeTodos: S.mTodos }, 'month')).filter((r) => (S.mShowDone || !r.completed) && matches(r, q));
+    S.calRows = rows;
     const map = spreadByDay(rows, from, to);
     let head = '<div class="tg-gut"></div>'; let all = `<div class="tg-gut">${esc('All day')}</div>`; let cols = '';
     let first = 24 * 60;
@@ -1327,6 +1329,18 @@
     selectTr(tr);
     showCtx(tr, e.clientX, e.clientY);
   });
+  // The same menu from the keyboard (0.9.9): the Menu key or Shift+F10, for the selected item. The browser sends its own
+  // contextmenu after the key; that one is for the page, not for the item.
+  let menuKeyAt = 0;
+  function menuByKey() {
+    menuKeyAt = Date.now();
+    const tr = S.tab !== 'month' && S.selKey ? listView.querySelector(`tbody tr[data-key="${CSS.escape(S.selKey)}"]`) : null;
+    if (!tr) return;
+    tr.scrollIntoView({ block: 'nearest' });
+    const r = tr.querySelector('.c-desc').getBoundingClientRect();
+    showCtx(tr, document.dir === 'rtl' ? r.right - 200 : r.left + 24, r.bottom - 4, true);
+  }
+  document.addEventListener('contextmenu', (e) => { if (Date.now() - menuKeyAt < 1000) { e.preventDefault(); e.stopPropagation(); } }, true);
 
   async function tick(uid, done, start) {
     const r = await guard(window.rf.complete(uid, done, start));
@@ -1336,7 +1350,7 @@
   // ---------------------------------------------------------------- context menu
   const ctx = $('ctx');
   let ctxRow = null;
-  async function showCtx(tr, x, y) {
+  async function showCtx(tr, x, y, byKey) {
     const dto = await guard(window.rf.get(tr.dataset.uid));
     if (!dto) return;
     const start = tr.dataset.start ? Number(tr.dataset.start) : null;
@@ -1346,7 +1360,7 @@
     if (dto.readOnly) { // from a calendar subscription: look, copy, map
       RF.setHTML(ctx, '<button data-ctx="edit">Open…</button>' +
         `<button data-ctx="toggle">${checked ? 'Mark not completed' : 'Mark completed'}</button>` +
-        '<button data-ctx="mine">Copy to my reminders</button>' + (dto.location ? '<button data-ctx="map">Show on a map</button>' : ''));
+        '<button data-ctx="mine">Copy to my reminders</button>' + (dto.location ? '<button data-ctx="map">Show on a map</button>' : '') + '<button data-ctx="print">Print…</button>');
     } else RF.setHTML(ctx, '<button data-ctx="edit">Edit…</button>' +
       `<button data-ctx="toggle">${checked ? 'Mark not completed' : 'Mark completed'}</button>` +
       (dto.kind === 'event' ? `<button data-ctx="ruc">${dto.untilDone ? '✓ ' : ''}Remind daily until completed</button>` : `<button data-ctx="tip">${dto.showInTooltip ? '✓ ' : ''}Show in the tray tooltip</button>`) +
@@ -1357,14 +1371,41 @@
       (dto.messageId && window.rf.openEmail ? '<button data-ctx="mail">Open email</button>' : '') +
       (window.rf.sendByEmail ? '<button data-ctx="send">Send by email…</button>' : '') +
       (window.rf.invite && dto.kind === 'event' ? '<button data-ctx="invite">Invite people…</button>' : '') +
-      '<button data-ctx="dup">Duplicate <span class="kbd">Alt+Shift+D</span></button><hr>' +
+      '<button data-ctx="print">Print…</button><button data-ctx="dup">Duplicate <span class="kbd">Alt+Shift+D</span></button><hr>' +
       (repeatingEvent ? '<button data-ctx="delOne">Delete this occurrence</button><button data-ctx="delAll">Delete all occurrences…</button>' : '<button data-ctx="del">Delete…</button>'));
     ctx.classList.remove('hidden');
     const w = ctx.offsetWidth; const h = ctx.offsetHeight;
     ctx.style.left = `${Math.max(4, Math.min(x, window.innerWidth - w - 4))}px`;
     ctx.style.top = `${Math.max(4, Math.min(y, window.innerHeight - h - 4))}px`;
+    ctx.setAttribute('aria-label', dto.summary || T('(no description)'));
+    for (const b of ctxItems()) { b.setAttribute('role', 'menuitem'); b.tabIndex = -1; }
+    if (byKey) { ctxFrom = document.activeElement; ctxItems()[0].focus(); }
   }
-  const hideCtx = () => ctx.classList.add('hidden');
+  let ctxFrom = null; // where the keyboard was before the menu took it
+  const ctxItems = () => [...ctx.querySelectorAll('button[data-ctx]')];
+  function hideCtx() {
+    if (ctx.classList.contains('hidden')) return;
+    const inside = ctx.contains(document.activeElement);
+    ctx.classList.add('hidden');
+    if (inside) { if (ctxFrom && ctxFrom !== document.body && ctxFrom.isConnected) ctxFrom.focus(); else document.activeElement.blur(); }
+    ctxFrom = null;
+  }
+  // in the menu: the arrow keys, Home and End, a word's first letter, Enter and Space; Escape and Tab leave it
+  ctx.addEventListener('keydown', (e) => {
+    const all = ctxItems(); const i = all.indexOf(document.activeElement);
+    let to = null;
+    if (e.key === 'ArrowDown') to = all[(i + 1) % all.length];
+    else if (e.key === 'ArrowUp') to = all[(i <= 0 ? all.length : i) - 1];
+    else if (e.key === 'Home') [to] = all;
+    else if (e.key === 'End') to = all[all.length - 1];
+    else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); hideCtx(); return; }
+    else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      const k = e.key.toLocaleLowerCase(); const starts = (b) => b.textContent.replace(/^[^\p{L}]+/u, '').toLocaleLowerCase().startsWith(k);
+      to = [...all.slice(i + 1), ...all.slice(0, i + 1)].find(starts) || document.activeElement;
+    } else { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); return; } // (the button is pressed by the browser)
+    e.preventDefault(); e.stopPropagation();
+    to.focus();
+  });
   document.addEventListener('mousedown', (e) => { if (!ctx.contains(e.target)) hideCtx(); });
   window.addEventListener('blur', hideCtx);
   ctx.addEventListener('click', async (e) => {
@@ -1377,6 +1418,7 @@
     else if (a === 'toggle') await tick(uid, !checked, start == null ? undefined : start);
     else if (a === 'dup') await duplicate(dto);
     else if (a === 'mine') await copyToMine(dto);
+    else if (a === 'print') FX('openPrint', { one: true });
     else if (a === 'list') await FX('askMoveToList', dto);
     else if (a === 'copy') await FX('askMoveToList', dto, { copy: true });
     else if (a === 'schedule') await FX('askSchedule', dto);
@@ -1469,9 +1511,13 @@
       if (typeof pf.summary === 'string') dto.summary = pf.summary;
       if (typeof pf.location === 'string') dto.location = pf.location;
       if (typeof pf.messageId === 'string') dto.messageId = pf.messageId;
-      if (typeof pf.time === 'string' && /^\d{2}:\d{2}$/.test(pf.time)) { dto.time = pf.time; dto.allDay = false; }
+      if (typeof pf.time === 'string' && /^\d{2}:\d{2}$/.test(pf.time)) { dto.time = pf.time; dto.allDay = false; if (dto.alarms.length) dto.alarms = [{ minutes: Number(da) }]; }
+      for (const k of ['notes', 'url']) if (typeof pf[k] === 'string') dto[k] = pf[k];
+      if (kind === 'event' && /^\d{4}-\d{2}-\d{2}$/.test(pf.endDate || '')) dto.endDate = pf.endDate;
+      if (kind === 'event' && !dto.allDay && /^\d{2}:\d{2}$/.test(pf.endTime || '')) dto.endTime = pf.endTime;
       E.isNew = true;
     }
+    showWeekdayNote(dto.date, !opts.uid && opts.prefill && opts.prefill.weekday);
     E.dto = dto;
     E.kind = dto.kind;
     E.occStart = opts.start != null && !Number.isNaN(Number(opts.start)) ? Number(opts.start) : null;
@@ -1491,6 +1537,16 @@
     ed.querySelector('.dlg-body').scrollTop = 0;
     if (ro) $('edCancel').focus(); else { $('edSummary').focus(); $('edSummary').select(); }
     typedInEditor.start();
+  }
+
+  // An email's weekday that isn't the one its date has (0.9.9): said, with the nearest date that is on that weekday
+  function showWeekdayNote(date, w) {
+    const on = !!(w && date && Number.isInteger(w.said) && /^\d{4}-\d{2}-\d{2}$/.test(w.other || ''));
+    $('edWkNote').classList.toggle('hidden', !on);
+    if (!on) return;
+    $('edWkText').textContent = T('The email says {said}, but {date} is a {day}.', { said: fmt.weekdayLong(new Date(2024, 0, 7 + w.said)), date: fmt.monthDayYear(parseKey(date)), day: fmt.weekdayLong(parseKey(date)) });
+    $('edWkUse').textContent = T('Use {date}', { date: fmt.long(parseKey(w.other)) });
+    $('edWkUse').onclick = () => { $('edDate').value = w.other; $('edDate').dispatchEvent(new Event('input')); $('edDate').dispatchEvent(new Event('change')); $('edDate').focus(); };
   }
 
   function fillEditor(d) {
@@ -1889,6 +1945,7 @@
   }
   $('edSummary').addEventListener('input', updateAgeNote);
   $('edDate').addEventListener('input', updateAgeNote);
+  $('edDate').addEventListener('input', () => showWeekdayNote(null)); // a date of the person's own choice
   $('edFreq').addEventListener('change', updateAgeNote);
 
   // editor events
@@ -2388,6 +2445,7 @@
       else if (k === 'q') { e.preventDefault(); FX('openQuick'); }
       else if (k === 'l') { e.preventDefault(); FX('openAlarms'); }
       else if (k === 'z') { e.preventDefault(); undo(); }
+      else if (k === 'p') { e.preventDefault(); FX('openPrint'); }
       else if (k === 'd' && !typing(e.target) && S.selKey && (S.tab === 'reminders' || todoTab())) {
         e.preventDefault();
         const tr = listView.querySelector(`tbody tr[data-key="${CSS.escape(S.selKey)}"]`);
@@ -2398,6 +2456,9 @@
     }
     // Ctrl+Z (⌘Z on a Mac) too, where it doesn't take back typing
     if (ctrl && !e.altKey && !e.shiftKey && String(e.key).toLowerCase() === 'z' && !anyDialogOpen() && !typing(e.target)) { e.preventDefault(); undo(); return; }
+    if ((e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey && !ctrl && !e.altKey)) && !anyDialogOpen() && !typing(e.target)) { e.preventDefault(); menuByKey(); return; }
+    // Ctrl+P (⌘P on a Mac): what every program prints with
+    if (ctrl && !e.altKey && !e.shiftKey && String(e.key).toLowerCase() === 'p') { e.preventDefault(); if (!anyDialogOpen()) FX('openPrint'); return; }
     // on a button, a link or an item of the calendar panel, Enter and Space press it (and do nothing in the list)
     if ((e.key === 'Enter' || e.key === ' ') && !anyDialogOpen() && e.target.closest) {
       if (e.target.matches('[role=button][tabindex]')) { e.preventDefault(); e.target.click(); return; }
@@ -2437,6 +2498,16 @@
 
   // ---------------------------------------------------------------- events from main
   window.rf.on('data:changed', () => refresh());
+  // (desktop) another program changed the reminders file, and its changes were taken in (0.9.9)
+  window.rf.on('data:outside', async (p) => {
+    const inBackups = (file) => (file ? ` ${T('The other version is in the backups folder as {file}.', { file })}` : '');
+    if (p.unusable) { toast(T('Another program changed your reminders file, and it could not be read. Your reminders are kept as they were here.') + inBackups(p.damaged), 15000); return; }
+    const mine = ed.open && !E.isNew && E.dto && p.uids.includes(E.dto.uid);
+    if (mine && typedInEditor.changed()) { toast('Another program changed this item while you have it open. Saving replaces its changes.', 15000); return; }
+    if (mine) { ed.close(); if (await window.rf.get(E.dto.uid).catch(() => null)) await openEditor({ uid: E.dto.uid, start: E.occStart == null ? undefined : E.occStart }); }
+    if (p.twice) toast(T('Something was changed here and by another program. The newer change was kept.') + inBackups(p.twice), 15000);
+    else toast('Another program changed your reminders file. Its changes are shown here now.', 6000);
+  });
   window.rf.on('save:state', (on) => { S.meta.saveProblem = !!on; renderSaveState(); });
   window.rf.on('settings:changed', async (s) => {
     S.settings = s;
@@ -2460,6 +2531,7 @@
     if (r) await tellImport(r);
   });
   window.rf.on('ui:export', () => { if (!anyDialogOpen()) doExport(); });
+  window.rf.on('ui:print', () => { if (!anyDialogOpen()) FX('openPrint'); });
   window.rf.on('ui:settings', (p) => { if (anyDialogOpen()) return; openSettings(); if (p && p.panel) FX('showPanel', p.panel); });
   window.rf.on('ui:goto', () => { if (!anyDialogOpen()) FX('openGoTo'); });
   window.rf.on('ui:side', () => toggleSide());
@@ -2481,7 +2553,7 @@
 
   // ---------------------------------------------------------------- start
   window.__rf = {
-    S, openEditor, setTab, selectDay, refresh, renderMain, renderSide, applyColumns, toast, confirmDlg, message, guard, setSetting, goToDate,
+    keyOf, rangeWithSubs, S, openEditor, leaveEditor: () => typedInEditor.leave(), setTab, selectDay, refresh, renderMain, renderSide, applyColumns, toast, confirmDlg, message, guard, setSetting, goToDate,
     curList, showList, listName, keepTyped, closes, unsaved, say, undo, toastUndo, scrollToDay, fillThemes, applyTheme, anchorOf, duplicate, reorder, moveSelected, mapUrl, openMap, renderAlarmState, updateBadge, DEFAULT_LIST, plural, todoTab, TIMED_ALARMS,
   };
   (async () => {

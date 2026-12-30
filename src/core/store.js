@@ -1959,6 +1959,7 @@ function dupKey(c) {
   const st = startOf(c);
   return `${str(c.getFirstPropertyValue('summary')).trim().replace(/\s+/g, ' ').toLowerCase()}|${st ? dayKey(jsDate(st)) : ''}`;
 }
+Store.dupKey = dupKey;
 function addCategory(c, cat) {
   const cats = readCategories(c);
   if (cats.some((x) => x.toLowerCase() === cat.toLowerCase())) return;

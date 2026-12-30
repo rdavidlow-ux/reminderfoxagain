@@ -10,6 +10,7 @@ async function call(ch, ...args) {
 const CHANNELS = ['data:changed', 'settings:changed', 'alarms:update', 'alarms:ring', 'ui:new', 'ui:edit', 'ui:quick', 'ui:suspend', 'slider:update',
   // the macOS application menu (0.9.0)
   'ui:import', 'ui:export', 'ui:settings', 'ui:goto', 'ui:side', 'ui:find', 'ui:importFiles', 'ui:alarms', 'save:state',
+  'ui:print', 'data:outside', // another program changed the reminders file (0.9.9)
   'ui:leave']; // about to quit: something typed is asked about first (0.9.8)
 
 // the language data, fetched once and synchronously, so a page is translated before it is first shown
@@ -67,6 +68,9 @@ contextBridge.exposeInMainWorld('rf', {
   previewImport: (files) => call('ics:preview', files),
   importPaths: (files, opts) => call('ics:importPaths', files, opts),
   exportIcs: (opts) => call('ics:export', opts),
+  // the page as it is made for paper (src/ui/print.js): the print window, or a PDF file
+  printPaper: () => call('print:paper'),
+  printPdf: (name) => call('print:pdf', name),
   findOld: () => call('rf:findOld'),
   pickOld: () => call('rf:pickFile'),
   snooze: (key, seconds) => call('alarm:snooze', key, seconds),

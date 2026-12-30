@@ -3,6 +3,8 @@
 // Plain functions, no Thunderbird or Node APIs, so it is unit-tested (test/maildate.test.js).
 //
 // findDate(text, { ref, now, locale }) → { date: 'YYYY-MM-DD', time: 'HH:MM' | null, text } | null
+//   and, when the weekday written with the date is not the one it has ("Saturday, November 26, 2026" is a Thursday),
+//   weekday: { said: 0–6 from Sunday, other: the nearest date that is on that weekday } (0.9.9)
 //   ref     the email's own date (ms): "tomorrow", "Friday" and dates without a year are read from it
 //   now     today (ms): dates before today are passed over (a reminder is for something ahead)
 //   locale  the date locale ('en-CA', 'de'…): its month and weekday names are understood besides English, and its
@@ -114,6 +116,28 @@ function candidates(text, { ref, locale }) {
   const { months, days, M, W } = names(locale);
   const found = [];
   const add = (index, length, date, word) => { if (date) found.push({ index, length, date, word }); };
+  // the weekday written with a full date, before it ("Sat, Nov 28", "Saturday 2026-11-28") or right after it ("Nov 28,
+  // 2026 (Saturday)"): 0–6 from Sunday, or null. A short one counts with a capital or a dot: "sat", "mon" are words too.
+  const before = new RegExp(String.raw`(?:^|[^\p{L}\p{M}])(${W})(\.?)(,?\s+|\s*\()$`, 'iu');
+  const inside = new RegExp(String.raw`^(${W})(\.?),?\s`, 'iu');
+  const behind = new RegExp(String.raw`^\s*(?:\(|,\s*)(${W})(\.?)(?![\p{L}\p{M}])(?!\.?,?\s+(?:\d|(?:${M})(?![\p{L}\p{M}])))`, 'iu');
+  const taken = []; // where full dates and their weekdays are: a weekday there is not one on its own
+  function weekdayWith(index, length) {
+    taken.push({ index, length });
+    const from = Math.max(0, index - 20); const to = index + length;
+    for (const [re, start, end] of [[inside, index, to], [before, from, index], [behind, to, to + 40]]) {
+      const g = re.exec(text.slice(start, end));
+      if (!g || (g[1].length <= 3 && !g[2] && g[1] === g[1].toLowerCase() && g[1] !== g[1].toUpperCase())) continue;
+      const n = days.get(fold(g[1]));
+      if (n == null) continue;
+      taken.push({ index: start + g.index, length: g[0].length });
+      return n;
+    }
+    return null;
+  }
+  // a date without a year that has just been: "Saturday, December 5" in an email of December 10 is not next year's
+  const been = (index, length, date) => { const w = weekdayWith(index, length); return w != null && date.getDay() !== w && new Date(date.getFullYear() - 1, date.getMonth(), date.getDate()).getDay() === w; };
+  const addYearly = (index, length, date) => { if (date && !been(index, length, date)) add(index, length, date); };
   const r0 = new Date(ref); r0.setHours(0, 0, 0, 0);
   let m;
   // year first is always year, month, day: 2026-11-03, 2026/11/03, 2026.11.03, and 2026年11月3日 (Chinese, Japanese)
@@ -123,13 +147,13 @@ function candidates(text, { ref, locale }) {
   const mdy = new RegExp(String.raw`(?:\b(?:${W})\.?,?\s+)?\b(${M})\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(\d{4}))?`, 'gi');
   for (; (m = mdy.exec(text));) {
     const mo = months.get(fold(m[1])); const d = +m[2];
-    add(m.index, m[0].length, m[3] ? valid(+m[3], mo, d) : nextYearly(mo, d, ref));
+    if (m[3]) add(m.index, m[0].length, valid(+m[3], mo, d)); else addYearly(m.index, m[0].length, nextYearly(mo, d, ref));
   }
   // (Tuesday,) 3(rd)( of) November( 2026) · 3. November 2026
   const dmy = new RegExp(String.raw`(?:\b(?:${W})\.?,?\s+)?\b(\d{1,2})(?:st|nd|rd|th|\.)?\s+(?:of\s+|de\s+)?(${M})\.?(?:,?\s+(?:de\s+)?(\d{4}))?\b`, 'gi');
   for (; (m = dmy.exec(text));) {
     const mo = months.get(fold(m[2])); const d = +m[1];
-    add(m.index, m[0].length, m[3] ? valid(+m[3], mo, d) : nextYearly(mo, d, ref));
+    if (m[3]) add(m.index, m[0].length, valid(+m[3], mo, d)); else addYearly(m.index, m[0].length, nextYearly(mo, d, ref));
   }
   // 03/11/2026, 3.11.26 — in the locale's order
   const df = dayFirst(locale);
@@ -156,10 +180,17 @@ function candidates(text, { ref, locale }) {
   }
   // a weekday that is part of a full date ("on Tuesday, Nov 3rd") gives way to that date
   const full = found.filter((c) => !c.word);
+  for (const c of full) c.said = weekdayWith(c.index, c.length);
   const overlaps = (a, b) => a.index < b.index + b.length && b.index < a.index + a.length;
-  return found.filter((c) => c.word !== 'weekday' || !full.some((f) => overlaps(c, f))).sort((a, b) => a.index - b.index);
+  return found.filter((c) => c.word !== 'weekday' || !taken.some((f) => overlaps(c, f))).sort((a, b) => a.index - b.index);
 }
 
+// the date nearest to d that is on weekday w, not before `from`
+function nearest(d, w, from) {
+  const at = (n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const n = ((w - d.getDay() + 10) % 7) - 3;
+  return at(n) < from ? at(n + 7) : at(n);
+}
 function findDate(text, opts = {}) {
   const now = opts.now != null ? opts.now : Date.now();
   const ref = opts.ref != null ? opts.ref : now;
@@ -169,7 +200,9 @@ function findDate(text, opts = {}) {
   // the first date in the text that is today or later, and not years away
   for (const c of candidates(body, { ref, locale: opts.locale })) {
     if (c.date < today || c.date > limit) continue;
-    return { date: key(c.date), time: timeNear(body, c.index, c.index + c.length) || labelledTime(body), text: body.substr(c.index, c.length).trim() };
+    const out = { date: key(c.date), time: timeNear(body, c.index, c.index + c.length) || labelledTime(body), text: body.substr(c.index, c.length).trim() };
+    if (c.said != null && c.said !== c.date.getDay()) out.weekday = { said: c.said, other: key(nearest(c.date, c.said, today)) };
+    return out;
   }
   return null;
 }
@@ -222,7 +255,7 @@ function reminderFromEmail(mail, opts = {}) {
   const o = { ...opts, ref: mail && mail.date ? Number(mail.date) : opts.ref };
   const hit = findDate(subject, o) || findDate(String((mail && mail.body) || '').slice(0, 20000), o);
   const location = findLocation(String((mail && mail.body) || '').slice(0, 20000));
-  return { summary: subject, date: hit ? hit.date : null, time: hit ? hit.time : null, location, found: hit ? hit.text : null };
+  return { summary: subject, date: hit ? hit.date : null, time: hit ? hit.time : null, location, found: hit ? hit.text : null, ...(hit && hit.weekday ? { weekday: hit.weekday } : {}) };
 }
 
 module.exports = { findDate, findLocation, reminderFromEmail };

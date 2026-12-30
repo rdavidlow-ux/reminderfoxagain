@@ -300,6 +300,8 @@ dialog::backdrop { background: rgba(40, 20, 8, .32); }
 .box .summary:empty { margin-top: -10px; } /* (there, so that what is put in it is said, but it takes no room) */
 .inline-chk { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 .note { font-size: 12.5px; color: var(--ink-3); }
+.wk-note { font-size: 13px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.wk-note.hidden { display: none; }
 .title-inp { font-size: 16px; height: 40px; font-weight: 550; }
 .alarms { display: flex; flex-direction: column; gap: 6px; }
 .star-btn { width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); font-size: 20px; color: var(--ink-3); cursor: pointer; }
@@ -309,7 +311,7 @@ dialog::backdrop { background: rgba(40, 20, 8, .32); }
 /* context menu */
 .ctx { position: fixed; z-index: 50; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: var(--shadow); padding: 4px; min-width: 190px; }
 .ctx button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 7px 12px; border-radius: 5px; cursor: pointer; }
-.ctx button:hover { background: var(--surface-2); }
+.ctx button:hover, .ctx button:focus-visible { background: var(--surface-2); }
 .ctx hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
 
 /* toast */
@@ -360,3 +362,30 @@ html:not([lang="en"]) .lbl[style*="width"] { width: auto !important; min-width: 
 .c-day { white-space: nowrap; }
 /* text the user wrote (titles, notes) keeps its own direction inside a right-to-left window */
 [dir="rtl"] .ev, [dir="rtl"] .c-desc .t, [dir="rtl"] .tx b, [dir="rtl"] .item b, [dir="rtl"] .card h2 span { unicode-bidi: plaintext; }
+
+/* ---------- printing (0.9.9): only what print.js made for paper */
+#printDoc { display: none; }
+.pr-days { padding-left: 24px; }
+@media print {
+  html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  body > *:not(#printDoc) { display: none !important; }
+  #printDoc { display: block; color: #000; background: #fff; font: 11pt/1.35 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  #printDoc h1 { font-size: 17pt; margin: 0; overflow-wrap: anywhere; }
+  #printDoc h2 { font-size: 12pt; margin: 14pt 0 3pt; break-after: avoid; }
+  #printDoc .pd-date { font-size: 9pt; color: #555; margin-bottom: 8pt; }
+  #printDoc table { width: 100%; border-collapse: collapse; }
+  #printDoc tr { break-inside: avoid; }
+  #printDoc td, #printDoc th { vertical-align: top; text-align: start; padding: 3.5pt 8pt 3.5pt 0; border-bottom: .5pt solid #bbb; }
+  #printDoc .pd-chk { width: 16pt; }
+  #printDoc .pd-box { display: inline-block; width: 9pt; height: 9pt; border: .8pt solid #000; border-radius: 1.5pt; font-size: 9pt; line-height: 8pt; text-align: center; }
+  #printDoc .pd-day, #printDoc .pd-time { white-space: nowrap; width: 1%; }
+  #printDoc .pd-time.pd-same { width: 92pt; }
+  #printDoc .pd-head td { font-size: 12pt; font-weight: 700; padding-top: 12pt; break-after: avoid; }
+  #printDoc .pd-head { break-after: avoid; }
+  #printDoc .pd-what { overflow-wrap: anywhere; }
+  #printDoc .pd-done .pd-what > span:first-child { text-decoration: line-through; }
+  #printDoc .pd-until, #printDoc .pd-small, #printDoc .pd-notes { font-size: 9.5pt; color: #333; }
+  #printDoc .pd-notes { white-space: pre-wrap; }
+  #printDoc .pd-one th { width: 80pt; font-weight: 600; }
+  #printDoc .pd-one td { white-space: pre-wrap; overflow-wrap: anywhere; }
+}

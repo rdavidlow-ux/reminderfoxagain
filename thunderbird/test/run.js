@@ -444,6 +444,9 @@ async function openFirefox(width, height) {
     await sleep(300);
   }
 
+  // emails that bring a calendar file, booking details, or a weekday that isn't the date's (0.9.9)
+  if (SCRIPT === 'tb-mail.js') await require('./mail-checks').run({ bg, main, line, sleep });
+
   const shot = process.env.RF_TB_SCREENSHOT;
   if (shot) await main.screenshot({ path: shot });
   pumping = false;

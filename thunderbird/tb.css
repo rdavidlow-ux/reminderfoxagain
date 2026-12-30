@@ -6,3 +6,12 @@ html[data-host="thunderbird"] #stTrayNote,
 html[data-host="thunderbird"] #stFolder,
 html[data-host="thunderbird"] #stBackups,
 html[data-host="thunderbird"] #stPath { display: none !important; }
+
+/* "From this email" (0.9.9) */
+.found-list { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow: auto; }
+.found-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.found-row:last-child { border-bottom: 0; }
+.found-row > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.found-row b { font-size: 15px; }
+.found-row.off b { color: var(--ink-2); }
+.found-state { font-weight: 600; }

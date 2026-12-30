@@ -60,6 +60,9 @@ run undo basic undo.js
 run restore-settings basic restore-settings.js
 run sub-alarms basic sub-alarms.js alarm-sub.js
 RF_LANG=de run own-names basic own-names.js
+run menu-keys basic menu-keys.js
+run print basic print.js
+run outside basic outside.js
 run quit-typed basic quit-typed.js
 [ -d "$TMP/quit-typed" ] && echo "E2E quitting: what was typed is saved: $(grep -c 'DESCRIPTION:Bring the referral' "$TMP/quit-typed/reminders.ics") (expected 1)$(grep -q 'DESCRIPTION:Bring the referral' "$TMP/quit-typed/reminders.ics" || echo '  WRONG')" | tee "$TMP/quit-saved.log"
 # files that are damaged or can't be written or read, and alarms missed while the app was closed (0.9.6)
@@ -114,7 +117,7 @@ const [en, de] = process.argv.slice(1).map((f) => JSON.parse(require("fs").readF
 const chk = (n, g, w) => console.log(`E2E macOS menu: ${n}: ${g} (expected ${w})${String(g) === String(w) ? "" : "  WRONG"}`);
 const acc = (m) => m.flatMap((t) => (t.submenu || []).filter((i) => i.accelerator).map((i) => i.accelerator)).join(" ");
 chk("menus", en.map((t) => t.label).join(","), "ReminderFoxAgain,File,Edit,View,Window");
-chk("shortcuts", acc(en), "Command+, Command+Q Alt+Shift+A Alt+Shift+O Alt+Shift+Q Alt+Shift+I Alt+Shift+X Alt+Shift+B Alt+Shift+J Alt+Shift+K Alt+Shift+L");
+chk("shortcuts", acc(en), "Command+, Command+Q Alt+Shift+A Alt+Shift+O Alt+Shift+Q Alt+Shift+I Alt+Shift+X Alt+Shift+P Alt+Shift+B Alt+Shift+J Alt+Shift+K Alt+Shift+L");
 chk("Edit is the standard menu (copy, paste, undo)", en[2].role, "editMenu");
 chk("German menus", de.map((t) => t.label).join(","), "ReminderFoxAgain,Ablage,Bearbeiten,Ansicht,Fenster");
 chk("German: same shortcuts", acc(de), acc(en));
