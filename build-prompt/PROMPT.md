@@ -1,9 +1,9 @@
-# Build ReminderFoxAgain 0.9.8
+# Build ReminderFoxAgain 0.9.9
 
 > **TARGET PLATFORM:** `thunderbird` ← change this word to `thunderbird`, `windows`, `linux`, `macos`, `android` or `ios` before sending.
 > If it is missing or unclear, ask the user which one, once, before doing anything else.
 
-Build **ReminderFoxAgain 0.9.8** for the target platform above: a Thunderbird add-on (the main platform) or a desktop or phone app for reminders, to-dos and pop-up alarms that
+Build **ReminderFoxAgain 0.9.9** for the target platform above: a Thunderbird add-on (the main platform) or a desktop or phone app for reminders, to-dos and pop-up alarms that
 is a tribute to the original **ReminderFox** add-on for Firefox and Thunderbird (https://github.com/tommut/reminderfox),
 created by Tom Mutdosch and Daniel Lee with Guenter Wahl. Honour its work: it must read and write ReminderFox's own
 iCalendar file so its users keep everything they built up, refer to it warmly in the UI and docs ("the original
@@ -19,8 +19,8 @@ Where both are silent, the reference source (below) decides.
 
 | Path | Use |
 | --- | --- |
-| `reference/source/` | The complete source of ReminderFoxAgain 0.9.8 (the Thunderbird add-on, Windows, macOS and Linux from one source): `src/` (store, time zones by name, alarm list, opening the files, subscriptions, Undo, the settings in a backup, host core, files on disk, main process, preload, UI), `thunderbird/` (the add-on's adapter, bridge, overlay, shortcuts, build and tests), `test/` (148 unit tests: the Store, translations, host core, the email date finder, damaged and locked files, missed alarms, time zones, remembered dates, files from other programs, invitations, one date of a repeating reminder, several alarms, Undo; two add-on fixtures and an add-on profile's `prefs.js`), `tools/` (sample data, UI checks, screenshot scripts, installer tests, and `tools/i18n/`: the string catalog, the 33 translation sources and the locale builder), `installer/`, `build.sh`, `package.json`, `package-lock.json`, `README.md` and `CHANGELOG.md` (every release). **This is the behavioural reference.** Reuse it: the Store (`src/core/store.js`) and the UI (`src/ui/*`) are platform-neutral and must be shared unchanged where possible; the host layer (`src/main.js`, `src/preload.js`) is what changes per platform. |
-| `reference/screenshots/*.png` | 82 screenshots of every screen, dialog, theme and the alarm and pop-up windows, made from `tools/sample-data.js` with a 1180×760 main window. The target look on desktop. Mobile layouts follow `platforms/mobile-common.md`. |
+| `reference/source/` | The complete source of ReminderFoxAgain 0.9.9 (the Thunderbird add-on, Windows, macOS and Linux from one source): `src/` (store, time zones by name, alarm list, opening the files, subscriptions, Undo, the settings in a backup, host core, files on disk, main process, preload, UI), `thunderbird/` (the add-on's adapter, bridge, overlay, shortcuts, build and tests), `test/` (169 unit tests: the Store, translations, host core, the email date finder, damaged and locked files, missed alarms, time zones, remembered dates, files from other programs, invitations, one date of a repeating reminder, several alarms, Undo; two add-on fixtures and an add-on profile's `prefs.js`), `tools/` (sample data, UI checks, screenshot scripts, installer tests, and `tools/i18n/`: the string catalog, the 33 translation sources and the locale builder), `installer/`, `build.sh`, `package.json`, `package-lock.json`, `README.md` and `CHANGELOG.md` (every release). **This is the behavioural reference.** Reuse it: the Store (`src/core/store.js`) and the UI (`src/ui/*`) are platform-neutral and must be shared unchanged where possible; the host layer (`src/main.js`, `src/preload.js`) is what changes per platform. |
+| `reference/screenshots/*.png` | 83 screenshots of every screen, dialog, theme and the alarm and pop-up windows, made from `tools/sample-data.js` with a 1180×760 main window. The target look on desktop. Mobile layouts follow `platforms/mobile-common.md`. |
 | `reference/assets/` | App icon (`icon.png` 256 px, `icon.ico` 16–256 px, `tray.png` 32 px), vector masters (`svg/`), and every platform's icon set already made: `png/` (16–1024 px), `linux/hicolor/…`, `macos/icon.icns` + `trayTemplate.png`/`@2x`, `ios/AppIcon-1024.png` (opaque, full bleed), `android/` (adaptive foreground/background, legacy mipmaps, white notification icons, Play Store 512 px). `sounds/<id>.wav` and `<id>.caf` are the five built-in sounds (chime, bell, marimba, beeps, clock) as files, rendered by `tools/sounds.js` (for notification sounds). |
 | `reference/fixtures/` | `reminderfox-addon-sample.ics` and `reminderfox-addon-full.ics`, plus `reminderfox-addon-prefs.js` (the add-on's list names, as its profile's `prefs.js` holds them; the UI checks put it beside a copy of the full file) and `archive-sample.ics` (an archive.ics as 0.2.6–0.5.0 left it, for the archive-to-list check): files written the way the add-on writes `reminderfox.ics`. Unit-test fixtures and the compatibility benchmark. |
 
@@ -108,6 +108,13 @@ re-design: same element ids, classes, wording, colours and behaviour.
   in sight (§6.11). New modules `src/core/undo.js` and `src/core/settingsfile.js`; new tests `changes.test.js` and
   `tools/ui/one-date.js`, `several-alarms.js`, `undo.js`, `sub-alarms.js`, `alarm-sub.js`, `restore-settings.js`,
   `names.js`, `quit-typed.js`.
+- **0.9.9**: **Print and Save as PDF** (§6.18); **invitations, their changes and cancellations, and booking details** in
+  emails read exactly, and an email's **weekday that isn't its date's** said (`platforms/thunderbird.md`); the
+  **right-click menu by keyboard** (Menu key, Shift+F10; §6.18); on the desktop, **changes made by another program** to
+  reminders.ics while the app is open are taken in (§4.7). A new reminder that opens with a time gets the usual alarm
+  before that time. New modules `src/core/merge.js`, `src/host/datafile.js`, `src/host/invites.js`,
+  `src/host/bookings.js`, `src/ui/print.js`; new tests `outside.test.js`, `mailcal.test.js`, `tools/ui/print.js`,
+  `menu-keys.js`, `outside.js`, `tb-mail.js`.
 - **Email (Thunderbird only)**: reminders and list items from an email (date, time and place found), Open email,
   Remind me after sending, tags, Send by email…, birthdays from address books, selected text and .ics links,
   invitations and replies. See `platforms/thunderbird.md`.
@@ -397,6 +404,22 @@ an event that lasts all day rings at 9:00, on the day or as many days before. `a
 keeps everything due before it from ringing. The card and the Alarms view name the calendar; Done ticks the event
 (`subsDone`).
 
+### 4.7 Changes by another program (0.9.9, desktop; `src/host/datafile.js`, `src/core/merge.js`)
+
+The app keeps the text of `reminders.ics` as it last read or wrote it, and the file's time and size then. It looks at the
+file before every call of its pages, before every save, when the window gets the focus and with every alarm check. When
+the text is another one:
+
+- What changed is found item by item (by UID) between that text and the file. Without changes of its own the app takes
+  the file as it is and writes nothing. With changes that aren't in the file yet, it puts them on top: of an item changed
+  in both places the newer LAST-MODIFIED is kept, and the other goes to `backups/changed-twice-<stamp>.ics`; a deletion
+  gives way to a change.
+- Before that, today's daily backup is made if there is none yet. Undo steps about those items go.
+- A file that can't be read is looked at again for 3 seconds (it may be half written). After that a copy goes to
+  `backups/changed-outside-<stamp>.ics.unreadable` and the app writes its own again. The same when the file is gone.
+- The pages get `data:changed` and `data:outside {uids, twice, unusable, damaged}`, and say it. An item open in the editor
+  is shown afresh, or, with something typed, it is said that saving replaces the other change.
+
 ## 5. The bridge contract: `window.rf`
 
 Every call returns a Promise. Errors reject with a readable message, which the UI shows via `guard()`. This is the full
@@ -411,7 +434,7 @@ whole reminder with what was changed on that date, not saved), `undoable(now)`, 
 **Lists/categories**: `renameList(from,to)`, `removeList(name,{deleteItems})`, `renameCategory(from,to)`.
 **Settings/files**: `setSettings(patch)`, `importIcs()`, `importPath(p)`, `pickIcs(kind)` (`'any'`: one or more files,
 `'old'`: one reminderfox.ics → paths or null), `previewImport(files)`, `importPaths(files,opts)` (§4.1), `exportIcs({kind})`, `findOld()`, `pickOld()`,
-`openDataFolder()`, `openUrl(u)`, `chooseSound()`, `soundData()`, `backupNow(choose)`, `backupList()`,
+`printPaper()`, `printPdf(name)` (0.9.9, §6.18; `printPdf` only where the host can write one), `openDataFolder()`, `openUrl(u)`, `chooseSound()`, `soundData()`, `backupNow(choose)`, `backupList()`,
 `backupDescribe(file)`, `backupChoose()`, `backupRestore(file,{settings})`, `openBackups()`; desktop only: `typed(on)` and
 `leave(answer)` (typed text when the app quits, §6.4).
 **Alarms**: `alarmState()`, `snooze(key,seconds)`, `dismiss(key)`, `dismissAll()`, `completeAlarm(key)`, `openAlarm(key)`,
@@ -425,7 +448,7 @@ whole reminder with what was changed on that date, not saved), `undoable(now)`, 
 **Events** (`on(channel, fn)` → unsubscribe): `data:changed`, `settings:changed`, `alarms:update`, `alarms:ring`,
 `ui:new {kind}`, `ui:edit {uid,start}`, `ui:quick`, `ui:suspend`, `ui:alarms`, `slider:update`, `save:state` (true: a
 change couldn't be written; false: all is saved again, 0.9.6), `ui:leave` (desktop, about to quit with something typed,
-0.9.8).
+0.9.8), `ui:print`, `data:outside` (desktop, §4.7), `ui:found` (add-on: what an email brought) (0.9.9).
 
 ### 5.1 `meta()`
 
@@ -700,9 +723,24 @@ which moves into the dialog that is open: messages, and the row that ↑/↓ mov
 region too. An element whose label holds the person's own words has `data-own`, and the translator leaves it alone.
 Enter and Space on a button press that button only. `tools/ui/names.js` checks it in every window.
 
+### 6.18 Print, and the menu by keyboard (0.9.9)
+
+- **🖨 Print** (`#printLink`) in the status bar, Ctrl+P (⌘P) or Alt+Shift+P opens `#printDlg`: the list or calendar as
+  shown, the selected item (only when there is one; also **Print…** in its right-click menu), or an agenda from one day to
+  another (at first today and six more), with places and notes or without (remembered). Buttons: Cancel, Save as PDF…
+  (desktop), Print….
+- What is printed is made in `#printDoc`, hidden on the screen and alone in `@media print`: black on white, a box to tick
+  for every item, headings and order as on the screen; an agenda has a heading for each day with something on it. The
+  program's own Print command (`beforeprint`) prints the list or calendar as shown.
+- Desktop: `webContents.print`, and `printToPDF` with page numbers, Letter paper where that is usual and A4 elsewhere.
+  Add-on: `window.print()`; Thunderbird's print window can save a PDF.
+- **The Menu key or Shift+F10** opens the right-click menu (`#ctx`, `role=menu`) for the selected row with the focus on its
+  first entry: arrow keys, Home, End, a first letter, Enter; Escape or Tab closes it. The `contextmenu` event the browser
+  sends after the key is stopped.
+
 ## 7. Tests (shared)
 
-- **Unit** (148 tests, `node --test test/`: `store` 31, `changes` 31, `other-programs` 26, `reliability` 24, `host-core` 20, `maildate` 9, `i18n` 5, `remember` 2), passing in TZ America/Toronto, UTC,
+- **Unit** (169 tests, `node --test test/`: `store` 31, `changes` 31, `mailcal` 11, `outside` 8, `other-programs` 26, `reliability` 24, `host-core` 20, `maildate` 11, `i18n` 5, `remember` 2), passing in TZ America/Toronto, UTC,
   America/Los_Angeles, Asia/Kolkata, Australia/Sydney, Pacific/Auckland and Pacific/Honolulu: field mapping, repeat
   summaries, Thanksgiving dates, completed-through, alarm timing, edit round trip, exclusive DTEND, advancing to-dos,
   import/export, zones, unknown properties, nextOccurrences, the non-calendar error, history, ages, remind-until-
@@ -738,7 +776,7 @@ Enter and Space on a button press that button only. `tools/ui/names.js` checks i
 
 ## 8. Done when (all platforms)
 
-- All 148 unit tests pass in the seven time zones. The compatibility benchmark is identical.
+- All 169 unit tests pass in the seven time zones. The compatibility benchmark is identical.
 - The UI checks print no WRONG or ERROR. Screenshots match. The platform file's own checks pass.
 - The platform file's deliverables exist, two builds in a row are identical where the platform file says they can be,
   and a `README.md` for the build says how to install, update and uninstall on that platform.

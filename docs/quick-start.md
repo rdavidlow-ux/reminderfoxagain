@@ -1,6 +1,6 @@
-# ReminderFoxAgain 0.9.8 — Quick Start
+# ReminderFoxAgain 0.9.9 — Quick Start
 
-Dec 25, 2026 · David
+Dec 30, 2026 · David
 
 Install the Thunderbird add-on (or, without Thunderbird, the desktop app), bring in your old reminders or start empty, then add your first one-time and repeating reminders. Ten minutes covers it all.
 
@@ -8,13 +8,13 @@ Install the Thunderbird add-on (or, without Thunderbird, the desktop app), bring
 
 **In Thunderbird** (128 or later, on Windows, macOS or Linux):
 
-1.  Download ReminderFoxAgain-0.9.8-thunderbird.xpi.
+1.  Download ReminderFoxAgain-0.9.9-thunderbird.xpi.
 
 2.  In Thunderbird, open **≡ → Add-ons and Themes → ⚙ → Install Add-on From File…** and pick the .xpi.
 
 3.  Thunderbird asks you to confirm and lists what the add-on may do. Click **Add**. The fox button appears in the toolbar at the top right, and ReminderFoxAgain opens in a tab.
 
-**Without Thunderbird**, use the desktop app. It has the same features, except those that need email. **On Windows**, put the .bat, the .ps1, the .asar and the six runtime parts in one folder and double-click **Install or Update ReminderFoxAgain.bat** (no administrator rights needed). **On a Mac**, unzip ReminderFoxAgain-0.9.8-macos-universal.zip, drag the app into Applications, and open it once with System Settings → Privacy & Security → **Open Anyway** (macOS 15 and later), or Control-click → **Open** (macOS 13–14). **On Linux**, run sudo apt install ./reminderfoxagain_0.9.8_amd64.deb, or unpack the .tar.gz and run ./install.sh.
+**Without Thunderbird**, use the desktop app. It has the same features, except those that need email. **On Windows**, put the .bat, the .ps1, the .asar and the six runtime parts in one folder and double-click **Install or Update ReminderFoxAgain.bat** (no administrator rights needed). **On a Mac**, unzip ReminderFoxAgain-0.9.9-macos-universal.zip, drag the app into Applications, and open it once with System Settings → Privacy & Security → **Open Anyway** (macOS 15 and later), or Control-click → **Open** (macOS 13–14). **On Linux**, run sudo apt install ./reminderfoxagain_0.9.9_amd64.deb, or unpack the .tar.gz and run ./install.sh.
 
 Updating? Install the newer .xpi the same way, or, for the desktop app on Windows, run the .bat with the new .ps1 and .asar (coming from 0.9.5.2 or earlier, with the six runtime parts too). Your data is never touched by an update.
 
@@ -138,7 +138,9 @@ Alarms ring while Thunderbird is running. An alarm stays until you answer it, an
 | To                                                                                         | Go to                                                                                         |
 |--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
 | Take back a delete, a tick or a change                                                     | **↶ Undo** in the status bar (Alt+Shift+Z)                                                    |
+| Print a list or an agenda, or save it as PDF                                               | 🖨 Print in the status bar (Ctrl+P)                                                            |
 | Turn an email into a reminder or a list item (add-on)                                      | Right-click the email → **ReminderFoxAgain → Add reminder…**                                  |
+| Add an invitation or a booking from an email, or take over its change (add-on)             | The same: Add reminder… shows exactly what it says                                            |
 | Be reminded about an email you send (add-on)                                               | **Remind me** in the message's toolbar, then send                                             |
 | Add a to-do with a due-by date and reminders until it's done                               | **＋ List Item** (Alt+Shift+O)                                                                |
 | Keep lists of your own (Groceries, Movies to see…)                                         | The **List dropdown** in the tab bar → **＋ New list…**                                       |

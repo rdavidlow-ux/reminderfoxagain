@@ -11,7 +11,7 @@ const html = (body) => ({ contentType: 'multipart/alternative', parts: [{ conten
 
 async function run({ bg, main, line, sleep }) {
   // RF_MAIL_SHOTS=<folder>: pictures of what is shown on the way
-  const shot = async (name) => { if (process.env.RF_MAIL_SHOTS) await main.screenshot({ path: `${process.env.RF_MAIL_SHOTS}/${name}.png` }); };
+  const shot = async (name) => { if (!process.env.RF_MAIL_SHOTS) return; await main.evaluate(() => { for (const t of document.querySelectorAll('.toast')) t.classList.add('hidden'); }); await main.screenshot({ path: `${process.env.RF_MAIL_SHOTS}/${name}.png` }); };
   let no = 500;
   const put = (part) => bg.evaluate(([id, p]) => window.__mock.addMessage(id, p), [++no, part]).then(() => no);
   const open = async (part, subject, menu = 'rf-mail-reminder') => {

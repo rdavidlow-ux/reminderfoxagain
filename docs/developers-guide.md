@@ -1,8 +1,8 @@
-# ReminderFoxAgain 0.9.8 — Developer's Guide
+# ReminderFoxAgain 0.9.9 — Developer's Guide
 
-Dec 25, 2026 · David
+Dec 30, 2026 · David
 
-This guide is the reference for working on the ReminderFoxAgain 0.9.8 code. ReminderFoxAgain ships as a Thunderbird add-on (the main platform) and as an Electron desktop app; both run the same pages in `src/ui` and the same modules in `src/core`. This guide covers the add-on's host, the Store's data API, the desktop main process, every `window.rf` call, the renderer components and the test tools. The Technical System Design document explains why things are built this way; this guide says how to change them.
+This guide is the reference for working on the ReminderFoxAgain 0.9.9 code. ReminderFoxAgain ships as a Thunderbird add-on (the main platform) and as an Electron desktop app; both run the same pages in `src/ui` and the same modules in `src/core`. This guide covers the add-on's host, the Store's data API, the desktop main process, every `window.rf` call, the renderer components and the test tools. The Technical System Design document explains why things are built this way; this guide says how to change them.
 
 ## 1. Setup and layout
 
@@ -23,6 +23,8 @@ node tools/sample-data.js /tmp/rf basic   # or: bills
 | --- | --- |
 | `src/host/core.js` | The host core: data, backups, settings, alarms, quick alarms, suspend, pop-up data, import and export, subscriptions, and every `window.rf` channel. It takes an adapter ({storage, timers, windows, notify, files, fetch, …}) and has no Electron or Node imports. |
 | `src/host/maildate.js` | Finds the date, time and place in an email (tested in `test/maildate.test.js`). |
+| `src/host/invites.js`, `src/host/bookings.js` | Calendar files and booking details (schema.org) that come with an email (0.9.9, tested in `test/mailcal.test.js`). |
+| `src/host/datafile.js`, `src/core/merge.js` | Desktop only: the reminders file while other programs may change it (0.9.9, tested in `test/outside.test.js`). |
 | `thunderbird/background.js` | The adapter: runs the core in the background page and wires Thunderbird's APIs (storage.local, tabs, windows, browserAction, menus, notifications, commands, permissions, messages, compose, addressBooks, accounts). |
 | `thunderbird/bridge.js` | `window.rf` in each page, as runtime messages to the background page; file pickers and downloads run in the page. |
 | `thunderbird/tb.js`, `tb.css` | The add-on's overlay on the shared pages: hidden desktop settings, the welcome page's ReminderFox import instructions, Settings → General's tags and birthdays, the Invite people dialog. |
@@ -50,8 +52,8 @@ Both build on Linux and give the same SHA-256 hashes on every run.
 ```sh
 ./build-linux.sh   # dist/release-linux/: .tar.gz and .deb for x64 and arm64 (ARCHS=x64 for one)
 ./build-macos.sh   # dist/release-macos/: one universal .zip (Apple silicon + Intel)
-tools/test-linux-install.sh dist/release-linux/ReminderFoxAgain-0.9.8-linux-x64.tar.gz
-python3 tools/check-macos-app.py dist/macos/universal/ReminderFoxAgain.app 0.9.8
+tools/test-linux-install.sh dist/release-linux/ReminderFoxAgain-0.9.9-linux-x64.tar.gz
+python3 tools/check-macos-app.py dist/macos/universal/ReminderFoxAgain.app 0.9.9
 ```
 
 - **Linux:** `build/linux/` holds `install.sh`, `uninstall.sh`, the menu entry, the icons and the .deb's `postinst`, `postrm` and AppArmor profile. The .deb installs to `/opt/ReminderFoxAgain`, links `/usr/bin/reminderfoxagain` and makes `chrome-sandbox` setuid root. The tarball installs per user under `~/.local`, and its launcher adds `--no-sandbox` only where unprivileged user namespaces are off.
@@ -251,6 +253,15 @@ Defaults live in `DEFAULT_SETTINGS`. `upgradeState()` merges saved values over t
 
 `handle()` in `main.js` and `call()` in the host core run every channel through `history.run(channel, args, fn)`. A channel that is in `STEPS` of `src/core/undo.js` becomes a step when it changed something. **A new call that changes items for the person needs a line there**: what was done (a word the pages have, so that it is translated), to what, and which items it may change (`uids`; `null` = any, which is slower with thousands of items). Code that changes an item without the person, such as a reply to an invitation, calls `history.drop([uid])`. The Undo tests in `test/changes.test.js` take each kind of step back and compare the items with what they were.
 
+### The data file and other programs (0.9.9)
+
+Write `reminders.ics` only through `writeData()`. It uses `dataFile` (`src/host/datafile.js`), which first looks whether another program has changed the file, and takes that in.
+
+- `opened(text)` says what the store was read from; until then `look()` does nothing.
+- `look(mine)` returns null, or `{uids, came, went, changed, twice, damaged}` after putting a new store in place. `mine` is true when the store has changes that aren't in the file yet. Because the store can be replaced, don't keep a reference to `store` across calls.
+- `write()` looks first, then writes.
+- `takeOutside()` in `src/main.js` runs before every `handle()` call, on the window's focus and with every alarm check. It tells the pages with `data:changed` and `data:outside`.
+
 ### Alarm keys and state
 
 - Calendar alarm key: `uid|occurrenceStart|fireAt`. A time that follows the clock on the wall is written as that (`20261020T090000`), one that belongs to a time zone in epoch ms (0.9.6), so an answered alarm stays answered when the computer changes time zone. `state.keyFormat` says how the kept keys are written, and `upgradeKeys()` rewrites older ones once: raise `KEY_FORMAT` when a change makes `alarms()` write some key another way. Take a key apart with `keyParts(key)`, never with `split('|')`. Quick alarm key: `quick|<id>|<atMs>`.
@@ -299,6 +310,7 @@ Calls that take a file path (`importPath`, `importPaths`, `previewImport`, `back
 | `setSettings(patch)` | `settings:set` | partial settings → full settings |
 | `importIcs()` / `importPath(p)` | `ics:import` / `ics:importPath` | file dialog or path → `{added, updated, skipped}` \| null |
 | `exportIcs({kind})` | `ics:export` | `all` \| `event` \| `todo` → saved path \| null |
+| `printPaper()` / `printPdf(name)` | `print:paper` / `print:pdf` | Prints the part of the page made for paper, or asks where to save it as a PDF → path \| null (0.9.9). The add-on has only `printPaper()`, which opens Thunderbird's print window |
 | `findOld()` / `pickOld()` | `rf:findOld` / `rf:pickFile` | → `[{path, modified}]` / import result |
 | `openDataFolder()` / `openUrl(u)` | `data:openFolder` / `open:url` | http(s) and mailto only |
 | `chooseSound()` / `soundData()` | `sound:choose` / `sound:data` | → settings / data URL \| null |
@@ -355,6 +367,8 @@ Every write channel calls `guardReadOnly(uid)` first, so a subscribed item can't
 | `slider:update` | `{today, upcoming, settings}` | The pop-up is shown again |
 | `save:state` | true \| false | A change couldn't be written to the disk (the `#notSaved` bar shows) / everything is saved again (0.9.6) |
 | `ui:leave` | — | Desktop: about to quit while something typed isn't saved. The page answers with `leave()` (0.9.8) |
+| `data:outside` | `{uids, twice, unusable, damaged}` | Desktop: another program changed the reminders file; `twice` and `damaged` name the copy kept in the backups folder (0.9.9) |
+| `ui:found` | `{kind, date, prefill, ask: {token, from, events}}` | Add-on: an email brought an invitation or several bookings. The page answers with `takeFound(token, uids)` (0.9.9) |
 
 ### Adding a call
 
@@ -483,10 +497,10 @@ The UI speaks the original add-on's 34 languages. English text is the key everyw
 
 | Suite | Command | Passes when |
 | --- | --- | --- |
-| Add-on UI | `thunderbird/test/e2e.sh` (options for `run.js`: `--sample empty\|bills`, `--break`, `--lang`, `--size`) | Last line `0 problem(s)` (about 1,210 checks in 0.9.8) |
+| Add-on UI | `thunderbird/test/e2e.sh` (options for `run.js`: `--sample empty\|bills`, `--break`, `--lang`, `--size`) | Last line `0 problem(s)` (about 1,275 checks in 0.9.9) |
 | Add-on lint | `web-ext lint -s dist/thunderbird` | 0 errors (the warnings are Thunderbird-only APIs) |
-| Unit | `for tz in America/Toronto UTC America/Los_Angeles Asia/Kolkata Australia/Sydney Pacific/Auckland Pacific/Honolulu; do TZ=$tz npm test; done` | 148/148 in every zone (`build.sh` runs this too) |
-| UI | `tools/e2e.sh` | Last line `== done: 0 problem(s)` (about 1,135 checks in 0.9.8) |
+| Unit | `for tz in America/Toronto UTC America/Los_Angeles Asia/Kolkata Australia/Sydney Pacific/Auckland Pacific/Honolulu; do TZ=$tz npm test; done` | 169/169 in every zone (`build.sh` runs this too) |
+| UI | `tools/e2e.sh` | Last line `== done: 0 problem(s)` (about 1,185 checks in 0.9.9) |
 | Screens | `tools/shots.sh <outDir>` | 82 PNGs; compare by eye |
 | Installer | `tools/test-setup.sh [pwsh]` | 22/22 |
 
@@ -499,6 +513,8 @@ The UI speaks the original add-on's 34 languages. English text is the key everyw
 `test/other-programs.test.js` has one for each fault fixed in 0.9.7: files from other programs (dates, time zones, list items with a start and a due date), repeats and invitations. It checks the description of every time zone there is against `Intl`, and counts many made-up repeats a second way.
 
 `test/changes.test.js` covers what came with 0.9.8: the last day of the month, one date of a series, several alarms, Undo, settings in backups and the alarms of subscriptions. One test changes, moves and deletes dates of many made-up series at random, and counts them a second way.
+
+`test/outside.test.js` and `test/mailcal.test.js` cover what came with 0.9.9: another program changing the reminders file, and calendar files and booking details in emails, all made up.
 
 ### UI checks
 
@@ -534,6 +550,8 @@ const check = (name, got, want) => console.log(`E2E ${name}: ${got} (expected ${
 | `sub-alarms.js`, then `alarm-sub.js` in the alarm window (0.9.8) | The alarms of a calendar you subscribe to, and their card |
 | `names.js` (0.9.8) | Every control in every view and window has a name for a screen reader, and what changes is said |
 | `quit-typed.js` (desktop), `thunderbird/test/tb-close.js` (add-on) (0.9.8) | The question before the app quits, or the tab closes, with something typed |
+| `print.js`, `menu-keys.js` (0.9.9) | What is printed, for every choice, and the right-click menu by keyboard. `SAVE list.pdf` answers the next save window |
+| `outside.js` (desktop), `tb-mail.js` with `thunderbird/test/mail-checks.js` (add-on) (0.9.9) | Another program changing the file (`OUTSIDE {from, to}` or `OUTSIDE remove`), and emails with invitations, bookings or a wrong weekday |
 | `no-connections` in `tools/e2e.sh` (0.9.6) | The app contacts no address by itself (from Chromium's network log) |
 
 To run one script, comment out the other `run` lines in `tools/e2e.sh`, or copy its `run()` function. It starts Electron through `tools/console-wrapper.js`, which is what copies the page's `console.log` lines to the output. Rules that keep scripts reliable: wait (`await sleep(300)`) after actions that re-render; look rows up by title, never by position; look a dialog up again each time it opens, because `dlg()` makes a new one; and accept a minute of rounding for times.
@@ -571,7 +589,7 @@ else if (a === 'dupTomorrow') {
 4. Commit, then run `tools/release.sh` twice and compare the hashes; every one must match. It runs `./build.sh`, `./build-linux.sh`, `./build-macos.sh`, `./build-thunderbird.sh` and `tools/build-prompt-pack.sh`, and puts all 17 files, with `SHA256SUMS.txt`, in `dist/all/`.
 5. Publish them as a GitHub release: the tag `v<version>` on `main`, every file of `dist/all/`, and notes that say what is new and which files each system needs.
 
-A change to the Electron version is a full release: the installer reuses an installed runtime only when its version matches, so users then need the runtime parts. 0.9.6 (44.10.2 → 44.13.3) was one; 0.9.7 and 0.9.8 have the same Electron, so an update from 0.9.6 or 0.9.7 needs only the .bat, the .ps1 and the .asar.
+A change to the Electron version is a full release: the installer reuses an installed runtime only when its version matches, so users then need the runtime parts. 0.9.6 (44.10.2 → 44.13.3) was one; 0.9.7, 0.9.8 and 0.9.9 have the same Electron, so an update from 0.9.6 or later needs only the .bat, the .ps1 and the .asar.
 
 ### Conventions
 
