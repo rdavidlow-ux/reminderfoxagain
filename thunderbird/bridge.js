@@ -87,7 +87,7 @@
   const listeners = {};
   // load the page afresh, but not while something typed isn't saved yet
   const reload = () => { if (window.__rf && window.__rf.unsaved && window.__rf.unsaved()) setTimeout(reload, 1000); else location.reload(); };
-  const CHANNELS = ['data:changed', 'settings:changed', 'alarms:update', 'alarms:ring', 'ui:new', 'ui:edit', 'ui:quick', 'ui:suspend', 'slider:update',
+  const CHANNELS = ['data:changed', 'data:outside', 'ui:found', 'ui:print', 'settings:changed', 'alarms:update', 'alarms:ring', 'ui:new', 'ui:edit', 'ui:quick', 'ui:suspend', 'slider:update',
     'ui:import', 'ui:export', 'ui:settings', 'ui:goto', 'ui:side', 'ui:find', 'ui:importFiles', 'ui:alarms', 'save:state'];
   browser.runtime.onMessage.addListener((msg) => {
     if (!msg || msg.rf !== 'emit') return;
@@ -169,6 +169,8 @@
     openEmail: (messageId) => call('mail:open', messageId),
     // Thunderbird only: a reminder or list item as an email, and an invitation to it (the desktop has neither)
     sendByEmail: (uid) => tb('sendItem', uid),
+    // what was picked of an email's calendar file or bookings (0.9.9)
+    takeFound: (token, uids) => call('mail:take', token, uids),
     invite: (uid) => (window.RFTB && window.RFTB.openInvite ? window.RFTB.openInvite(uid) : null),
     inviteSend: (uid, emails) => tb('invite', uid, emails),
     contacts: (text) => tb('contacts', text),
@@ -182,6 +184,8 @@
     pickIcs: (kind) => pickAndUpload({ accept: kind === 'old' || kind === 'any' ? `${ICS},.js` : ICS, multiple: true }),
     previewImport: (files) => call('ics:preview', files),
     importPaths: (files, opts) => call('ics:importPaths', files, opts),
+    // Thunderbird's print window, where a PDF can be chosen too; it goes on by itself
+    printPaper: async () => { window.print(); return true; },
     exportIcs: async (opts) => { const d = await call('ics:exportText', opts); return save(d.name, d.text); },
     findOld: () => call('rf:findOld'),
     pickOld: async () => {

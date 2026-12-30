@@ -1194,6 +1194,7 @@
   window.rf.on('settings:changed', () => { if (st.open) fillSettings(); });
 
   window.__rfx = {
+    dlg,
     fillSettings, showPanel, openQuick, openAlarms, openSubscriptions, openSuspend, openViews, editView, showView, openLists, openCategories, pickCategories,
     askMoveToList, askNewList, addList, askSchedule, askImport, askText, openGoTo, openRestore, backupNow, describeView, testSound, editTheme, deleteTheme,
   };

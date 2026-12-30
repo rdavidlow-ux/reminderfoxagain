@@ -11,6 +11,7 @@ const { openFiles, noteTexts } = require('./core/startup');
 const { alarmSource, createSubscriptions, subscriptionChannels, guardReadOnly, isSubUid } = require('./core/subscriptions');
 const { addSettings, readSettings } = require('./core/settingsfile');
 const { createUndo } = require('./core/undo');
+const { createDataFile } = require('./host/datafile');
 const { writeAtomic, folderFiles } = require('./host/diskfiles');
 const I18N = require('./ui/i18n.js');
 
@@ -155,8 +156,35 @@ function backupIfNeeded(file = DATA_FILE, prefix = 'reminders', ext = '.ics') {
   const daily = fs.readdirSync(BACKUP_DIR).filter((f) => re.test(f)).sort();
   for (const f of daily.slice(0, Math.max(0, daily.length - 30))) { try { fs.unlinkSync(path.join(BACKUP_DIR, f)); } catch (e) { /* ignore */ } }
 }
+// The reminders file, which another program may change too while the app is open (0.9.9, src/host/datafile.js)
+const dataFile = createDataFile({
+  file: DATA_FILE, Store, getStore: () => store, setStore: (s) => { store = s; }, stamp: () => stamp(),
+  // today's daily copy, when there is none yet: the file as it was before the other program's change
+  before: (text) => { const name = path.join(BACKUP_DIR, `reminders-${today()}.ics`); try { if (!exists(name)) writeAtomic(name, text); } catch (e) { console.error('backup', e.message); } },
+  keep: (name, text) => { try { writeAtomic(path.join(BACKUP_DIR, name), text); return name; } catch (e) { console.error('keep', e.message); return null; } },
+});
 function writeData() {
-  try { writeAtomic(DATA_FILE, store.toString()); damaged.delete(DATA_FILE); saved('data'); } catch (e) { saved('data', e); }
+  let other = null;
+  try { other = dataFile.look(true); dataFile.write(); damaged.delete(DATA_FILE); saved('data'); } catch (e) { saved('data', e); }
+  if (other) tellOutside(other);
+}
+// Another program's changes are taken in before anything here is changed, when the window comes to the front, and with
+// every alarm check.
+function takeOutside() {
+  let other = null;
+  try { other = dataFile.look(unsaved.has('data')); } catch (e) { console.error('data file', e.message); return; }
+  if (other || dataFile.gone()) writeOutside(other);
+}
+function writeOutside(other) {
+  if (!other || other.unusable || unsaved.has('data')) writeData(); // (removed or unusable: what is here is written again)
+  if (!other) return;
+  tellOutside(other);
+  updateTray();
+}
+function tellOutside(other) {
+  history.drop(other.uids);
+  broadcast('data:changed');
+  if (other.uids.length || other.unusable) broadcast('data:outside', { uids: other.uids, twice: other.twice, unusable: !!other.unusable, damaged: other.damaged });
 }
 function saveData() {
   try { backupIfNeeded(); } catch (e) { console.error('backup', e.message); }
@@ -188,7 +216,7 @@ async function openData() {
   if (got.storeBad) damaged.add(DATA_FILE);
   upgradeState(got.state);
   loadLanguage();
-  store = got.store; archive = got.archive; archiveBroken = got.archiveBroken;
+  store = got.store; dataFile.opened(got.text); archive = got.archive; archiveBroken = got.archiveBroken;
   const when = (t) => `${new Date(t).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })}, ${fmtTime(t)}`;
   loadError = got.notes.length ? noteTexts(got.notes, tr, when).join('\n\n') : null;
   loadFiles = got.notes.map((n) => n.file);
@@ -315,6 +343,7 @@ function createMain(showIt) {
       saveState();
     }, 400);
   };
+  mainWin.on('focus', takeOutside);
   mainWin.on('resize', remember);
   mainWin.on('move', remember);
   mainWin.on('close', (e) => {
@@ -607,6 +636,7 @@ function appMenuTemplate() {
       { type: 'separator' },
       { label: tr('Import an .ics file…'), accelerator: 'Alt+Shift+I', click: ui('ui:import') },
       { label: tr('Export to .ics…'), accelerator: 'Alt+Shift+X', click: ui('ui:export') },
+      { label: tr('Print…'), accelerator: 'Alt+Shift+P', click: ui('ui:print') },
       { type: 'separator' },
       { role: 'close', label: tr('Close window') },
     ] },
@@ -635,6 +665,7 @@ function buildAppMenu() {
 // ---------------------------------------------------------------- alarms
 function checkAlarms() {
   const now = Date.now();
+  takeOutside();
   if (unsaved.size) saveAgain();
   // travelled to another time zone: this makes Node look at the computer's again, which it otherwise does only at the start
   if (!TZ_GIVEN) delete process.env.TZ;
@@ -827,7 +858,7 @@ function describeBackup(file) {
     for (const d of s.list()) { if (d.archivedAt) archived++; else items++; }
   } catch (e) { error = e.message; }
   const kind = /^manual-/.test(name) ? 'Backup made by you' : /^before-restore-/.test(name) ? 'Saved before a restore'
-    : /^before-import-/.test(name) ? 'Saved before an import replaced everything' : /^archive-before-list-/.test(name) ? 'The archive, before it became a list' : /^archive-/.test(name) ? 'Daily backup of the archive (earlier version)'
+    : /^before-import-/.test(name) ? 'Saved before an import replaced everything' : /^changed-twice-/.test(name) ? 'Changed here and by another program: what was not kept' : /^archive-before-list-/.test(name) ? 'The archive, before it became a list' : /^archive-/.test(name) ? 'Daily backup of the archive (earlier version)'
       : /^reminders-/.test(name) ? 'Daily backup' : 'Backup';
   return { name, path: file, modified: st.mtimeMs, size: st.size, items, archived, settings, kind, error };
 }
@@ -1016,9 +1047,11 @@ const icsFilters = () => ICS_FILTERS_EN.map((f) => ({ ...f, name: tr(f.name) }))
 const history = createUndo({ getStore: () => store, getState: () => state, titleOf: (uid) => { const d = isSubUid(uid) ? subs.get(uid) : store.get(uid); return d && (d.display || d.summary); } });
 function handle(ch, fn) {
   ipcMain.handle(ch, async (e, ...args) => {
+    takeOutside();
     try { return { ok: true, value: await history.run(ch, args, () => fn(e, ...args)) }; } catch (err) { return { ok: false, error: (err && err.message) || String(err) }; }
   });
 }
+const LETTER = new Set(['US', 'CA', 'MX', 'PH', 'CL', 'CO', 'VE', 'CR', 'GT', 'NI', 'PA', 'SV', 'DO', 'PR']); // where paper is not A4
 function parentOf(e) { return BrowserWindow.fromWebContents(e.sender) || mainWin; }
 // calendar subscriptions: their copies in subscriptions/ next to the reminders, fetched through Chromium's network stack
 // (so system proxies apply)
@@ -1124,6 +1157,24 @@ function setupIpc() {
     });
     if (r.canceled || !r.filePath) return null;
     fs.writeFileSync(r.filePath, store.export(kind === 'event' || kind === 'todo' ? { kinds: [kind] } : {}));
+    return r.filePath;
+  });
+  // Print and Save as PDF (0.9.9): the window's page has a part that is made for paper (src/ui/print.js)
+  handle('print:paper', (e) => new Promise((resolve, reject) => {
+    e.sender.print({ silent: false, printBackground: false }, (ok, why) => {
+      if (ok) resolve(true); else if (/cancel/i.test(why || '')) resolve(false);
+      else { console.error('print', why); reject(new Error('It could not be printed. Check that a printer is set up, or save it as a PDF.')); }
+    });
+  }));
+  handle('print:pdf', async (e, name) => {
+    const file = `${String(name || '').replace(/[^\p{L}\p{N} ._()-]+/gu, ' ').replace(/\s+/g, ' ').replace(/^[ .]+|[ .]+$/g, '').slice(0, 80) || APP_NAME}.pdf`;
+    const r = await dialog.showSaveDialog(parentOf(e), { title: tr('Save as PDF…').replace('…', ''), defaultPath: path.join(app.getPath('documents'), file), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    if (r.canceled || !r.filePath) return null;
+    const pdf = await e.sender.printToPDF({
+      pageSize: LETTER.has(app.getLocaleCountryCode()) ? 'Letter' : 'A4', margins: { top: 0.6, bottom: 0.7, left: 0.6, right: 0.6 }, displayHeaderFooter: true, headerTemplate: '<span></span>',
+      footerTemplate: '<div style="font-size:8px;width:100%;text-align:center"><span class="pageNumber"></span> / <span class="totalPages"></span></div>',
+    });
+    fs.writeFileSync(r.filePath, pdf);
     return r.filePath;
   });
   handle('rf:findOld', () => { const found = findOldFiles(); offer(found.map((f) => f.path)); return found; });

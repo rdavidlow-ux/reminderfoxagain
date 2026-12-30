@@ -1038,3 +1038,57 @@
 1037| Palauta myös sen asetukset, listat, tallennetut suodattimet ja kalenteritilaukset
 1038| Kuten kalenterissa
 1039| Koko päivän kestävät tapahtumat soivat klo {time}
+1040| Tulosta
+1041| Tulosta…
+1042| Tallenna PDF-tiedostona…
+1043| Tulosta tai tallenna PDF-tiedostona (Alt+Shift+P)
+1044| Luettelo sellaisena kuin se näkyy ({name})
+1045| Kalenteri sellaisena kuin se näkyy ({name})
+1046| Valittu kohde ({name})
+1047| Ohjelma päivä päivältä
+1048| Alkaen
+1049| Paikat ja muistiinpanot mukana
+1050| Jos haluat PDF:n, valitse se tulostimen sijaan seuraavassa ikkunassa.
+1051| Ei näytettävää.
+1052| Viimeinen päivä ei voi olla ennen ensimmäistä.
+1053| Valitse enintään kaksi vuotta.
+1054| Tulostus ei onnistunut. Tarkista, että tulostin on asennettu, tai tallenna PDF-tiedostona.
+1055| Sähköpostissa lukee {said}, mutta {date} on {day}.
+1056| Käytä: {date}
+1057| Toinen ohjelma muutti muistutustiedostoasi. Sen muutokset näkyvät nyt tässä.
+1058| Toinen ohjelma muutti muistutustiedostoasi, eikä sitä voitu lukea. Muistutuksesi säilyivät sellaisina kuin ne olivat tässä.
+1059| Toinen versio on varmuuskopiokansiossa nimellä {file}.
+1060| Toinen ohjelma muutti tätä kohdetta, kun se on sinulla auki. Tallentaminen korvaa sen muutokset.
+1061| Jotain muutettiin sekä täällä että toisessa ohjelmassa. Uudempi muutos säilytettiin.
+1062| Muutettu täällä ja toisessa ohjelmassa: se, mitä ei säilytetty
+1063| Tästä sähköpostista
+1064| Käytä sen sijaan sähköpostin tekstiä
+1065| Päivitä
+1066| Lisätty muistutuksiisi
+1067| Muistutuksesi on päivitetty
+1068| Lähettäjä: {name}
+1069| Muuttunut. Aiemmin: {when}
+1070| Tiedot ovat muuttuneet.
+1071| Näyttää samalta kuin yksi, joka sinulla jo on.
+1072| On jo muistutuksissasi.
+1073| Sinulla on jo uudempi versio tästä.
+1074| Järjestäjä on perunut tämän. Se ei ole muistutuksissasi.
+1075| Järjestäjä on perunut tämän: se poistetaan muistutuksistasi.
+1076| Tämä päivä on peruttu: vain tämä päivä poistetaan.
+1077| Järjestäjä muutti: {title}
+1078| Järjestäjä perui: {title}
+1079| Napsauta tästä nähdäksesi sen ja päivittääksesi muistutuksesi.
+1080| Tämä ei ole enää käytettävissä. Avaa se uudelleen sähköpostista.
+1081| Lento {n}
+1082| Juna {n}
+1083| Bussi {n}
+1084| Hotelli: {name}
+1085| Ravintola: {name}
+1086| Vuokra-auto: {name}
+1087| Toimitus: {name}
+1088| Lasku: {name}
+1089| Varausnumero: {n}
+1090| Seurantanumero: {n}
+1091| Terminaali {n}
+1092| Portti {n}
+1093| Paikallinen aika siellä: {time}

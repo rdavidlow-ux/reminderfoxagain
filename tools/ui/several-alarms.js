@@ -54,4 +54,13 @@ try {
   await window.__rfx.openAlarms(); await sleep(700);
   check('one line each in the Alarms view', [...document.querySelectorAll('#alList .al-row')].filter((x) => x.textContent.includes('Flight')).length, 2);
   $('alarmsDlg').close(); await window.rf.remove(uid);
+  // (0.9.9) a time that comes with a new reminder (an hour picked in the Day view, an email): your usual alarm is before
+  // that time, not at 9 hours after it, which is where a whole day's alarm is
+  const usual = window.__rf.S.settings.defaultAlarm;
+  await window.__rf.setSetting({ defaultAlarm: 15 });
+  await window.__rf.openEditor({ kind: 'event', prefill: { summary: 'With an hour', time: '14:00' } }); await sleep(400);
+  $('edSave').click(); await sleep(800);
+  const hour = (await window.rf.range(Date.now() - 2 * 864e5, Date.now() + 2 * 864e5, {})).find((r) => r.summary === 'With an hour');
+  check('a new reminder with an hour: the usual alarm', (await window.rf.get(hour.uid)).alarms.map((a) => a.minutes).join(), '15');
+  await window.__rf.setSetting({ defaultAlarm: usual });
 } catch (e) { console.log(`E2E ERROR ${e && e.stack || e}`); }

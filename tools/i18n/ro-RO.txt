@@ -1038,3 +1038,57 @@
 1037| Adu înapoi și setările, listele, filtrele salvate și abonamentele la calendare
 1038| Ca în calendar
 1039| Evenimentele care durează toată ziua sună la {time}
+1040| Tipărire
+1041| Tipărire…
+1042| Salvează ca PDF…
+1043| Tipărește sau salvează ca PDF (Alt+Shift+P)
+1044| Lista așa cum este afișată ({name})
+1045| Calendarul așa cum este afișat ({name})
+1046| Elementul selectat ({name})
+1047| O agendă, zi cu zi
+1048| De la
+1049| Cu locuri și note
+1050| Pentru un PDF, alege-l în locul unei imprimante în fereastra următoare.
+1051| Nimic de afișat.
+1052| Ultima zi nu poate fi înaintea primei.
+1053| Alege cel mult doi ani.
+1054| Nu s-a putut tipări. Verifică dacă este configurată o imprimantă sau salvează ca PDF.
+1055| În e-mail scrie {said}, dar {date} este {day}.
+1056| Folosește {date}
+1057| Alt program a modificat fișierul cu mementouri. Modificările lui sunt afișate acum aici.
+1058| Alt program a modificat fișierul cu mementouri, iar acesta nu a putut fi citit. Mementourile tale au rămas așa cum erau aici.
+1059| Cealaltă versiune este în dosarul de copii de rezervă ca {file}.
+1060| Alt program a modificat acest element în timp ce îl ai deschis. Salvarea îi înlocuiește modificările.
+1061| Ceva a fost modificat aici și de alt program. S-a păstrat modificarea mai nouă.
+1062| Modificat aici și de alt program: ce nu s-a păstrat
+1063| Din acest e-mail
+1064| Folosește în schimb textul e-mailului
+1065| Actualizează
+1066| Adăugat la mementourile tale
+1067| Mementourile tale sunt actualizate
+1068| De la {name}
+1069| Modificat. Înainte: {when}
+1070| Detaliile s-au schimbat.
+1071| Pare unul pe care îl ai deja.
+1072| Există deja în mementourile tale.
+1073| Ai deja o versiune mai nouă.
+1074| Anulat de organizator. Nu este în mementourile tale.
+1075| Anulat de organizator: aceasta îl șterge din mementourile tale.
+1076| Această dată este anulată: se șterge doar această dată.
+1077| Modificat de organizator: {title}
+1078| Anulat de organizator: {title}
+1079| Clic aici pentru a-l vedea și a-ți actualiza mementourile.
+1080| Nu mai este disponibil. Deschide-l din nou din e-mail.
+1081| Zbor {n}
+1082| Tren {n}
+1083| Autobuz {n}
+1084| Hotel: {name}
+1085| Restaurant: {name}
+1086| Mașină închiriată: {name}
+1087| Livrare: {name}
+1088| Factură: {name}
+1089| Număr de rezervare: {n}
+1090| Număr de urmărire: {n}
+1091| Terminal {n}
+1092| Poarta {n}
+1093| Ora locală acolo: {time}

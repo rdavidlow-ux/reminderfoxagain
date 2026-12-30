@@ -1038,3 +1038,57 @@
 1037| Przywróć też jej ustawienia, listy, zapisane filtry i subskrypcje kalendarzy
 1038| Jak w kalendarzu
 1039| Wydarzenia całodniowe dzwonią o {time}
+1040| Drukuj
+1041| Drukuj…
+1042| Zapisz jako PDF…
+1043| Drukuj lub zapisz jako PDF (Alt+Shift+P)
+1044| Lista tak, jak jest wyświetlana ({name})
+1045| Kalendarz tak, jak jest wyświetlany ({name})
+1046| Wybrany element ({name})
+1047| Plan dzień po dniu
+1048| Od
+1049| Z miejscami i notatkami
+1050| Aby uzyskać PDF, wybierz go zamiast drukarki w następnym oknie.
+1051| Nie ma nic do pokazania.
+1052| Ostatni dzień nie może być przed pierwszym.
+1053| Wybierz najwyżej dwa lata.
+1054| Nie udało się wydrukować. Sprawdź, czy drukarka jest skonfigurowana, albo zapisz jako PDF.
+1055| W e-mailu jest {said}, ale {date} to {day}.
+1056| Użyj: {date}
+1057| Inny program zmienił plik przypomnień. Jego zmiany są teraz widoczne tutaj.
+1058| Inny program zmienił plik przypomnień i nie można go odczytać. Przypomnienia pozostały takie, jakie były tutaj.
+1059| Druga wersja jest w folderze kopii zapasowych jako {file}.
+1060| Inny program zmienił ten element, gdy masz go otwartego. Zapisanie zastąpi te zmiany.
+1061| Coś zmieniono i tutaj, i w innym programie. Zachowano nowszą zmianę.
+1062| Zmienione tutaj i w innym programie: to, czego nie zachowano
+1063| Z tej wiadomości
+1064| Użyj zamiast tego tekstu wiadomości
+1065| Aktualizuj
+1066| Dodano do przypomnień
+1067| Przypomnienia zaktualizowane
+1068| Od: {name}
+1069| Zmieniono. Wcześniej: {when}
+1070| Zmieniły się szczegóły.
+1071| Wygląda jak coś, co już masz.
+1072| Jest już w przypomnieniach.
+1073| Masz już nowszą wersję.
+1074| Odwołane przez organizatora. Nie ma tego w przypomnieniach.
+1075| Odwołane przez organizatora: to usunie je z przypomnień.
+1076| Ta data jest odwołana: usuwana jest tylko ta data.
+1077| Zmienione przez organizatora: {title}
+1078| Odwołane przez organizatora: {title}
+1079| Kliknij tutaj, aby to zobaczyć i zaktualizować przypomnienia.
+1080| To nie jest już dostępne. Otwórz ponownie z wiadomości.
+1081| Lot {n}
+1082| Pociąg {n}
+1083| Autobus {n}
+1084| Hotel: {name}
+1085| Restauracja: {name}
+1086| Wynajęty samochód: {name}
+1087| Dostawa: {name}
+1088| Rachunek: {name}
+1089| Numer rezerwacji: {n}
+1090| Numer przesyłki: {n}
+1091| Terminal {n}
+1092| Bramka {n}
+1093| Czas lokalny tam: {time}

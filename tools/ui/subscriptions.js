@@ -93,7 +93,10 @@ try {
   await R.setTab('reminders'); await sleep(700);
   const r2 = subRows()[0];
   r2.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 100, clientY: 100 })); await sleep(400);
-  check('its right-click menu', [...document.querySelectorAll('#ctx:not(.hidden) button')].map((b) => b.dataset.ctx).join(','), 'edit,toggle,mine');
+  check('its right-click menu', [...document.querySelectorAll('#ctx:not(.hidden) button')].map((b) => b.dataset.ctx).join(','), 'edit,toggle,mine,print');
+  document.querySelector('#ctx [data-ctx=print]').click(); await sleep(400);
+  check('… and it can be printed', $('printDlg').querySelector('input:checked').parentElement.textContent.trim(), `The selected item (${r2.querySelector('.t').textContent})`); $('printDlg').close(); await sleep(200);
+  r2.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 100, clientY: 100 })); await sleep(400);
   [...document.querySelectorAll('#ctx:not(.hidden) button')].find((b) => b.dataset.ctx === 'toggle').click(); await sleep(900);
   check('Mark completed from the menu', subRows()[0].classList.contains('done'), true);
   subRows()[0].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 100, clientY: 100 })); await sleep(400);

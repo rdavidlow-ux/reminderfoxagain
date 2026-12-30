@@ -1038,3 +1038,57 @@
 1037| Recuperar tamén a súa configuración, listas, filtros gardados e subscricións a calendarios
 1038| Como no calendario
 1039| Os eventos de todo o día soan ás {time}
+1040| Imprimir
+1041| Imprimir…
+1042| Gardar como PDF…
+1043| Imprimir ou gardar como PDF (Alt+Shift+P)
+1044| A lista tal como se mostra ({name})
+1045| O calendario tal como se mostra ({name})
+1046| O elemento seleccionado ({name})
+1047| Unha axenda, día a día
+1048| Desde
+1049| Con lugares e notas
+1050| Para obter un PDF, elíxeo en lugar dunha impresora na xanela seguinte.
+1051| Non hai nada que mostrar.
+1052| O último día non pode ser anterior ao primeiro.
+1053| Elixe dous anos como máximo.
+1054| Non se puido imprimir. Comproba que haxa unha impresora configurada ou gárdao como PDF.
+1055| O correo di {said}, pero o {date} é {day}.
+1056| Usar {date}
+1057| Outro programa cambiou o ficheiro de lembretes. Os seus cambios xa se mostran aquí.
+1058| Outro programa cambiou o ficheiro de lembretes e non se puido ler. Os teus lembretes consérvanse como estaban aquí.
+1059| A outra versión está no cartafol de copias de seguranza como {file}.
+1060| Outro programa cambiou este elemento mentres o tes aberto. Ao gardar substitúense os seus cambios.
+1061| Algo cambiou aquí e tamén noutro programa. Conservouse o cambio máis recente.
+1062| Cambiado aquí e noutro programa: o que non se conservou
+1063| Deste correo
+1064| Usar o texto do correo
+1065| Actualizar
+1066| Engadido aos teus lembretes
+1067| Os teus lembretes están actualizados
+1068| De {name}
+1069| Cambiado. Antes: {when}
+1070| Cambiaron os detalles.
+1071| Parece un que xa tes.
+1072| Xa está nos teus lembretes.
+1073| Xa tes unha versión máis recente.
+1074| Cancelado polo organizador. Non está nos teus lembretes.
+1075| Cancelado polo organizador: isto elimínao dos teus lembretes.
+1076| Esta data está cancelada: só se elimina esta data.
+1077| Cambiado polo organizador: {title}
+1078| Cancelado polo organizador: {title}
+1079| Preme aquí para velo e actualizar os teus lembretes.
+1080| Xa non está dispoñible. Ábreo de novo desde o correo.
+1081| Voo {n}
+1082| Tren {n}
+1083| Autobús {n}
+1084| Hotel: {name}
+1085| Restaurante: {name}
+1086| Coche de aluguer: {name}
+1087| Entrega: {name}
+1088| Factura: {name}
+1089| Número de reserva: {n}
+1090| Número de seguimento: {n}
+1091| Terminal {n}
+1092| Porta {n}
+1093| Hora local alí: {time}

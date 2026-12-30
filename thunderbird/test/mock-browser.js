@@ -41,6 +41,7 @@
   const onCompose = listeners('composeAction.onClicked');
   const onBeforeSend = listeners('compose.onBeforeSend');
   const onAfterSend = listeners('compose.onAfterSend');
+  const onNote = listeners('notifications.onClicked');
   const onNewMail = listeners('messages.onNewMailReceived');
   const onContact = { onCreated: listeners('contacts.onCreated'), onUpdated: listeners('contacts.onUpdated'), onDeleted: listeners('contacts.onDeleted') };
   const abs = (u) => new URL(u, location.origin).href;
@@ -62,6 +63,7 @@
     send: async (tabId, details, info) => { for (const r of onBeforeSend._fire({ id: tabId }, details)) await r; await Promise.all(onAfterSend._fire({ id: tabId }, info)); },
     newMail: (ids) => Promise.all(onNewMail._fire({ path: '/Inbox' }, { messages: ids.map((id) => ({ id })) })),
     addMessage: (id, part) => { state.msgs[id] = part; },
+    clickNote: (id) => Promise.all(onNote._fire(id)),
     contactChanged: () => onContact.onUpdated._fire({}),
     command: (name) => handlingInput(() => onCommand._fire(name)),
   };
@@ -111,7 +113,7 @@
       remove: (id) => { state.menus = state.menus.filter((m) => m.id !== id); return ok(); },
       onClicked: onMenu,
     },
-    notifications: { create: (id, o) => { state.notes.push(o); return ok(id); }, onClicked: listeners('notifications.onClicked') },
+    notifications: { create: (id, o) => { state.notes.push({ ...o, id }); return ok(id); }, onClicked: onNote },
     idle: { onStateChanged: listeners('idle.onStateChanged') },
     // the emails the runner offers (seed.messages: id → the MessagePart tree messages.getFull returns)
     messages: {
@@ -122,8 +124,9 @@
         list: async () => state.tags.slice(),
         create: async (key, tag, color) => { if (state.tags.some((x) => x.key === key)) throw new Error('exists'); state.tags.push({ key, tag, color }); },
       },
-      listAttachments: async () => [],
-      getAttachmentFile: async () => { throw new Error('none'); },
+      // (attachments: a test adds them to its message as { files: [{ name, contentType, text }] })
+      listAttachments: async (id) => ((state.msgs[id] || {}).files || []).map((f, i) => ({ name: f.name, contentType: f.contentType, size: f.text.length, partName: `1.${i + 2}` })),
+      getAttachmentFile: async (id, part) => { const f = ((state.msgs[id] || {}).files || [])[Number(part.split('.')[1]) - 2]; if (!f) throw new Error('none'); return new File([f.text], f.name, { type: f.contentType }); },
       onNewMailReceived: onNewMail,
     },
     composeAction: {

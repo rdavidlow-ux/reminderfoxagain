@@ -1038,3 +1038,57 @@
 1037| A beállításai, listái, mentett szűrői és naptár-feliratkozásai visszaállítása is
 1038| Mint a naptárban
 1039| Az egész napos események {time} órakor szólnak
+1040| Nyomtatás
+1041| Nyomtatás…
+1042| Mentés PDF-ként…
+1043| Nyomtatás vagy mentés PDF-ként (Alt+Shift+P)
+1044| A lista, ahogy látható ({name})
+1045| A naptár, ahogy látható ({name})
+1046| A kijelölt elem ({name})
+1047| Napirend napról napra
+1048| Ettől
+1049| Helyekkel és jegyzetekkel
+1050| PDF-hez a következő ablakban nyomtató helyett azt válassza.
+1051| Nincs mit megjeleníteni.
+1052| Az utolsó nap nem lehet az első előtt.
+1053| Legfeljebb két évet válasszon.
+1054| A nyomtatás nem sikerült. Ellenőrizze, hogy van-e beállított nyomtató, vagy mentse PDF-ként.
+1055| Az e-mailben {said} áll, de {date} {day}.
+1056| Legyen: {date}
+1057| Egy másik program módosította az emlékeztetők fájlját. A változásai most már itt láthatók.
+1058| Egy másik program módosította az emlékeztetők fájlját, és az nem olvasható. Az emlékeztetők úgy maradtak, ahogy itt voltak.
+1059| A másik változat a biztonsági mentések mappájában van: {file}.
+1060| Egy másik program módosította ezt az elemet, miközben Önnél nyitva van. A mentés felülírja a változásait.
+1061| Valami itt is és egy másik programban is megváltozott. Az újabb módosítás maradt meg.
+1062| Itt és egy másik programban is módosítva: ami nem maradt meg
+1063| Ebből az e-mailből
+1064| Inkább az e-mail szövege
+1065| Frissítés
+1066| Hozzáadva az emlékeztetőihez
+1067| Az emlékeztetői frissültek
+1068| Feladó: {name}
+1069| Megváltozott. Előtte: {when}
+1070| Megváltoztak a részletei.
+1071| Úgy tűnik, ilyen már van.
+1072| Már szerepel az emlékeztetői között.
+1073| Ennek már újabb változata van meg Önnél.
+1074| A szervező lemondta. Nincs az emlékeztetői között.
+1075| A szervező lemondta: ez törli az emlékeztetői közül.
+1076| Ez az időpont elmarad: csak ez az egy dátum törlődik.
+1077| A szervező módosította: {title}
+1078| A szervező lemondta: {title}
+1079| Kattintson ide a megtekintéshez és az emlékeztetők frissítéséhez.
+1080| Ez már nem érhető el. Nyissa meg újra az e-mailből.
+1081| Járat: {n}
+1082| Vonat: {n}
+1083| Busz: {n}
+1084| Szálloda: {name}
+1085| Étterem: {name}
+1086| Bérautó: {name}
+1087| Kézbesítés: {name}
+1088| Számla: {name}
+1089| Foglalási szám: {n}
+1090| Csomagkövetési szám: {n}
+1091| Terminál: {n}
+1092| Kapu: {n}
+1093| Ottani helyi idő: {time}

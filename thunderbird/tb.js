@@ -113,6 +113,69 @@
     const r = await RF().guard(window.rf.inviteSend(invUid, emails));
     if (r) dlg.close();
   });
+  // ---------------------------------------------------------------- "From this email" (0.9.9): the invitation or the
+  // bookings an email brings, exactly as its sender's calendar or shop wrote them. What is picked is taken over.
+  const T = (t, v) => window.RF.T(t, v);
+  const { fmt } = window.RF;
+  function whenOf(e) {
+    if (e.start == null) return T('No date');
+    const day = fmt.long(e.start); const sameDay = e.end && window.RF.dayKey(e.end) === window.RF.dayKey(e.start);
+    if (e.allDay) return e.endDate ? `${day} – ${fmt.long(window.RF.parseKey(e.endDate))}` : day;
+    return `${day}, ${fmt.time(e.start)}${e.end ? ` – ${sameDay ? '' : `${fmt.date(e.end)}, `}${fmt.time(e.end)}` : ''}`;
+  }
+  const STATES = {
+    same: 'Already in your reminders.', older: 'You already have a newer version of this.', gone: 'Cancelled by the organizer. It is not in your reminders.',
+    cancel: 'Cancelled by the organizer: this deletes it from your reminders.', cancelDate: 'This date is cancelled: only this date is deleted.',
+  };
+  const stateText = (e) => {
+    if (e.state === 'changed') return e.before && e.before.start != null && (e.before.start !== e.start || e.before.allDay !== e.allDay) ? T('Changed. Before: {when}', { when: whenOf(e.before) }) : T('Its details have changed.');
+    return e.state === 'new' ? (e.double ? T('Looks like one you already have.') : '') : T(STATES[e.state]);
+  };
+  const found = document.createElement('dialog');
+  found.id = 'tbFound';
+  found.setAttribute('aria-labelledby', 'tbFoundTitle');
+  document.body.appendChild(found);
+  window.rf.on('ui:found', async (p) => {
+    const { ask } = p;
+    if (!ask || !ask.events.length) return;
+    // the editor may be open with something typed in it
+    const ed = $('editor');
+    if (ed.open && !(await RF().leaveEditor())) return;
+    if (ed.open) ed.close();
+    if (found.open) found.close();
+    const can = (e) => ['new', 'changed', 'cancel', 'cancelDate'].includes(e.state);
+    const some = ask.events.some(can); const alone = ask.events.length === 1;
+    const rows = ask.events.map((e, i) => {
+      const state = stateText(e);
+      const lines = [e.repeatText, e.location, e.organizer && T('From {name}', { name: e.organizer })].filter(Boolean);
+      return `<label class="found-row${can(e) ? '' : ' off'}">${alone ? '' : `<input type="checkbox" class="chk" data-i="${i}"${can(e) && !e.double ? ' checked' : ''}${can(e) ? '' : ' disabled'}>`}` +
+        `<span><b translate="no">${esc(e.title || T('(no description)'))}</b><span translate="no">${esc(whenOf(e))}</span>${lines.map((l) => `<span class="note" translate="no">${esc(l)}</span>`).join('')}${state ? `<span class="found-state" translate="no">${esc(state)}</span>` : ''}</span></label>`;
+    }).join('');
+    const kinds = new Set(ask.events.filter(can).map((e) => e.state));
+    const word = kinds.size > 1 || kinds.has('changed') ? 'Update' : kinds.has('new') ? 'Add' : 'Delete';
+    window.RF.setHTML(found, '<form class="dlg small" method="dialog"><div class="dlg-head"><h2 id="tbFoundTitle">From this email</h2></div>' +
+      `<div class="dlg-body"><div class="found-list">${rows}</div></div>` +
+      `<div class="dlg-foot">${p.prefill ? '<button type="button" class="btn ghost" id="tbFoundText">Use the email\'s text instead</button>' : ''}<span class="spacer"></span>` +
+      (some ? `<button type="button" class="btn" id="tbFoundCancel">Cancel</button><button type="submit" class="btn ${word === 'Delete' ? 'danger' : 'primary'}" id="tbFoundGo">${word}</button>` : '<button type="button" class="btn primary" id="tbFoundCancel">Close</button>') +
+      '</div></form>');
+    $('tbFoundCancel').addEventListener('click', () => found.close());
+    if ($('tbFoundText')) $('tbFoundText').addEventListener('click', () => { found.close(); RF().openEditor({ kind: p.kind, date: p.date || undefined, prefill: p.prefill }); });
+    const picked = () => (alone ? ask.events.filter(can) : [...found.querySelectorAll('input[data-i]:checked')].map((x) => ask.events[Number(x.dataset.i)]));
+    const sync = () => { if ($('tbFoundGo')) $('tbFoundGo').disabled = !picked().length; };
+    found.onchange = sync; sync();
+    found.querySelector('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!some) { found.close(); return; }
+      const r = await RF().guard(window.rf.takeFound(ask.token, picked().map((x) => x.uid)));
+      if (!r) return;
+      found.close();
+      const uid = r.added.length + r.changed.length === 1 && !r.removed.length ? (r.added[0] || r.changed[0]) : null;
+      await RF().toastUndo(r.added.length && !r.changed.length && !r.removed.length ? 'Added to your reminders' : r.removed.length && !r.added.length && !r.changed.length ? 'Deleted' : 'Your reminders are updated',
+        uid && { label: T('Open'), fn: () => RF().openEditor({ uid }) });
+    });
+    found.showModal();
+    ($('tbFoundGo') || $('tbFoundCancel')).focus();
+  });
   window.RFTB = {
     openInvite: async (uid) => {
       invUid = uid;

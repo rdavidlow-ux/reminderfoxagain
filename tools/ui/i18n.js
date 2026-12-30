@@ -42,5 +42,8 @@ try {
   // nothing left in English on the Settings dialog's own tabs
   const tabs = [...document.querySelectorAll('#stTabs button')].map((b) => b.textContent.trim());
   check('settings tabs translated', tabs.includes('General') || tabs.includes('Display'), false);
+  $('settingsDlg').close(); window.__rfx.openPrint(); await sleep(400); // (0.9.9)
+  check('the print window has nothing in English', /as shown|day by day|With places|Save as|Cancel/.test($('printDlg').textContent.replace(/\([^)]*\)/g, '')) && $('printDlg').textContent, false);
+  $('printDlg').close(); $('settingsBtn').click(); await sleep(400);
   if (window.__chooseLanguage) { $('stLanguage').value = window.__chooseLanguage; $('stLanguage').dispatchEvent(new Event('change')); }
 } catch (e) { console.log(`E2E ERROR ${e.message}`); }

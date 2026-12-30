@@ -45,6 +45,9 @@ run one-date.js
 run several-alarms.js
 run undo.js
 run restore-settings.js
+run menu-keys.js
+run print.js
+run tb-mail.js
 run --alarm alarm-sub.js sub-alarms.js
 run --lang de own-names.js
 run --break damaged files-damaged.js

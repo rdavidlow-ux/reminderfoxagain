@@ -1038,3 +1038,57 @@
 1037| Recuperar también sus ajustes, listas, filtros guardados y suscripciones a calendarios
 1038| Como en el calendario
 1039| Los eventos de todo el día suenan a las {time}
+1040| Imprimir
+1041| Imprimir…
+1042| Guardar como PDF…
+1043| Imprimir o guardar como PDF (Alt+Shift+P)
+1044| La lista tal como se muestra ({name})
+1045| El calendario tal como se muestra ({name})
+1046| El elemento seleccionado ({name})
+1047| Una agenda, día a día
+1048| Desde
+1049| Con lugares y notas
+1050| Para obtener un PDF, elíjalo en lugar de una impresora en la ventana siguiente.
+1051| No hay nada que mostrar.
+1052| El último día no puede ser anterior al primero.
+1053| Elija dos años como máximo.
+1054| No se pudo imprimir. Compruebe que haya una impresora configurada o guárdelo como PDF.
+1055| El correo dice {said}, pero el {date} es {day}.
+1056| Usar {date}
+1057| Otro programa cambió el archivo de recordatorios. Sus cambios ya se muestran aquí.
+1058| Otro programa cambió el archivo de recordatorios y no se pudo leer. Sus recordatorios se conservan como estaban aquí.
+1059| La otra versión está en la carpeta de copias de seguridad como {file}.
+1060| Otro programa cambió este elemento mientras lo tiene abierto. Al guardar se reemplazan sus cambios.
+1061| Algo se cambió aquí y también en otro programa. Se conservó el cambio más reciente.
+1062| Cambiado aquí y en otro programa: lo que no se conservó
+1063| De este correo
+1064| Usar el texto del correo
+1065| Actualizar
+1066| Añadido a sus recordatorios
+1067| Sus recordatorios están actualizados
+1068| De {name}
+1069| Cambiado. Antes: {when}
+1070| Han cambiado los detalles.
+1071| Parece uno que ya tiene.
+1072| Ya está en sus recordatorios.
+1073| Ya tiene una versión más reciente.
+1074| Cancelado por el organizador. No está en sus recordatorios.
+1075| Cancelado por el organizador: esto lo elimina de sus recordatorios.
+1076| Esta fecha se ha cancelado: solo se elimina esta fecha.
+1077| Cambiado por el organizador: {title}
+1078| Cancelado por el organizador: {title}
+1079| Haga clic aquí para verlo y actualizar sus recordatorios.
+1080| Ya no está disponible. Ábralo de nuevo desde el correo.
+1081| Vuelo {n}
+1082| Tren {n}
+1083| Autobús {n}
+1084| Hotel: {name}
+1085| Restaurante: {name}
+1086| Coche de alquiler: {name}
+1087| Entrega: {name}
+1088| Factura: {name}
+1089| Número de reserva: {n}
+1090| Número de seguimiento: {n}
+1091| Terminal {n}
+1092| Puerta {n}
+1093| Hora local allí: {time}

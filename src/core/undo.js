@@ -26,6 +26,7 @@ const STEPS = {
   'categories:rename': (from, to) => ({ what: word(to) ? 'Rename category' : 'Delete', title: word(from), uids: null }),
   'ics:importPaths': () => ({ what: 'Import', title: '', uids: null }),
   'ics:importPath': () => ({ what: 'Import', title: '', uids: null }),
+  'mail:take': () => ({ what: 'Import', title: '', uids: null }), // from an email (0.9.9)
   // Done in the alarm window
   'alarm:complete': (key) => { const { uid } = keyParts(key); return uid.startsWith('quick') ? null : { what: 'Completed', uids: [uid] }; },
 };

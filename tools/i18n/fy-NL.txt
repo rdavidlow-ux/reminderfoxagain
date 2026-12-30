@@ -1038,3 +1038,57 @@
 1037| Ek de ynstellingen, listen, bewarre filters en aginda-abonneminten derút weromsette
 1038| Lykas yn de aginda
 1039| Barrens dy't de hiele dei duorje, geane ôf om {time}
+1040| Ofdrukke
+1041| Ofdrukke…
+1042| As PDF bewarje…
+1043| Ofdrukke of as PDF bewarje (Alt+Shift+P)
+1044| De list lykas werjûn ({name})
+1045| De aginda lykas werjûn ({name})
+1046| It selektearre item ({name})
+1047| In aginda, dei foar dei
+1048| Fan
+1049| Mei plakken en notysjes
+1050| Foar in PDF kieze jo dy yn it folgjende finster ynstee fan in printer.
+1051| Neat om te toanen.
+1052| De lêste dei mei net foar de earste lizze.
+1053| Kies op syn heechst twa jier.
+1054| It ofdrukken is mislearre. Sjoch oft der in printer ynsteld is, of bewarje it as PDF.
+1055| Yn it e-mailberjocht stiet {said}, mar {date} is in {day}.
+1056| {date} brûke
+1057| In oar programma hat jo oantinkerbestân wizige. De wizigingen wurde no hjir toand.
+1058| In oar programma hat jo oantinkerbestân wizige, en it koe net lêzen wurde. Jo oantinkers bliuwe sa't se hjir wiene.
+1059| De oare ferzje stiet yn de map mei reservekopyen as {file}.
+1060| In oar programma hat dit item wizige wylst jo it iepen hawwe. Bewarje ferfangt dy wizigingen.
+1061| Der is hjir en troch in oar programma wat wizige. De nijste wiziging is bewarre.
+1062| Hjir en troch in oar programma wizige: wat net bewarre is
+1063| Ut dit e-mailberjocht
+1064| Leaver de tekst fan it e-mailberjocht brûke
+1065| Bywurkje
+1066| Oan jo oantinkers tafoege
+1067| Jo oantinkers binne bywurke
+1068| Fan {name}
+1069| Wizige. Earder: {when}
+1070| De details binne feroare.
+1071| Liket op ien dy't jo al hawwe.
+1072| Stiet al yn jo oantinkers.
+1073| Jo hawwe hjir al in nijere ferzje fan.
+1074| Ofsein troch de organisator. It stiet net yn jo oantinkers.
+1075| Ofsein troch de organisator: hjirmei wurdt it út jo oantinkers fuortsmiten.
+1076| Dizze datum is ofsein: allinnich dizze datum wurdt fuortsmiten.
+1077| Wizige troch de organisator: {title}
+1078| Ofsein troch de organisator: {title}
+1079| Klik hjir om it te besjen en jo oantinkers by te wurkjen.
+1080| Dit is net mear beskikber. Iepenje it op 'e nij út it e-mailberjocht.
+1081| Flecht {n}
+1082| Trein {n}
+1083| Bus {n}
+1084| Hotel: {name}
+1085| Restaurant: {name}
+1086| Hierauto: {name}
+1087| Besoarging: {name}
+1088| Rekken: {name}
+1089| Reservearringsnûmer: {n}
+1090| Folchnûmer: {n}
+1091| Terminal {n}
+1092| Gate {n}
+1093| Pleatslike tiid dêr: {time}

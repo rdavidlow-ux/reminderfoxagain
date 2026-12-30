@@ -23,7 +23,7 @@ function parseStore(Store, text) {
   try { return new Store(text); } catch (e) { return null; }
 }
 
-// → { state (null: none yet), store, archive, archiveBroken, notes,
+// → { state (null: none yet), store, text (reminders.ics as it was read), archive, archiveBroken, notes,
 //     stateBad, storeBad: the file on disk is damaged; recovered: a copy from backups/ is used instead of it }
 async function openFiles({ files, Store }) {
   const list = await files.list();
@@ -36,7 +36,7 @@ async function openFiles({ files, Store }) {
     if (!names.has(keep)) await files.copy(name, keep);
     return keep;
   }
-  const out = { state: null, store: null, archive: new Store(''), archiveBroken: false, stateBad: false, storeBad: false, recovered: { state: false, store: false }, notes: [] };
+  const out = { state: null, store: null, text: null, archive: new Store(''), archiveBroken: false, stateBad: false, storeBad: false, recovered: { state: false, store: false }, notes: [] };
   // all three are read before anything is decided or written
   const texts = {};
   for (const name of ['state.json', 'reminders.ics', 'archive.ics']) texts[name] = await files.read(name);
@@ -58,6 +58,7 @@ async function openFiles({ files, Store }) {
     }
   }
 
+  out.text = texts['reminders.ics'];
   if (texts['reminders.ics'] == null) out.store = new Store('');
   else {
     out.store = parseStore(Store, texts['reminders.ics']);

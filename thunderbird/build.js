@@ -22,13 +22,15 @@ fs.rmSync(OUT, { recursive: true, force: true });
 // ------------------------------------------------------------ host.js: the core, the store, ical.js and i18n in one file
 // A small CommonJS loader: each module gets module/exports/require; require maps the few names the modules use.
 const MODULES = {
-  core: { file: 'src/host/core.js', req: { '../core/store': 'store', '../ui/i18n.js': 'i18n', './maildate': 'maildate', '../core/alarmlist': 'alarmlist', '../core/subscriptions': 'subscriptions', '../core/startup': 'startup', '../core/settingsfile': 'settingsfile', '../core/undo': 'undo' } },
+  core: { file: 'src/host/core.js', req: { '../core/store': 'store', '../ui/i18n.js': 'i18n', './maildate': 'maildate', './invites': 'invites', './bookings': 'bookings', '../core/alarmlist': 'alarmlist', '../core/subscriptions': 'subscriptions', '../core/startup': 'startup', '../core/settingsfile': 'settingsfile', '../core/undo': 'undo' } },
   undo: { file: 'src/core/undo.js', req: { './alarmlist': 'alarmlist' } },
   settingsfile: { file: 'src/core/settingsfile.js', req: { './subscriptions': 'subscriptions' } },
   startup: { file: 'src/core/startup.js', req: {} },
   alarmlist: { file: 'src/core/alarmlist.js', req: {} },
   subscriptions: { file: 'src/core/subscriptions.js', req: { './store': 'store' } },
   maildate: { file: 'src/host/maildate.js', req: {} },
+  invites: { file: 'src/host/invites.js', req: {} },
+  bookings: { file: 'src/host/bookings.js', req: {} },
   store: { file: 'src/core/store.js', req: { crypto: 'crypto', 'ical.js': 'ical', './alarmlist': 'alarmlist', './zones': 'zones' } },
   zones: { file: 'src/core/zones.js', req: { 'ical.js': 'ical' } },
   i18n: { file: 'src/ui/i18n.js', req: {} },

@@ -21,6 +21,7 @@
   const fMonth = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
   const fMonthName = new Intl.DateTimeFormat(LOCALE, { month: 'long' });
   const fLong = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const fLongNoDay = new Intl.DateTimeFormat(LOCALE, { month: 'long', day: 'numeric', year: 'numeric' });
   const fNarrow = new Intl.DateTimeFormat(LOCALE, { weekday: 'narrow' });
   const fRel = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', month: 'short', day: 'numeric' });
 
@@ -48,6 +49,7 @@
     month: (d) => fMonth.format(asDate(d)),
     monthName: (d) => fMonthName.format(asDate(d)),
     long: (d) => fLong.format(asDate(d)),
+    monthDayYear: (d) => fLongNoDay.format(asDate(d)),
     dateTime: (d) => `${fmt.date(d)}, ${fmt.time(d)}`,
     relDay(d) {
       const k = dayKey(asDate(d));

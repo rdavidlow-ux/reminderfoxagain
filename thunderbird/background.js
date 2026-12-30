@@ -157,12 +157,15 @@
     const sel = info.selectedMessages && info.selectedMessages.messages;
     const msg = sel && sel.length ? sel[0] : null;
     if (!msg) return;
-    let body = '';
-    try { body = textOf(await browser.messages.getFull(msg.id)); } catch (e) { /* the subject alone */ }
+    let body = ''; let calendars = []; let data = [];
+    try {
+      const full = await browser.messages.getFull(msg.id);
+      body = textOf(full); data = schemaOf(full); calendars = await calendarsOf(msg.id, full);
+    } catch (e) { /* the subject alone */ }
     const date = msg.date instanceof Date ? msg.date.getTime() : Number(new Date(msg.date)) || Date.now();
-    const p = await host.call('mail:reminder', [{ subject: msg.subject || '', date, body, messageId: msg.headerMessageId || '' }, kind]);
+    const p = await host.call('mail:reminder', [{ subject: msg.subject || '', date, body, calendars, data, messageId: msg.headerMessageId || '' }, kind]);
     await showMain();
-    emit('ui:new', p, 'main');
+    emit(p.ask ? 'ui:found' : 'ui:new', p, 'main');
   }
   // open the email an item came from, by its Message-ID, in a Thunderbird tab (any account it is in)
   async function openEmail(messageId) {
@@ -172,6 +175,48 @@
     } catch (e) {
       throw new Error('The email this came from was not found. It may have been deleted, or it is in an account that is not set up in this Thunderbird.');
     }
+  }
+  // the calendar files an email brings: in it, or attached
+  async function calendarsOf(id, full) {
+    const texts = calendarParts(full);
+    if (!texts.length && browser.messages.listAttachments) {
+      for (const a of (await browser.messages.listAttachments(id)).slice(0, 20)) {
+        if ((/calendar/i.test(a.contentType || '') || /\.ics$/i.test(a.name || '')) && !(a.size > 2 * 1024 * 1024)) texts.push(await (await browser.messages.getAttachmentFile(id, a.partName)).text());
+      }
+    }
+    return texts;
+  }
+  // the booking details for programs in an email's HTML (schema.org): JSON-LD, and microdata in the same form
+  function schemaOf(part) {
+    const html = [];
+    (function walk(p) { if (!p) return; if (p.body && /^text\/html/i.test(p.contentType || '')) html.push(p.body); for (const c of p.parts || []) walk(c); }(part));
+    const all = html.join('\n');
+    if (!/schema\.org/i.test(all)) return [];
+    const doc = new DOMParser().parseFromString(all, 'text/html');
+    const out = [];
+    for (const el of [...doc.querySelectorAll('script[type="application/ld+json" i]')].slice(0, 20)) {
+      try { out.push(JSON.parse(el.textContent.replace(/^\s*(?:<!--|\/\/<!\[CDATA\[)|(?:-->|\/\/\]\]>)\s*$/g, ''))); } catch (e) { /* not readable */ }
+    }
+    const value = (el) => {
+      if (el.hasAttribute('itemscope')) return item(el);
+      const v = el.getAttribute('content') || el.getAttribute('datetime') || el.getAttribute('href') || el.getAttribute('src');
+      return v != null ? v : el.textContent;
+    };
+    let left = 2000; // (an email can't keep this busy)
+    function item(el) {
+      const o = { '@type': (el.getAttribute('itemtype') || '').trim().split(/\s+/)[0] };
+      (function walk(node) {
+        for (const c of node.children) {
+          if (left-- <= 0) return;
+          const names = (c.getAttribute('itemprop') || '').trim().split(/\s+/).filter(Boolean);
+          if (names.length) { const v = value(c); for (const n of names) if (n !== '__proto__' && !(n in o)) o[n] = v; }
+          if (!c.hasAttribute('itemscope')) walk(c);
+        }
+      }(el));
+      return o;
+    }
+    for (const el of doc.querySelectorAll('[itemscope]:not([itemprop])')) out.push(item(el));
+    return out;
   }
   // the readable text of a message: its plain-text parts, else its HTML parts without the markup
   function textOf(part) {
@@ -193,10 +238,10 @@
   ACTION.onClicked.addListener(() => showMain());
 
   // ---------------------------------------------------------------- notifications, links, language
-  function notify(title, body) {
-    browser.notifications.create('rf-alarm', { type: 'basic', title: String(title), message: String(body), iconUrl: browser.runtime.getURL('assets/icon.png') }).catch(() => {});
+  function notify(title, body, id = 'rf-alarm') {
+    browser.notifications.create(id, { type: 'basic', title: String(title), message: String(body), iconUrl: browser.runtime.getURL('assets/icon.png') }).catch(() => {});
   }
-  browser.notifications.onClicked.addListener((id) => { if (id === 'rf-alarm' && popups.alarm != null) browser.windows.update(popups.alarm, { focused: true, state: 'normal' }).catch(() => {}); });
+  browser.notifications.onClicked.addListener((id) => { if (/^rf-invite-/.test(id)) openIncoming(id); else if (id === 'rf-alarm' && popups.alarm != null) browser.windows.update(popups.alarm, { focused: true, state: 'normal' }).catch(() => {}); });
   function openUrl(url) {
     // Thunderbird opens web links in the system browser
     if (browser.windows.openDefaultBrowser) browser.windows.openDefaultBrowser(url).catch(() => {});
@@ -475,7 +520,18 @@
     }
   }
 
-  // 6. replies to invitations: new mail with a calendar reply (METHOD:REPLY) records the answer on the item
+  // 6. replies to invitations: new mail with a calendar reply (METHOD:REPLY) records the answer on the item. An
+  // invitation in new mail that changes or cancels an item you have is told (0.9.9): a click shows it, and nothing is
+  // changed until you say so.
+  const incoming = new Map(); let incomingNo = 0;
+  async function openIncoming(id) {
+    const x = incoming.get(id);
+    incoming.delete(id);
+    const p = x && await host.call('mail:invitation', [x.texts, x.messageId]).catch(() => null);
+    if (!p) return;
+    await showMain();
+    emit('ui:found', p, 'main');
+  }
   function calendarParts(part, out = []) {
     if (!part) return out;
     if (/^text\/calendar/i.test(part.contentType || '') && part.body) out.push(part.body);
@@ -487,13 +543,15 @@
       await started;
       for (const m of (list && list.messages) || []) {
         try {
-          const texts = calendarParts(await browser.messages.getFull(m.id));
-          if (!texts.length && browser.messages.listAttachments) {
-            for (const a of await browser.messages.listAttachments(m.id)) {
-              if (/calendar/i.test(a.contentType || '') || /\.ics$/i.test(a.name || '')) texts.push(await (await browser.messages.getAttachmentFile(m.id, a.partName)).text());
-            }
-          }
+          const texts = await calendarsOf(m.id, await browser.messages.getFull(m.id));
           for (const x of texts) if (/METHOD:REPLY/i.test(x)) await host.call('mail:reply', [x]);
+          const told = texts.length ? await host.call('mail:incoming', [texts]) : null;
+          if (told) {
+            const id = `rf-invite-${++incomingNo}`;
+            incoming.set(id, { texts, messageId: m.headerMessageId ? `<${String(m.headerMessageId).replace(/^<|>$/g, '')}>` : '' });
+            if (incoming.size > 20) incoming.delete(incoming.keys().next().value);
+            notify(told.title, told.body, id);
+          }
         } catch (e) { console.error('reply', e); }
       }
     });

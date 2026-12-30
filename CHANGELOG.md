@@ -3,6 +3,45 @@
 Every ReminderFoxAgain release, newest first. Release files are on the
 [Releases](https://github.com/rdavidlow-ux/reminderfoxagain/releases) page.
 
+## 0.9.9 — print and PDF, invitations and bookings read exactly, and changes by other programs
+
+New, in the add-on and the desktop app:
+
+- **Print, or save as PDF.** `🖨 Print` in the status bar, Ctrl+P or Alt+Shift+P: the list or the calendar as it is shown,
+  the selected item with everything about it, or an agenda, day by day, for the days you choose; with places and notes or
+  without. The desktop app has a button that saves a PDF; in Thunderbird, choose the PDF in place of a printer in its print
+  window.
+- **The right-click menu by keyboard.** The Menu key or Shift+F10 opens it for the selected item; the arrow keys, Home, End
+  or a first letter move in it, Enter chooses, Escape closes it. Copy to a list, Send by email and the rest no longer need
+  a mouse.
+
+New in the Thunderbird add-on:
+
+- **Invitations are read exactly.** "Add reminder…" on an email with a calendar file (in it or attached) shows what it says
+  — the event, its time in your time zone, place and organizer — and adds it when you say so, repeats included. An email
+  that changes or cancels something you have finds that reminder: you see what it was, and Update or Delete does it. Your
+  alarms, categories and star stay as you set them. New mail that changes or cancels something you have shows a
+  notification; nothing is changed until you say so.
+- **Booking emails are read exactly** when the shop, airline or hotel puts the details in them for programs, as many do:
+  flights, trains, buses, hotels, restaurants, rental cars, events, deliveries and bills, with place, reservation number
+  and end. With several, such as the flights there and back, you pick which ones to add.
+- **A weekday that isn't the date's is said.** An email with "Saturday, November 26, 2026", which is a Thursday, opens the
+  editor with a note and a button for the Saturday nearest to it.
+
+New in the desktop app:
+
+- **Changes by another program are taken in.** When a calendar program, a text editor or a sync tool changes your
+  reminders file while the app is open, the app now shows those changes, within 15 seconds or as soon as you use it. Until
+  now its next save wrote over them. When the same item was changed in both places, the newer change is kept and the other
+  goes to the backups folder. A file that can't be read is set aside there, and your reminders stay as they were.
+
+Fixes:
+
+- A new reminder that opens with a time (from an email, or an hour picked in the Day view) had its alarm at that time
+  instead of your usual alarm before it.
+- An email that mentions a day just past without its year ("thanks for coming on Saturday, December 5") no longer gives
+  next year's date.
+
 ## 0.9.8 — undo, one date of a repeating reminder, and several alarms
 
 New, in the add-on and the desktop app:

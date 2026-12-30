@@ -1038,3 +1038,57 @@
 1037| Recupera anche le sue impostazioni, gli elenchi, i filtri salvati e i calendari sottoscritti
 1038| Come nel calendario
 1039| Gli eventi che durano tutto il giorno suonano alle {time}
+1040| Stampa
+1041| Stampa…
+1042| Salva come PDF…
+1043| Stampa o salva come PDF (Alt+Shift+P)
+1044| L'elenco come mostrato ({name})
+1045| Il calendario come mostrato ({name})
+1046| L'elemento selezionato ({name})
+1047| Un'agenda, giorno per giorno
+1048| Dal
+1049| Con luoghi e note
+1050| Per un PDF, sceglilo al posto di una stampante nella finestra successiva.
+1051| Niente da mostrare.
+1052| L'ultimo giorno non può precedere il primo.
+1053| Scegli al massimo due anni.
+1054| Stampa non riuscita. Controlla che una stampante sia configurata oppure salva come PDF.
+1055| L'email dice {said}, ma il {date} è {day}.
+1056| Usa {date}
+1057| Un altro programma ha modificato il file dei promemoria. Le sue modifiche ora sono mostrate qui.
+1058| Un altro programma ha modificato il file dei promemoria e non è stato possibile leggerlo. I tuoi promemoria restano com'erano qui.
+1059| L'altra versione è nella cartella dei backup come {file}.
+1060| Un altro programma ha modificato questo elemento mentre lo hai aperto. Il salvataggio sostituisce le sue modifiche.
+1061| Qualcosa è stato modificato qui e da un altro programma. È stata mantenuta la modifica più recente.
+1062| Modificato qui e da un altro programma: ciò che non è stato mantenuto
+1063| Da questa email
+1064| Usa invece il testo dell'email
+1065| Aggiorna
+1066| Aggiunto ai tuoi promemoria
+1067| I tuoi promemoria sono aggiornati
+1068| Da {name}
+1069| Modificato. Prima: {when}
+1070| I dettagli sono cambiati.
+1071| Sembra uno che hai già.
+1072| Già nei tuoi promemoria.
+1073| Ne hai già una versione più recente.
+1074| Annullato dall'organizzatore. Non è nei tuoi promemoria.
+1075| Annullato dall'organizzatore: questo lo elimina dai tuoi promemoria.
+1076| Questa data è annullata: viene eliminata solo questa data.
+1077| Modificato dall'organizzatore: {title}
+1078| Annullato dall'organizzatore: {title}
+1079| Fai clic qui per vederlo e aggiornare i tuoi promemoria.
+1080| Non è più disponibile. Aprilo di nuovo dall'email.
+1081| Volo {n}
+1082| Treno {n}
+1083| Autobus {n}
+1084| Hotel: {name}
+1085| Ristorante: {name}
+1086| Auto a noleggio: {name}
+1087| Consegna: {name}
+1088| Bolletta: {name}
+1089| Numero di prenotazione: {n}
+1090| Numero di tracciamento: {n}
+1091| Terminal {n}
+1092| Gate {n}
+1093| Ora locale lì: {time}

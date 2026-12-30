@@ -1038,3 +1038,57 @@
 1037| Auch die Einstellungen, Listen, gespeicherten Filter und Kalenderabonnements daraus zurückholen
 1038| Wie im Kalender
 1039| Ganztägige Termine klingeln um {time}
+1040| Drucken
+1041| Drucken…
+1042| Als PDF speichern…
+1043| Drucken oder als PDF speichern (Alt+Shift+P)
+1044| Die Liste wie angezeigt ({name})
+1045| Der Kalender wie angezeigt ({name})
+1046| Der ausgewählte Eintrag ({name})
+1047| Eine Agenda, Tag für Tag
+1048| Von
+1049| Mit Orten und Notizen
+1050| Für ein PDF wählen Sie es im nächsten Fenster anstelle eines Druckers.
+1051| Nichts anzuzeigen.
+1052| Der letzte Tag darf nicht vor dem ersten liegen.
+1053| Bitte wählen Sie höchstens zwei Jahre.
+1054| Das Drucken ist fehlgeschlagen. Prüfen Sie, ob ein Drucker eingerichtet ist, oder speichern Sie als PDF.
+1055| In der E-Mail steht {said}, aber der {date} ist ein {day}.
+1056| {date} verwenden
+1057| Ein anderes Programm hat Ihre Erinnerungsdatei geändert. Die Änderungen werden jetzt hier angezeigt.
+1058| Ein anderes Programm hat Ihre Erinnerungsdatei geändert, und sie konnte nicht gelesen werden. Ihre Erinnerungen bleiben, wie sie hier waren.
+1059| Die andere Fassung liegt als {file} im Sicherungsordner.
+1060| Ein anderes Programm hat diesen Eintrag geändert, während Sie ihn geöffnet haben. Speichern ersetzt dessen Änderungen.
+1061| Etwas wurde hier und von einem anderen Programm geändert. Die neuere Änderung wurde behalten.
+1062| Hier und von einem anderen Programm geändert: was nicht behalten wurde
+1063| Aus dieser E-Mail
+1064| Stattdessen den Text der E-Mail verwenden
+1065| Aktualisieren
+1066| Zu Ihren Erinnerungen hinzugefügt
+1067| Ihre Erinnerungen sind aktualisiert
+1068| Von {name}
+1069| Geändert. Vorher: {when}
+1070| Die Einzelheiten haben sich geändert.
+1071| Sieht aus wie etwas, das Sie schon haben.
+1072| Bereits in Ihren Erinnerungen.
+1073| Sie haben davon bereits eine neuere Fassung.
+1074| Vom Organisator abgesagt. Nicht in Ihren Erinnerungen.
+1075| Vom Organisator abgesagt: Dies löscht den Termin aus Ihren Erinnerungen.
+1076| Dieser Termin ist abgesagt: Nur dieses Datum wird gelöscht.
+1077| Vom Organisator geändert: {title}
+1078| Vom Organisator abgesagt: {title}
+1079| Klicken Sie hier, um es anzusehen und Ihre Erinnerungen zu aktualisieren.
+1080| Das ist nicht mehr verfügbar. Öffnen Sie es erneut aus der E-Mail.
+1081| Flug {n}
+1082| Zug {n}
+1083| Bus {n}
+1084| Hotel: {name}
+1085| Restaurant: {name}
+1086| Mietwagen: {name}
+1087| Lieferung: {name}
+1088| Rechnung: {name}
+1089| Buchungsnummer: {n}
+1090| Sendungsnummer: {n}
+1091| Terminal {n}
+1092| Gate {n}
+1093| Ortszeit dort: {time}
