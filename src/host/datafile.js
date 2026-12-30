@@ -19,11 +19,13 @@ function createDataFile({ file, Store, getStore, setStore, before, keep, stamp, 
   const sign = () => { try { const st = fs.statSync(file); return `${st.mtimeMs} ${st.size}`; } catch (e) { return e.code === 'ENOENT' ? 'none' : null; } };
 
   // what the store was read from
-  function opened(text) { known = text; seen = text == null ? 'none' : null; missing = null; }
+  let ready = false; // before the app has read the file there is nothing to compare with
+  function opened(text) { ready = true; known = text; seen = text == null ? 'none' : null; missing = null; }
 
   // Has another program changed the file? Then its changes are taken in. mine: the store has changes that aren't in the
   // file. → null, or { uids, came, went, changed, twice (names of the copies kept), damaged (idem) }
   function look(mine) {
+    if (!ready) return null;
     const at = sign();
     if (at == null || at === seen) { missing = null; return null; }
     if (at === 'none') { if (missing == null) missing = now(); return null; } // removed, or being replaced just now

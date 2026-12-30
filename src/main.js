@@ -165,7 +165,7 @@ const dataFile = createDataFile({
 });
 function writeData() {
   let other = null;
-  try { other = dataFile.write(); damaged.delete(DATA_FILE); saved('data'); } catch (e) { saved('data', e); }
+  try { other = dataFile.look(true); dataFile.write(); damaged.delete(DATA_FILE); saved('data'); } catch (e) { saved('data', e); }
   if (other) tellOutside(other);
 }
 // Another program's changes are taken in before anything here is changed, when the window comes to the front, and with
