@@ -128,14 +128,22 @@
   }
   function tooltip(text) { ACTION.setTitle({ title: String(text).slice(0, 500) }).catch(() => {}); }
   let menuIds = [];
-  async function menu(items) {
+  // one after the other: two at the same time would make the items twice (0.9.10)
+  let menuWork = Promise.resolve(); let menuNow = '';
+  function menu(items) {
+    const same = JSON.stringify(items);
+    if (same === menuNow) return;
+    menuNow = same;
+    menuWork = menuWork.then(() => makeMenu(items)).catch((e) => console.error('menu', e));
+  }
+  async function makeMenu(items) {
     for (const id of menuIds) await browser.menus.remove(id).catch(() => {});
     menuIds = [];
     let n = 0;
     for (const it of items) {
       const id = it.type === 'separator' ? `sep-${n++}` : `rf-${it.id}`;
       const icons = it.contexts ? { 16: 'assets/tb/icon-16.png', 32: 'assets/tb/icon-32.png' } : undefined;
-      browser.menus.create({ id, type: it.type === 'separator' ? 'separator' : 'normal', title: it.title || '', contexts: it.contexts || ['browser_action'], ...(icons ? { icons } : {}), ...(it.targetUrlPatterns ? { targetUrlPatterns: it.targetUrlPatterns } : {}) });
+      browser.menus.create({ id, type: it.type || 'normal', ...(it.type === 'radio' ? { checked: it.id === 'cmp-off' } : {}), ...(it.visible === false ? { visible: false } : {}), title: it.title || '', contexts: it.contexts || ['browser_action'], ...(icons && it.type !== 'radio' ? { icons } : {}), ...(it.targetUrlPatterns ? { targetUrlPatterns: it.targetUrlPatterns } : {}) });
       menuIds.push(id);
     }
   }
@@ -146,6 +154,8 @@
     else if (id === 'rf-sel-reminder') reminderFromSelection(info, tab, 'event');
     else if (id === 'rf-sel-todo') reminderFromSelection(info, tab, 'todo');
     else if (id === 'rf-link-ics') importLink(info);
+    else if (id === 'rf-mail-wait') waitForReply(info);
+    else if (id.startsWith('rf-cmp-')) chooseCompose(tab, id.slice(7));
     else if (id.startsWith('rf-')) host.menuClick(id.slice(3));
   });
 
@@ -166,6 +176,16 @@
     const p = await host.call('mail:reminder', [{ subject: msg.subject || '', date, body, calendars, data, messageId: msg.headerMessageId || '' }, kind]);
     await showMain();
     emit(p.ask ? 'ui:found' : 'ui:new', p, 'main');
+  }
+  // "Remind me if nobody replies…" on an email the person has sent: the editor opens with it, three days after it was sent
+  async function waitForReply(info) {
+    const sel = info.selectedMessages && info.selectedMessages.messages;
+    const msg = sel && sel.length ? sel[0] : null;
+    if (!msg) return;
+    const people = [...(msg.recipients || []), ...(msg.ccList || [])];
+    const p = await host.call('mail:wait', [{ subject: msg.subject || '', to: addressesOf(people), names: people, date: Number(new Date(msg.date)) || Date.now(), messageId: msg.headerMessageId || '' }]);
+    await showMain();
+    emit('ui:new', p, 'main');
   }
   // open the email an item came from, by its Message-ID, in a Thunderbird tab (any account it is in)
   async function openEmail(messageId) {
@@ -232,6 +252,7 @@
     const doc = new DOMParser().parseFromString(html.join('\n'), 'text/html');
     for (const el of doc.querySelectorAll('script, style')) el.remove();
     for (const el of doc.querySelectorAll('br, p, div, li, tr, h1, h2, h3, blockquote')) el.append('\n');
+    for (const el of doc.querySelectorAll('td, th')) el.append(' '); // "Due date" and the date beside it are two cells
     for (const q of doc.querySelectorAll('blockquote[type="cite"]')) q.remove(); // quoted replies
     return doc.body ? doc.body.textContent : '';
   }
@@ -262,7 +283,7 @@
     const info = await browser.runtime.getPlatformInfo().catch(() => ({ os: 'win' }));
     host = RFHost.createHost({
       platform: 'thunderbird', os: OS[info.os] || 'linux', version: RF_VERSION, dataLabel: DATA_LABEL,
-      files, emit, windows, notify, badge, tooltip, menu, openUrl, loadDict, languageChanged, openEmail,
+      files, emit, windows, notify, badge, tooltip, menu, openUrl, loadDict, languageChanged, openEmail, findReply,
       onSettings: (settings, patch) => onSettings(settings, patch),
       // calendar subscriptions: read with the permission asked for that site when subscribing
       fetchText: async (url) => {
@@ -392,21 +413,49 @@
     },
   };
 
-  // 1. Send++: "Remind me" in the compose window; after the email is sent, the editor opens for a reminder linked to it
-  const remindTabs = new Set(); const pendingSend = new Map();
-  if (browser.composeAction) {
-    browser.composeAction.onClicked.addListener((tab) => {
-      const on = !remindTabs.has(tab.id);
-      if (on) remindTabs.add(tab.id); else remindTabs.delete(tab.id);
-      browser.composeAction.setBadgeText({ tabId: tab.id, text: on ? '✓' : '' }).catch(() => {});
-      browser.composeAction.setBadgeBackgroundColor({ tabId: tab.id, color: '#e26e26' }).catch(() => {});
+  // 1. Send++: "Remind me" in the compose window, a menu. After the email is sent, the editor opens for a reminder linked to
+  // it; or a reminder is made that is there in so many days if nobody replies (0.9.10)
+  const remindTabs = new Map(); // tab → 'after', or a number of days
+  const pendingSend = new Map();
+  const COMPOSE = ['off', 'after', '1', '2', '3', '7', '14'];
+  function chooseCompose(tab, what) {
+    if (!tab) return;
+    if (what === 'off') remindTabs.delete(tab.id); else remindTabs.set(tab.id, what === 'after' ? what : Number(what));
+    if (!browser.composeAction) return;
+    browser.composeAction.setBadgeText({ tabId: tab.id, text: what === 'off' ? '' : '✓' }).catch(() => {});
+    browser.composeAction.setBadgeBackgroundColor({ tabId: tab.id, color: '#e26e26' }).catch(() => {});
+  }
+  if (browser.composeAction) started.then(() => titleCompose());
+  // the menus as they are for this window, and for this email: one the person has sent has "Remind me if nobody replies…"
+  if (browser.menus.onShown) {
+    browser.menus.onShown.addListener(async (info, tab) => {
+      const on = info.contexts || [];
+      if (on.includes('compose_action_menu')) {
+        const now = String((tab && remindTabs.get(tab.id)) || 'off');
+        await Promise.all(COMPOSE.map((x) => browser.menus.update(`rf-cmp-${x}`, { checked: x === now }).catch(() => {})));
+        browser.menus.refresh();
+      } else if (on.includes('message_list')) {
+        const m = info.selectedMessages && info.selectedMessages.messages && info.selectedMessages.messages[0];
+        const mine = !!m && (await myAddresses()).has(addressesOf([m.author])[0]);
+        await browser.menus.update('rf-mail-wait', { visible: mine }).catch(() => {});
+        browser.menus.refresh();
+      }
     });
-    started.then(() => titleCompose());
+  }
+  // the address in "Ana Lima <ana@example.com>", for each (a contact or a list of the address book has none here)
+  const addressesOf = (people) => people.map((x) => (typeof x === 'string' ? (/<([^<>\s]+@[^<>\s]+)>\s*$/.exec(x) || /^\s*([^<>\s]+@[^<>\s]+)\s*$/.exec(x) || [])[1] : null)).filter(Boolean).map((x) => x.toLowerCase());
+  let mine = null; let mineAt = 0;
+  async function myAddresses() {
+    if (!mine || Date.now() - mineAt > 300000) {
+      const all = await browser.accounts.list().catch(() => []);
+      mine = new Set(all.flatMap((a) => a.identities || []).map((i) => String(i.email || '').toLowerCase()).filter(Boolean)); mineAt = Date.now();
+    }
+    return mine;
   }
   async function titleCompose() {
     if (!browser.composeAction) return;
     try {
-      await browser.composeAction.setTitle({ title: await t('After sending, add a reminder for this email') });
+      await browser.composeAction.setTitle({ title: await t('After sending: a reminder for this email, or one if nobody replies') });
       if (browser.composeAction.setLabel) await browser.composeAction.setLabel({ label: await t('Remind me') });
     } catch (e) { /* older Thunderbird */ }
   }
@@ -414,7 +463,8 @@
     browser.compose.onBeforeSend.addListener((tab, details) => {
       if (!remindTabs.has(tab.id)) return undefined;
       const body = details.plainTextBody || (details.body ? new DOMParser().parseFromString(details.body, 'text/html').body.textContent : '');
-      pendingSend.set(tab.id, { subject: details.subject || '', body });
+      const people = [details.to, details.cc, details.bcc].flat().filter((x) => typeof x === 'string');
+      pendingSend.set(tab.id, { subject: details.subject || '', body, what: remindTabs.get(tab.id), to: addressesOf(people), names: people });
       return undefined;
     });
     browser.compose.onAfterSend.addListener(async (tab, info) => {
@@ -422,10 +472,39 @@
       pendingSend.delete(tab.id); remindTabs.delete(tab.id);
       if (!p || (info && info.error)) return;
       const mid = (info && (info.headerMessageId || (info.messages && info.messages[0] && info.messages[0].headerMessageId))) || '';
+      if (typeof p.what === 'number') { await host.call('mail:waitFor', [{ subject: p.subject, to: p.to, names: p.names, date: Date.now(), messageId: mid }, p.what]); return; }
       const r = await host.call('mail:reminder', [{ subject: p.subject, body: p.body, date: Date.now(), messageId: mid }, 'event']);
       await showMain();
       emit('ui:new', r, 'main');
     });
+  }
+
+  // what an email says about being an answer (src/host/suggest.js decides)
+  async function answerFacts(m, full) {
+    const h = (full && full.headers) || {};
+    const from = addressesOf([m.author])[0] || '';
+    return { answers: RFHost.mail.answers(h), auto: RFHost.mail.isAuto(h), from, mine: (await myAddresses()).has(from), subject: m.subject || '' };
+  }
+  // Emails that may be the answer a reminder waits for: from the people it was sent to, or with its subject, since then.
+  // Just after the start, Thunderbird is still getting the new mail: that is given time first.
+  const begun = Date.now(); const SETTLE = 45000;
+  async function findReply(w) {
+    const rest = begun + SETTLE - Date.now();
+    if (rest > 0) await new Promise((r) => setTimeout(r, rest));
+    const since = new Date(w.since - 60000); const seen = new Set(); const out = [];
+    const asks = [...(w.subject ? [{ subject: w.subject }] : []), ...w.to.slice(0, 10).map((author) => ({ author }))];
+    for (const ask of asks) {
+      let list = await browser.messages.query({ ...ask, fromDate: since }).catch(() => null);
+      for (let pages = 0; list && pages < 5; pages++) {
+        for (const m of list.messages || []) {
+          if (seen.has(m.id) || seen.size > 300) continue;
+          seen.add(m.id);
+          out.push(await answerFacts(m, await browser.messages.getFull(m.id).catch(() => null)));
+        }
+        list = list.id ? await browser.messages.continueList(list.id).catch(() => null) : null;
+      }
+    }
+    return out;
   }
 
   // 2. tags: emails that have an open reminder or list item get the ReminderFoxAgain tag, and lose it when it is done
@@ -463,7 +542,7 @@
   function scheduleTags() { clearTimeout(tagTimer); tagTimer = setTimeout(syncTags, 1500); }
 
   // 4. birthdays from the address books (Settings, off at first): kept in step while it is on
-  let bdayOn = false; let bdayTimer = null;
+  let bdayOn = false; let bdayTimer = null; let suggestOn = true;
   async function syncBirthdays() {
     if (!bdayOn || !browser.addressBooks) return;
     const contacts = [];
@@ -483,7 +562,7 @@
   function onSettings(settings, patch) {
     const tag = settings.tbTagEmails !== false; const bday = !!settings.tbBirthdays;
     const tagChanged = tag !== tagOn; const bdayChanged = bday !== bdayOn;
-    tagOn = tag; bdayOn = bday;
+    tagOn = tag; bdayOn = bday; suggestOn = settings.tbSuggest !== false;
     if (patch === null || tagChanged) scheduleTags();
     if ((patch === null && bday) || (bdayChanged && bday)) scheduleBirthdays();
     if (patch && 'language' in patch) setTimeout(titleCompose, 800);
@@ -541,9 +620,21 @@
   if (browser.messages.onNewMailReceived) {
     browser.messages.onNewMailReceived.addListener(async (folder, list) => {
       await started;
+      if (startError) return;
+      const waiting = (await host.call('mail:waiting').catch(() => [])).length > 0;
+      // suggestions (0.9.10): from the inbox, and not from the pile of old emails a new account brings
+      const inbox = [].concat((folder && (folder.specialUse || folder.type)) || []).includes('inbox');
+      const fresh = (m) => !(Number(new Date(m.date)) < Date.now() - 3 * 86400000);
+      let left = suggestOn && inbox ? 50 : 0;
       for (const m of (list && list.messages) || []) {
         try {
-          const texts = await calendarsOf(m.id, await browser.messages.getFull(m.id));
+          const full = await browser.messages.getFull(m.id);
+          const texts = await calendarsOf(m.id, full);
+          if (waiting) await host.call('mail:answer', [await answerFacts(m, full)]);
+          if (left > 0 && !m.junk && fresh(m) && !(await myAddresses()).has(addressesOf([m.author])[0])) {
+            left--;
+            await host.call('mail:suggest', [{ subject: m.subject || '', body: textOf(full), date: Number(new Date(m.date)) || Date.now(), from: m.author || '', messageId: m.headerMessageId || '', calendars: texts, data: schemaOf(full), headers: full.headers || {} }]);
+          }
           for (const x of texts) if (/METHOD:REPLY/i.test(x)) await host.call('mail:reply', [x]);
           const told = texts.length ? await host.call('mail:incoming', [texts]) : null;
           if (told) {

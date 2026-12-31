@@ -1092,3 +1092,29 @@
 1091| Terminál {n}
 1092| Brána {n}
 1093| Miestny čas tam: {time}
+1094| Po dokončení
+1095| Po dokončení: {time}
+1096| one={n} týždeň | few={n} týždne | many={n} týždňa | other={n} týždňov
+1097| Ďalší dátum sa počíta odo dňa, keď to odškrtnete.
+1098| Naposledy hotové: {date}
+1099| Pripomenúť, ak nikto neodpovie…
+1100| Bez pripomienky
+1101| Pridať pripomienku po odoslaní
+1102| Ak nikto neodpovie: {when}
+1103| Po odoslaní: pripomienka k tomuto e-mailu alebo pripomienka, ak nikto neodpovie
+1104| Pripomenieme vám to: {date}, ak nikto neodpovie.
+1105| Čakám na odpoveď: {subject}
+1106| Odoslané: {names}
+1107| Odškrtne sa samo, keď príde odpoveď.
+1108| Návrhy z e-mailov
+1109| Návrhy z e-mailov ({n})
+1110| Navrhovať pripomienky z nových e-mailov v doručenej pošte
+1111| E-maily sa čítajú len v tomto počítači a nič sa nepridá, kým to nepotvrdíte. Newslettery sa vynechávajú.
+1112| Na zaplatenie
+1113| Termín
+1114| Končí platnosť
+1115| Rezervácia
+1116| Pozvánka
+1117| Ignorovať
+1118| Ignorovať všetko
+1119| Ignorované

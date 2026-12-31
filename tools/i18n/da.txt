@@ -1092,3 +1092,29 @@
 1091| Terminal {n}
 1092| Gate {n}
 1093| Lokal tid der: {time}
+1094| Når det er gjort
+1095| Når det er gjort: {time}
+1096| one={n} uge | other={n} uger
+1097| Næste dato tælles fra den dag, du markerer den som udført.
+1098| Sidst gjort: {date}
+1099| Påmind mig, hvis ingen svarer…
+1100| Ingen påmindelse
+1101| Tilføj en påmindelse efter afsendelse
+1102| Hvis ingen svarer: {when}
+1103| Efter afsendelse: en påmindelse for denne e-mail, eller en, hvis ingen svarer
+1104| Du bliver påmindet {date}, hvis ingen svarer.
+1105| Venter på svar: {subject}
+1106| Sendt til {names}
+1107| Den markeres selv som udført, når der kommer et svar.
+1108| Forslag fra e-mail
+1109| Forslag fra e-mail ({n})
+1110| Foreslå påmindelser fra ny e-mail i indbakken
+1111| E-mails læses kun på denne computer, og intet tilføjes, før du siger til. Nyhedsbreve springes over.
+1112| Til betaling
+1113| Frist
+1114| Udløber
+1115| Reservation
+1116| Invitation
+1117| Ignorer
+1118| Ignorer alle
+1119| Ignoreret

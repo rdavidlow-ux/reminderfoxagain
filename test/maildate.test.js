@@ -124,3 +124,9 @@ test('maildate 11. what is no weekday of the date is left alone', () => {
   assert.equal(off('Thanks for coming on Saturday, October 24!'), null);
   assert.deepEqual(off('Saturday, January 9'), ['2027-01-09', null]);
 });
+
+test('mail dates: from when to when (0.9.10)', () => {
+  const at = (text) => { const r = findDate(text, { ref: new Date(2026, 9, 20).getTime(), now: new Date(2026, 9, 20).getTime(), locale: 'en-CA' }); return r && r.time; };
+  for (const [text, want] of [['on October 28 from 9:00 am to noon', '09:00'], ['November 3 between 8 and 10 am', '08:00'], ['Nov 3, 2–3:30 pm', '14:00'], ['Nov 3 from 11 to 1 pm', '11:00'], ['Nov 3, 11 am - 1 pm', '11:00'],
+    ['Nov 3, 14:00-15:00', '14:00'], ['Nov 3 from 5 to 9 people', null], ['Nov 3 to 5', null], ['Nov 3 and 4', null], ['Nov 3, 12 to 1 pm', '12:00'], ['November 3 at 2:30 pm', '14:30']]) assert.equal(at(text), want, text);
+});

@@ -34,6 +34,7 @@ run safe-html.js
 run injection.js
 run --sample bills keep-place.js
 run repeat-choices.js
+run after-done.js
 run shortcuts.js
 run import-month.js
 run view-options.js
@@ -48,6 +49,7 @@ run restore-settings.js
 run menu-keys.js
 run print.js
 run tb-mail.js
+run tb-suggest.js
 run --alarm alarm-sub.js sub-alarms.js
 run --lang de own-names.js
 run --break damaged files-damaged.js
@@ -56,6 +58,7 @@ run files-refused.js
 run --break closed files-closed.js,files-opened.js
 run --break missed --alarm alarm-missed.js none.js
 run --lang de i18n.js
+run --lang de tb-suggest-de.js
 run --lang ar i18n.js
 for w in 820 990 1180; do run --size ${w}x760 --sample bills layout.js; run --size ${w}x760 layout.js; done
 run --lang uk-UA --size 820x760 layout.js

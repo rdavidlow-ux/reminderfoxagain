@@ -428,11 +428,13 @@ async function openFirefox(width, height) {
 
     // 1. Send++: "Remind me" in the compose window, then send: the editor opens for a reminder linked to the sent email
     s = await st();
-    line('Send++: the compose button\'s tooltip', s.composeTitle, 'After sending, add a reminder for this email');
+    line('Send++: the compose button\'s tooltip', s.composeTitle, 'After sending: a reminder for this email, or one if nobody replies');
     await bg.evaluate(() => window.__mock.send(9, { subject: 'Not remembered', plainTextBody: 'x' }, { mode: 'sendNow', headerMessageId: 'x@example.com' }));
     await sleep(800);
     line('Send++: without "Remind me", sending does nothing', (await editor()).open, false);
-    await bg.evaluate(() => window.__mock.clickCompose(9));
+    line('Send++: the menu of the button', (await bg.evaluate(() => window.__mock.showMenu('compose_action_menu', {}, { id: 9 }))).join(' | '), '(•) No reminder | Add a reminder after sending | If nobody replies: in 1 day | If nobody replies: in 2 days | If nobody replies: in 3 days | If nobody replies: in 7 days | If nobody replies: in 14 days');
+    await bg.evaluate(() => window.__mock.clickMenu('rf-cmp-after', {}, { id: 9 }));
+    line('Send++: … says what is chosen, for that window only', `${(await bg.evaluate(() => window.__mock.showMenu('compose_action_menu', {}, { id: 9 })))[1]} / ${(await bg.evaluate(() => window.__mock.showMenu('compose_action_menu', {}, { id: 8 })))[0]}`, '(•) Add a reminder after sending / (•) No reminder');
     line('Send++: the button shows it is on', (await st()).compose['9'], '✓');
     await bg.evaluate(([w]) => window.__mock.send(9, { subject: 'Quarterly report draft', plainTextBody: `Hi Ana,\nPlease send your comments by ${w}.\nLeo` }, { mode: 'sendNow', messages: [{ id: 90, headerMessageId: 'report.90@example.com' }] }), [aheadWords]);
     await sleep(1200);
@@ -446,6 +448,9 @@ async function openFirefox(width, height) {
 
   // emails that bring a calendar file, booking details, or a weekday that isn't the date's (0.9.9)
   if (SCRIPT === 'tb-mail.js') await require('./mail-checks').run({ bg, main, line, sleep });
+  // suggestions from new email, and "Remind me if nobody replies" (0.9.10)
+  if (SCRIPT === 'tb-suggest.js') await require('./suggest-checks').run({ bg, main, line, sleep });
+  if (SCRIPT === 'tb-suggest-de.js') await require('./suggest-checks').german({ bg, main, line, sleep });
 
   const shot = process.env.RF_TB_SCREENSHOT;
   if (shot) await main.screenshot({ path: shot });

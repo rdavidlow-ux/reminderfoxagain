@@ -1413,5 +1413,42 @@
  "Tracking number: {n}": "Номер отслеживания: {n}",
  "Terminal {n}": "Терминал {n}",
  "Gate {n}": "Выход {n}",
- "Local time there: {time}": "Местное время там: {time}"
+ "Local time there: {time}": "Местное время там: {time}",
+ "After it's done": "После выполнения",
+ "After it's done: {time}": "После выполнения: {time}",
+ "{n} week": {
+  "one": "{n} неделя",
+  "few": "{n} недели",
+  "many": "{n} недель",
+  "other": "{n} недели"
+ },
+ "{n} weeks": {
+  "one": "{n} неделя",
+  "few": "{n} недели",
+  "many": "{n} недель",
+  "other": "{n} недели"
+ },
+ "The next date is counted from the day you tick it.": "Следующая дата считается от дня, когда вы поставите отметку.",
+ "Last done: {date}": "Последний раз сделано: {date}",
+ "Remind me if nobody replies…": "Напомнить, если никто не ответит…",
+ "No reminder": "Без напоминания",
+ "Add a reminder after sending": "Добавить напоминание после отправки",
+ "If nobody replies: {when}": "Если никто не ответит: {when}",
+ "After sending: a reminder for this email, or one if nobody replies": "После отправки: напоминание для этого письма или напоминание, если никто не ответит",
+ "You will be reminded on {date} if nobody replies.": "Напоминание: {date}, если никто не ответит.",
+ "Waiting for a reply: {subject}": "Жду ответа: {subject}",
+ "Sent to {names}": "Отправлено: {names}",
+ "It is ticked off by itself when an answer arrives.": "Отметка ставится сама, когда приходит ответ.",
+ "Suggestions from email": "Предложения из почты",
+ "Suggestions from email ({n})": "Предложения из почты ({n})",
+ "Suggest reminders from new email in the inbox": "Предлагать напоминания из новых писем во входящих",
+ "Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.": "Письма читаются только на этом компьютере, и ничего не добавляется без вашего согласия. Рассылки пропускаются.",
+ "To pay": "К оплате",
+ "Deadline": "Крайний срок",
+ "Expires": "Истекает",
+ "Booking": "Бронирование",
+ "Invitation": "Приглашение",
+ "Ignore": "Игнорировать",
+ "Ignore all": "Игнорировать все",
+ "Ignored": "Пропущено"
 }

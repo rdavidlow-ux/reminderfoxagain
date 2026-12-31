@@ -1092,3 +1092,29 @@
 1091| Terminal {n}
 1092| Gate {n}
 1093| Ortszeit dort: {time}
+1094| Nach dem Erledigen
+1095| Nach dem Erledigen: {time}
+1096| one={n} Woche | other={n} Wochen
+1097| Der nächste Termin zählt ab dem Tag, an dem Sie abhaken.
+1098| Zuletzt erledigt: {date}
+1099| Erinnern, wenn niemand antwortet…
+1100| Keine Erinnerung
+1101| Nach dem Senden eine Erinnerung hinzufügen
+1102| Wenn niemand antwortet: {when}
+1103| Nach dem Senden: eine Erinnerung für diese E-Mail oder eine, wenn niemand antwortet
+1104| Sie werden erinnert, wenn niemand antwortet: {date}.
+1105| Warten auf Antwort: {subject}
+1106| Gesendet an {names}
+1107| Wird von selbst abgehakt, wenn eine Antwort kommt.
+1108| Vorschläge aus E-Mails
+1109| Vorschläge aus E-Mails ({n})
+1110| Erinnerungen aus neuen E-Mails im Posteingang vorschlagen
+1111| E-Mails werden nur auf diesem Computer gelesen, und nichts wird ohne Ihre Zustimmung hinzugefügt. Newsletter werden ausgelassen.
+1112| Zu zahlen
+1113| Frist
+1114| Läuft ab
+1115| Buchung
+1116| Einladung
+1117| Ignorieren
+1118| Alle ignorieren
+1119| Ignoriert

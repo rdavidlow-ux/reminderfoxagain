@@ -1092,3 +1092,29 @@
 1091| Terminal {n}
 1092| Porta {n}
 1093| Hora local allà: {time}
+1094| Quan estigui fet
+1095| Quan estigui fet: {time}
+1096| one={n} setmana | other={n} setmanes
+1097| La data següent es compta des del dia que el marqueu.
+1098| Fet per última vegada: {date}
+1099| Recorda-m'ho si ningú no respon…
+1100| Sense recordatori
+1101| Afegeix un recordatori després d'enviar
+1102| Si ningú no respon: {when}
+1103| Després d'enviar: un recordatori per a aquest correu, o un si ningú no respon
+1104| Se us recordarà: {date}, si ningú no respon.
+1105| Esperant resposta: {subject}
+1106| Enviat a {names}
+1107| Es marca sol quan arriba una resposta.
+1108| Suggeriments del correu
+1109| Suggeriments del correu ({n})
+1110| Suggereix recordatoris a partir del correu nou de la safata d'entrada
+1111| Els correus només es llegeixen en aquest ordinador i no s'afegeix res fins que ho digueu. Els butlletins s'ometen.
+1112| Per pagar
+1113| Data límit
+1114| Caduca
+1115| Reserva
+1116| Invitació
+1117| Ignora
+1118| Ignora-ho tot
+1119| Ignorat

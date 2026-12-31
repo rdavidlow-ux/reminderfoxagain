@@ -1092,3 +1092,29 @@
 1091| Terminal {n}
 1092| Gate {n}
 1093| Lokal tid där: {time}
+1094| När det är gjort
+1095| När det är gjort: {time}
+1096| one={n} vecka | other={n} veckor
+1097| Nästa datum räknas från dagen då du bockar av det.
+1098| Senast gjort: {date}
+1099| Påminn mig om ingen svarar…
+1100| Ingen påminnelse
+1101| Lägg till en påminnelse efter att ha skickat
+1102| Om ingen svarar: {when}
+1103| Efter att ha skickat: en påminnelse för det här mejlet, eller en om ingen svarar
+1104| Du blir påmind {date} om ingen svarar.
+1105| Väntar på svar: {subject}
+1106| Skickat till {names}
+1107| Bockas av av sig själv när ett svar kommer.
+1108| Förslag från e-post
+1109| Förslag från e-post ({n})
+1110| Föreslå påminnelser från ny e-post i inkorgen
+1111| E-post läses bara på den här datorn, och inget läggs till förrän du säger till. Nyhetsbrev hoppas över.
+1112| Att betala
+1113| Sista dag
+1114| Går ut
+1115| Bokning
+1116| Inbjudan
+1117| Ignorera
+1118| Ignorera alla
+1119| Ignorerat

@@ -1092,3 +1092,29 @@
 1091| Terminal {n}
 1092| Porta {n}
 1093| Hora local alí: {time}
+1094| Cando estea feito
+1095| Cando estea feito: {time}
+1096| one={n} semana | other={n} semanas
+1097| A seguinte data cóntase desde o día en que o marque.
+1098| Feito por última vez: {date}
+1099| Lembrádemo se ninguén responde…
+1100| Sen lembrete
+1101| Engadir un lembrete despois de enviar
+1102| Se ninguén responde: {when}
+1103| Despois de enviar: un lembrete para este correo, ou un se ninguén responde
+1104| Lembraráselle o {date} se ninguén responde.
+1105| Agardando resposta: {subject}
+1106| Enviado a {names}
+1107| Márcase só cando chega unha resposta.
+1108| Suxestións do correo
+1109| Suxestións do correo ({n})
+1110| Suxerir lembretes a partir do correo novo da caixa de entrada
+1111| Os correos lense só neste ordenador e non se engade nada ata que vostede o diga. Os boletíns omítense.
+1112| Por pagar
+1113| Data límite
+1114| Caduca
+1115| Reserva
+1116| Invitación
+1117| Ignorar
+1118| Ignorar todo
+1119| Ignorado

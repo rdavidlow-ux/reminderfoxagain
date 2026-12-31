@@ -1092,3 +1092,29 @@
 1091| Terminal {n}
 1092| Kapı {n}
 1093| Oradaki yerel saat: {time}
+1094| Bittikten sonra
+1095| Bittikten sonra: {time}
+1096| {n} hafta
+1097| Sonraki tarih, işaretlediğiniz günden itibaren sayılır.
+1098| Son yapılma: {date}
+1099| Kimse yanıtlamazsa bana hatırlat…
+1100| Hatırlatıcı yok
+1101| Gönderdikten sonra hatırlatıcı ekle
+1102| Kimse yanıtlamazsa: {when}
+1103| Gönderdikten sonra: bu e-posta için bir hatırlatıcı veya kimse yanıtlamazsa bir hatırlatıcı
+1104| Kimse yanıtlamazsa hatırlatılacak: {date}.
+1105| Yanıt bekleniyor: {subject}
+1106| Gönderilenler: {names}
+1107| Yanıt gelince kendiliğinden işaretlenir.
+1108| E-postadan öneriler
+1109| E-postadan öneriler ({n})
+1110| Gelen kutusundaki yeni e-postalardan hatırlatıcı öner
+1111| E-postalar yalnızca bu bilgisayarda okunur ve siz onaylamadan hiçbir şey eklenmez. Bültenler atlanır.
+1112| Ödenecek
+1113| Son tarih
+1114| Süresi doluyor
+1115| Rezervasyon
+1116| Davet
+1117| Yok say
+1118| Tümünü yok say
+1119| Yok sayıldı

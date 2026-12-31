@@ -1416,5 +1416,42 @@
  "Tracking number: {n}": "Číslo zásielky: {n}",
  "Terminal {n}": "Terminál {n}",
  "Gate {n}": "Brána {n}",
- "Local time there: {time}": "Miestny čas tam: {time}"
+ "Local time there: {time}": "Miestny čas tam: {time}",
+ "After it's done": "Po dokončení",
+ "After it's done: {time}": "Po dokončení: {time}",
+ "{n} week": {
+  "one": "{n} týždeň",
+  "few": "{n} týždne",
+  "many": "{n} týždňa",
+  "other": "{n} týždňov"
+ },
+ "{n} weeks": {
+  "one": "{n} týždeň",
+  "few": "{n} týždne",
+  "many": "{n} týždňa",
+  "other": "{n} týždňov"
+ },
+ "The next date is counted from the day you tick it.": "Ďalší dátum sa počíta odo dňa, keď to odškrtnete.",
+ "Last done: {date}": "Naposledy hotové: {date}",
+ "Remind me if nobody replies…": "Pripomenúť, ak nikto neodpovie…",
+ "No reminder": "Bez pripomienky",
+ "Add a reminder after sending": "Pridať pripomienku po odoslaní",
+ "If nobody replies: {when}": "Ak nikto neodpovie: {when}",
+ "After sending: a reminder for this email, or one if nobody replies": "Po odoslaní: pripomienka k tomuto e-mailu alebo pripomienka, ak nikto neodpovie",
+ "You will be reminded on {date} if nobody replies.": "Pripomenieme vám to: {date}, ak nikto neodpovie.",
+ "Waiting for a reply: {subject}": "Čakám na odpoveď: {subject}",
+ "Sent to {names}": "Odoslané: {names}",
+ "It is ticked off by itself when an answer arrives.": "Odškrtne sa samo, keď príde odpoveď.",
+ "Suggestions from email": "Návrhy z e-mailov",
+ "Suggestions from email ({n})": "Návrhy z e-mailov ({n})",
+ "Suggest reminders from new email in the inbox": "Navrhovať pripomienky z nových e-mailov v doručenej pošte",
+ "Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.": "E-maily sa čítajú len v tomto počítači a nič sa nepridá, kým to nepotvrdíte. Newslettery sa vynechávajú.",
+ "To pay": "Na zaplatenie",
+ "Deadline": "Termín",
+ "Expires": "Končí platnosť",
+ "Booking": "Rezervácia",
+ "Invitation": "Pozvánka",
+ "Ignore": "Ignorovať",
+ "Ignore all": "Ignorovať všetko",
+ "Ignored": "Ignorované"
 }

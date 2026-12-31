@@ -22,7 +22,7 @@ fs.rmSync(OUT, { recursive: true, force: true });
 // ------------------------------------------------------------ host.js: the core, the store, ical.js and i18n in one file
 // A small CommonJS loader: each module gets module/exports/require; require maps the few names the modules use.
 const MODULES = {
-  core: { file: 'src/host/core.js', req: { '../core/store': 'store', '../ui/i18n.js': 'i18n', './maildate': 'maildate', './invites': 'invites', './bookings': 'bookings', '../core/alarmlist': 'alarmlist', '../core/subscriptions': 'subscriptions', '../core/startup': 'startup', '../core/settingsfile': 'settingsfile', '../core/undo': 'undo' } },
+  core: { file: 'src/host/core.js', req: { '../core/store': 'store', '../ui/i18n.js': 'i18n', './maildate': 'maildate', './invites': 'invites', './bookings': 'bookings', './suggest': 'suggest', '../core/alarmlist': 'alarmlist', '../core/subscriptions': 'subscriptions', '../core/startup': 'startup', '../core/settingsfile': 'settingsfile', '../core/undo': 'undo' } },
   undo: { file: 'src/core/undo.js', req: { './alarmlist': 'alarmlist' } },
   settingsfile: { file: 'src/core/settingsfile.js', req: { './subscriptions': 'subscriptions' } },
   startup: { file: 'src/core/startup.js', req: {} },
@@ -31,6 +31,7 @@ const MODULES = {
   maildate: { file: 'src/host/maildate.js', req: {} },
   invites: { file: 'src/host/invites.js', req: {} },
   bookings: { file: 'src/host/bookings.js', req: {} },
+  suggest: { file: 'src/host/suggest.js', req: { './maildate': 'maildate' } },
   store: { file: 'src/core/store.js', req: { crypto: 'crypto', 'ical.js': 'ical', './alarmlist': 'alarmlist', './zones': 'zones' } },
   zones: { file: 'src/core/zones.js', req: { 'ical.js': 'ical' } },
   i18n: { file: 'src/ui/i18n.js', req: {} },
@@ -102,8 +103,9 @@ const manifest = {
   icons,
   browser_action: { default_title: 'ReminderFoxAgain', default_icon: { 16: icons[16], 32: icons[32] } },
   background: { scripts: ['host.js', 'tb/background.js'] },
-  // "Remind me" in the compose window: after the email is sent, a reminder for it (Send++)
-  compose_action: { default_title: 'Remind me', default_icon: { 16: icons[16], 32: icons[32] } },
+  // "Remind me" in the compose window, a menu (0.9.10): after the email is sent, a reminder for it (Send++), or one that
+  // is there if nobody replies
+  compose_action: { type: 'menu', default_title: 'Remind me', default_icon: { 16: icons[16], 32: icons[32] } },
   // messagesRead: "Add reminder…" on an email reads its subject and text, and new mail is read for replies to invitations;
   // messagesTags/messagesUpdate: the ReminderFoxAgain tag; compose: "Send by email…" and invitations open a new message
   // (never sent without the person); addressBooks: birthdays and address suggestions; accountsRead: who an invitation is

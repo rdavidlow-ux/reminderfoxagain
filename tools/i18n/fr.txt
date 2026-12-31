@@ -1092,3 +1092,29 @@
 1091| Terminal {n}
 1092| Porte {n}
 1093| Heure locale là-bas : {time}
+1094| Une fois fait
+1095| Une fois fait : {time}
+1096| one={n} semaine | other={n} semaines
+1097| La date suivante est comptée à partir du jour où vous le cochez.
+1098| Fait la dernière fois : {date}
+1099| Me le rappeler si personne ne répond…
+1100| Aucun rappel
+1101| Ajouter un rappel après l'envoi
+1102| Si personne ne répond : {when}
+1103| Après l'envoi : un rappel pour ce courriel, ou un rappel si personne ne répond
+1104| Vous recevrez un rappel le {date} si personne ne répond.
+1105| En attente d'une réponse : {subject}
+1106| Envoyé à {names}
+1107| Se coche tout seul quand une réponse arrive.
+1108| Suggestions tirées des courriels
+1109| Suggestions tirées des courriels ({n})
+1110| Suggérer des rappels à partir des nouveaux courriels de la boîte de réception
+1111| Les courriels ne sont lus que sur cet ordinateur et rien n'est ajouté sans votre accord. Les infolettres sont ignorées.
+1112| À payer
+1113| Date limite
+1114| Expire
+1115| Réservation
+1116| Invitation
+1117| Ignorer
+1118| Tout ignorer
+1119| Ignoré

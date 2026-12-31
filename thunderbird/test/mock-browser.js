@@ -38,7 +38,7 @@
   const onClicked = listeners('browserAction.onClicked');
   const onMenu = listeners('menus.onClicked');
   const onCommand = listeners('commands.onCommand');
-  const onCompose = listeners('composeAction.onClicked');
+  const onShown = listeners('menus.onShown');
   const onBeforeSend = listeners('compose.onBeforeSend');
   const onAfterSend = listeners('compose.onAfterSend');
   const onNote = listeners('notifications.onClicked');
@@ -58,10 +58,14 @@
     closed: (kind, id) => { if (kind === 'tab') { state.tabs.delete(id); onRemovedTab._fire(id); } else { state.windows.delete(id); onRemovedWin._fire(id); } },
     clickButton: () => handlingInput(() => onClicked._fire({})),
     clickMenu: (id, info, tab) => handlingInput(() => onMenu._fire({ menuItemId: id, ...(info || {}) }, tab)),
-    // the compose window: its "Remind me" button, then sending (onBeforeSend, then onAfterSend)
-    clickCompose: (tabId) => onCompose._fire({ id: tabId }),
+    // a menu opens (its context, what it is on) → its items as they are shown; the compose window's button has one too
+    showMenu: async (context, info, tab) => { await Promise.all(onShown._fire({ contexts: ['all', context], ...(info || {}) }, tab)); return state.menus.filter((m) => m.contexts && m.contexts.includes(context) && m.visible !== false).map((m) => `${m.checked ? '(•) ' : ''}${m.title}`); },
+    // the compose window sends (onBeforeSend, then onAfterSend)
     send: async (tabId, details, info) => { for (const r of onBeforeSend._fire({ id: tabId }, details)) await r; await Promise.all(onAfterSend._fire({ id: tabId }, info)); },
     newMail: (ids) => Promise.all(onNewMail._fire({ path: '/Inbox' }, { messages: ids.map((id) => ({ id })) })),
+    // new email in the inbox, with what the message list knows of it (author, subject, date, headerMessageId)
+    newEmail: (list, folder) => { for (const m of list) state.heads[m.id] = m; return Promise.all(onNewMail._fire(folder || { path: '/INBOX', specialUse: ['inbox'] }, { messages: list })); },
+    putEmail: (m) => { state.heads[m.id] = m; }, // one that was read on another device
     addMessage: (id, part) => { state.msgs[id] = part; },
     clickNote: (id) => Promise.all(onNote._fire(id)),
     contactChanged: () => onContact.onUpdated._fire({}),
@@ -71,7 +75,7 @@
   const store = new Map(Object.entries(seed.storage || {}));
   // the emails in the folders (seed.library: Message-ID → {id, tags}), tags and messages started in the compose window
   state.library = JSON.parse(JSON.stringify(seed.library || {}));
-  state.tags = []; state.msgs = {}; state.composed = []; state.compose = {}; state.permissions = [];
+  state.tags = []; state.msgs = {}; state.heads = {}; state.composed = []; state.compose = {}; state.permissions = [];
   const byId = (id) => Object.values(state.library).find((m) => m.id === id);
   window.browser = {
     runtime: {
@@ -111,6 +115,9 @@
     menus: {
       create: (o) => { state.menus.push(o); return o.id; },
       remove: (id) => { state.menus = state.menus.filter((m) => m.id !== id); return ok(); },
+      update: async (id, o) => { const m = state.menus.find((x) => x.id === id); if (!m) throw new Error('no item'); if (o.checked) for (const x of state.menus) if (x.type === 'radio') x.checked = false; Object.assign(m, o); },
+      refresh: () => { state.refreshed = (state.refreshed || 0) + 1; },
+      onShown,
       onClicked: onMenu,
     },
     notifications: { create: (id, o) => { state.notes.push({ ...o, id }); return ok(id); }, onClicked: onNote },
@@ -118,7 +125,9 @@
     // the emails the runner offers (seed.messages: id → the MessagePart tree messages.getFull returns)
     messages: {
       getFull: async (id) => { const m = state.msgs[id] || (seed.messages || {})[id]; if (!m) throw new Error('no message'); return m; },
-      query: async ({ headerMessageId }) => { const m = state.library[headerMessageId]; return { messages: m ? [{ id: m.id, headerMessageId, tags: m.tags.slice() }] : [] }; },
+      query: async ({ headerMessageId, author, subject, fromDate }) => {
+        if (!headerMessageId) return { messages: Object.values(state.heads).filter((m) => (!author || String(m.author).toLowerCase().includes(author)) && (!subject || m.subject.includes(subject)) && (!fromDate || new Date(m.date) > fromDate)) };
+        const m = state.library[headerMessageId]; return { messages: m ? [{ id: m.id, headerMessageId, tags: m.tags.slice() }] : [] }; },
       update: async (id, { tags }) => { const m = byId(id); if (!m) throw new Error('no message'); if (tags) m.tags = tags.slice(); },
       tags: {
         list: async () => state.tags.slice(),
@@ -130,7 +139,6 @@
       onNewMailReceived: onNewMail,
     },
     composeAction: {
-      onClicked: onCompose,
       setBadgeText: ({ tabId, text }) => { state.compose[tabId] = text; return ok(); },
       setBadgeBackgroundColor: () => ok(),
       setTitle: ({ title }) => { state.composeTitle = title; return ok(); },

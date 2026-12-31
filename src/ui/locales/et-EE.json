@@ -1293,5 +1293,38 @@
  "Tracking number: {n}": "Saadetise number: {n}",
  "Terminal {n}": "Terminal {n}",
  "Gate {n}": "Värav {n}",
- "Local time there: {time}": "Sealne kohalik aeg: {time}"
+ "Local time there: {time}": "Sealne kohalik aeg: {time}",
+ "After it's done": "Pärast tegemist",
+ "After it's done: {time}": "Pärast tegemist: {time}",
+ "{n} week": {
+  "one": "{n} nädal",
+  "other": "{n} nädalat"
+ },
+ "{n} weeks": {
+  "one": "{n} nädal",
+  "other": "{n} nädalat"
+ },
+ "The next date is counted from the day you tick it.": "Järgmist kuupäeva arvestatakse päevast, mil selle tehtuks märgid.",
+ "Last done: {date}": "Viimati tehtud: {date}",
+ "Remind me if nobody replies…": "Tuleta meelde, kui keegi ei vasta…",
+ "No reminder": "Meeldetuletuseta",
+ "Add a reminder after sending": "Lisa pärast saatmist meeldetuletus",
+ "If nobody replies: {when}": "Kui keegi ei vasta: {when}",
+ "After sending: a reminder for this email, or one if nobody replies": "Pärast saatmist: meeldetuletus selle e-kirja jaoks või siis, kui keegi ei vasta",
+ "You will be reminded on {date} if nobody replies.": "Meeldetuletus: {date}, kui keegi ei vasta.",
+ "Waiting for a reply: {subject}": "Ootan vastust: {subject}",
+ "Sent to {names}": "Saadetud: {names}",
+ "It is ticked off by itself when an answer arrives.": "Märgitakse ise tehtuks, kui vastus saabub.",
+ "Suggestions from email": "Soovitused e-kirjadest",
+ "Suggestions from email ({n})": "Soovitused e-kirjadest ({n})",
+ "Suggest reminders from new email in the inbox": "Soovita meeldetuletusi postkasti saabunud uutest e-kirjadest",
+ "Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.": "E-kirju loetakse ainult selles arvutis ja midagi ei lisata enne, kui sa nõustud. Uudiskirjad jäetakse vahele.",
+ "To pay": "Maksta",
+ "Deadline": "Tähtaeg",
+ "Expires": "Aegub",
+ "Booking": "Broneering",
+ "Invitation": "Kutse",
+ "Ignore": "Eira",
+ "Ignore all": "Eira kõiki",
+ "Ignored": "Eiratud"
 }

@@ -1353,5 +1353,40 @@
  "Tracking number: {n}": "מספר מעקב: {n}",
  "Terminal {n}": "טרמינל {n}",
  "Gate {n}": "שער {n}",
- "Local time there: {time}": "השעה המקומית שם: {time}"
+ "Local time there: {time}": "השעה המקומית שם: {time}",
+ "After it's done": "אחרי הביצוע",
+ "After it's done: {time}": "אחרי הביצוע: {time}",
+ "{n} week": {
+  "one": "שבוע אחד",
+  "two": "שבועיים",
+  "other": "{n} שבועות"
+ },
+ "{n} weeks": {
+  "one": "שבוע אחד",
+  "two": "שבועיים",
+  "other": "{n} שבועות"
+ },
+ "The next date is counted from the day you tick it.": "התאריך הבא נספר מהיום שבו מסמנים שזה בוצע.",
+ "Last done: {date}": "בוצע לאחרונה: {date}",
+ "Remind me if nobody replies…": "להזכיר לי אם אף אחד לא עונה…",
+ "No reminder": "בלי תזכורת",
+ "Add a reminder after sending": "להוסיף תזכורת אחרי השליחה",
+ "If nobody replies: {when}": "אם אף אחד לא עונה: {when}",
+ "After sending: a reminder for this email, or one if nobody replies": "אחרי השליחה: תזכורת לדוא״ל הזה, או תזכורת אם אף אחד לא עונה",
+ "You will be reminded on {date} if nobody replies.": "תקבלו תזכורת ב{date} אם אף אחד לא יענה.",
+ "Waiting for a reply: {subject}": "ממתין לתשובה: {subject}",
+ "Sent to {names}": "נשלח אל {names}",
+ "It is ticked off by itself when an answer arrives.": "מסומן מעצמו כבוצע כשמגיעה תשובה.",
+ "Suggestions from email": "הצעות מהדוא״ל",
+ "Suggestions from email ({n})": "הצעות מהדוא״ל ({n})",
+ "Suggest reminders from new email in the inbox": "להציע תזכורות מדוא״ל חדש בתיבת הדואר הנכנס",
+ "Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.": "ההודעות נקראות רק במחשב הזה, ושום דבר לא נוסף בלי אישורכם. על ידיעונים מדלגים.",
+ "To pay": "לתשלום",
+ "Deadline": "מועד אחרון",
+ "Expires": "פג תוקף",
+ "Booking": "הזמנת מקום",
+ "Invitation": "הזמנה",
+ "Ignore": "התעלמות",
+ "Ignore all": "התעלמות מהכול",
+ "Ignored": "התעלמת"
 }

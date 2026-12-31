@@ -1092,3 +1092,29 @@
 1091| Terminal {n}
 1092| Portão {n}
 1093| Hora local lá: {time}
+1094| Depois de feito
+1095| Depois de feito: {time}
+1096| one={n} semana | other={n} semanas
+1097| A próxima data é contada a partir do dia em que você marcar como feito.
+1098| Feito pela última vez: {date}
+1099| Lembrar-me se ninguém responder…
+1100| Sem lembrete
+1101| Adicionar um lembrete depois de enviar
+1102| Se ninguém responder: {when}
+1103| Depois de enviar: um lembrete para este e-mail, ou um se ninguém responder
+1104| Lembrete: {date}, se ninguém responder.
+1105| Aguardando resposta: {subject}
+1106| Enviado para {names}
+1107| É marcado como feito sozinho quando chega uma resposta.
+1108| Sugestões do e-mail
+1109| Sugestões do e-mail ({n})
+1110| Sugerir lembretes a partir de novos e-mails da caixa de entrada
+1111| Os e-mails são lidos apenas neste computador, e nada é adicionado sem a sua confirmação. Boletins são ignorados.
+1112| A pagar
+1113| Prazo
+1114| Expira
+1115| Reserva
+1116| Convite
+1117| Ignorar
+1118| Ignorar tudo
+1119| Ignorado

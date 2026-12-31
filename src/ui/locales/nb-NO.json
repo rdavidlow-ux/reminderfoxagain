@@ -1293,5 +1293,38 @@
  "Tracking number: {n}": "Sporingsnummer: {n}",
  "Terminal {n}": "Terminal {n}",
  "Gate {n}": "Gate {n}",
- "Local time there: {time}": "Lokal tid der: {time}"
+ "Local time there: {time}": "Lokal tid der: {time}",
+ "After it's done": "Når det er gjort",
+ "After it's done: {time}": "Når det er gjort: {time}",
+ "{n} week": {
+  "one": "{n} uke",
+  "other": "{n} uker"
+ },
+ "{n} weeks": {
+  "one": "{n} uke",
+  "other": "{n} uker"
+ },
+ "The next date is counted from the day you tick it.": "Neste dato regnes fra dagen du huker av.",
+ "Last done: {date}": "Sist gjort: {date}",
+ "Remind me if nobody replies…": "Påminn meg hvis ingen svarer…",
+ "No reminder": "Ingen påminnelse",
+ "Add a reminder after sending": "Legg til en påminnelse etter sending",
+ "If nobody replies: {when}": "Hvis ingen svarer: {when}",
+ "After sending: a reminder for this email, or one if nobody replies": "Etter sending: en påminnelse for denne e-posten, eller en hvis ingen svarer",
+ "You will be reminded on {date} if nobody replies.": "Du blir påminnet {date} hvis ingen svarer.",
+ "Waiting for a reply: {subject}": "Venter på svar: {subject}",
+ "Sent to {names}": "Sendt til {names}",
+ "It is ticked off by itself when an answer arrives.": "Hukes av av seg selv når et svar kommer.",
+ "Suggestions from email": "Forslag fra e-post",
+ "Suggestions from email ({n})": "Forslag fra e-post ({n})",
+ "Suggest reminders from new email in the inbox": "Foreslå påminnelser fra ny e-post i innboksen",
+ "Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.": "E-post leses bare på denne datamaskinen, og ingenting legges til før du sier fra. Nyhetsbrev hoppes over.",
+ "To pay": "Å betale",
+ "Deadline": "Frist",
+ "Expires": "Utløper",
+ "Booking": "Bestilling",
+ "Invitation": "Invitasjon",
+ "Ignore": "Ignorer",
+ "Ignore all": "Ignorer alle",
+ "Ignored": "Ignorert"
 }

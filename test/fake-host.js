@@ -34,6 +34,7 @@ function fakeThunderbird(files = new Map(), start = new Date(2026, 9, 20, 9, 0).
     tooltip: (t) => { log.tooltip = t; },
     menu: (items) => { log.menu = items; },
     openUrl: (u) => log.urls.push(u),
+    ...(opts.findReply ? { findReply: opts.findReply } : {}),
     openEmail: async (mid) => { if (mid === '<gone@example.com>') throw new Error('not found'); log.opened = mid; },
     systemLocale: () => 'en-CA',
     loadDict: async (lang) => JSON.parse(fs.readFileSync(path.join(LOCALES, `${lang}.json`), 'utf8')),

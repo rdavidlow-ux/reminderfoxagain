@@ -1293,5 +1293,38 @@
  "Tracking number: {n}": "Folchnûmer: {n}",
  "Terminal {n}": "Terminal {n}",
  "Gate {n}": "Gate {n}",
- "Local time there: {time}": "Pleatslike tiid dêr: {time}"
+ "Local time there: {time}": "Pleatslike tiid dêr: {time}",
+ "After it's done": "Nei it dwaan",
+ "After it's done: {time}": "Nei it dwaan: {time}",
+ "{n} week": {
+  "one": "{n} wike",
+  "other": "{n} wiken"
+ },
+ "{n} weeks": {
+  "one": "{n} wike",
+  "other": "{n} wiken"
+ },
+ "The next date is counted from the day you tick it.": "De folgjende datum telt fan de dei ôf dat jo it ôffinke.",
+ "Last done: {date}": "Lêst dien: {date}",
+ "Remind me if nobody replies…": "Herinnerje my as nimmen antwurdet…",
+ "No reminder": "Gjin herinnering",
+ "Add a reminder after sending": "Nei it ferstjoeren in herinnering tafoegje",
+ "If nobody replies: {when}": "As nimmen antwurdet: {when}",
+ "After sending: a reminder for this email, or one if nobody replies": "Nei it ferstjoeren: in herinnering foar dizze e-mail, of ien as nimmen antwurdet",
+ "You will be reminded on {date} if nobody replies.": "Jo krije in herinnering op {date} as nimmen antwurdet.",
+ "Waiting for a reply: {subject}": "Wachtsje op antwurd: {subject}",
+ "Sent to {names}": "Ferstjoerd oan {names}",
+ "It is ticked off by itself when an answer arrives.": "Wurdt fansels ôffinke as der in antwurd komt.",
+ "Suggestions from email": "Foarstellen út e-mail",
+ "Suggestions from email ({n})": "Foarstellen út e-mail ({n})",
+ "Suggest reminders from new email in the inbox": "Herinneringen foarstelle út nije e-mail yn it Postfek YN",
+ "Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.": "E-mails wurde allinnich op dizze kompjûter lêzen, en neat wurdt tafoege oant jo dat sizze. Nijsbrieven wurde oerslein.",
+ "To pay": "Te beteljen",
+ "Deadline": "Deadline",
+ "Expires": "Ferrint",
+ "Booking": "Reservearring",
+ "Invitation": "Utnoeging",
+ "Ignore": "Negearje",
+ "Ignore all": "Alles negearje",
+ "Ignored": "Negearre"
 }

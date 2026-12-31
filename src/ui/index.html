@@ -143,6 +143,8 @@
       </div>
       <!-- an email's weekday that isn't the date's (0.9.9) -->
       <div class="wk-note hidden" id="edWkNote" role="status"><span id="edWkText"></span> <button type="button" class="btn sm" id="edWkUse"></button></div>
+      <!-- it waits for the answer to an email (0.9.10) -->
+      <div class="note hidden" id="edWaitNote">It is ticked off by itself when an answer arrives.</div>
       <div class="row" id="edEndRow">
         <div class="field"><label for="edEndDate" id="edEndLbl">Ends</label><input class="inp" type="date" id="edEndDate"></div>
         <div class="field" id="edEndTimeWrap"><label for="edEndTime">&nbsp;</label><input class="inp" type="time" id="edEndTime" aria-labelledby="edEndLbl edTimeLbl"></div>
@@ -171,13 +173,14 @@
             <option value="WEEKLY">Weekly</option>
             <option value="BIWEEKLY">Biweekly</option>
             <option value="DAILY">Daily</option>
+            <option value="AFTER">After it's done</option>
             <option value="MORE">More repeat options…</option>
             <option value="CUSTOM" hidden>Custom (imported)</option>
           </select>
         </div>
         <div class="row hidden" id="edEveryRow">
           <span class="lbl" style="width:60px"></span>
-          <span id="edEveryWrap" class="row" style="gap:6px">every <input class="inp" id="edInterval" type="number" min="1" max="999" value="1" style="width:64px" aria-label="How often">
+          <span id="edEveryWrap" class="row" style="gap:6px"><span id="edEveryWord">every</span> <input class="inp" id="edInterval" type="number" min="1" max="999" value="1" style="width:64px" aria-label="How often">
             <select class="sel" id="edUnitSel" aria-label="Unit"><option value="DAILY">days</option><option value="WEEKLY">weeks</option><option value="MONTHLY">months</option><option value="YEARLY">years</option></select></span>
         </div>
         <div class="row hidden" id="edWeekRow"><span class="lbl" id="edDaysLbl" style="width:60px">On</span><div class="daypick" id="edDays" role="group" aria-labelledby="edDaysLbl"></div></div>
@@ -190,6 +193,8 @@
         </div>
         <div class="summary" id="edRepeatSummary" role="status"></div>
         <div class="note hidden" id="edRepeatSkips">Months without that day are skipped.</div>
+        <!-- after it's done (0.9.10): the next date comes with the tick -->
+        <div class="note hidden" id="edAfterNote">The next date is counted from the day you tick it.</div>
       </div>
 
       <!-- a to-do's reminders: from a start, then every … until it's done -->

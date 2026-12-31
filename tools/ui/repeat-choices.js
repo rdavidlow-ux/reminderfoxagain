@@ -13,7 +13,7 @@ try {
   const DAY = '2026-11-10'; // a Tuesday, the 2nd of November
   await R.openEditor({ kind: 'event', date: DAY }); await sleep(500);
   const values = [...$('edFreq').options].filter((o) => !o.hidden).map((o) => o.value || 'none').join(',');
-  check('the choices of the original ReminderFox', values, 'none,YEARLY,YEARLY_DAY,MONTHLY,MONTHLY_DAY,WEEKLY,BIWEEKLY,DAILY,MORE');
+  check('the choices of the original ReminderFox', values, 'none,YEARLY,YEARLY_DAY,MONTHLY,MONTHLY_DAY,WEEKLY,BIWEEKLY,DAILY,AFTER,MORE');
   check('each names its day', [label('YEARLY'), label('YEARLY_DAY'), label('MONTHLY'), label('MONTHLY_DAY'), label('WEEKLY'), label('BIWEEKLY')].join(' | '),
     'Yearly: On November 10 | Yearly by day: On the 2nd Tuesday of November | Monthly: On day 10 | Monthly by day: On the 2nd Tuesday | Weekly: Tuesday | Biweekly: Every 2 weeks on Tuesday');
   set('edFreq', 'BIWEEKLY');

@@ -1293,5 +1293,38 @@
  "Tracking number: {n}": "Volgnummer: {n}",
  "Terminal {n}": "Terminal {n}",
  "Gate {n}": "Gate {n}",
- "Local time there: {time}": "Plaatselijke tijd daar: {time}"
+ "Local time there: {time}": "Plaatselijke tijd daar: {time}",
+ "After it's done": "Nadat het klaar is",
+ "After it's done: {time}": "Nadat het klaar is: {time}",
+ "{n} week": {
+  "one": "{n} week",
+  "other": "{n} weken"
+ },
+ "{n} weeks": {
+  "one": "{n} week",
+  "other": "{n} weken"
+ },
+ "The next date is counted from the day you tick it.": "De volgende datum telt vanaf de dag waarop u het afvinkt.",
+ "Last done: {date}": "Laatst gedaan: {date}",
+ "Remind me if nobody replies…": "Herinner me als niemand antwoordt…",
+ "No reminder": "Geen herinnering",
+ "Add a reminder after sending": "Na het versturen een herinnering toevoegen",
+ "If nobody replies: {when}": "Als niemand antwoordt: {when}",
+ "After sending: a reminder for this email, or one if nobody replies": "Na het versturen: een herinnering voor deze e-mail, of een als niemand antwoordt",
+ "You will be reminded on {date} if nobody replies.": "U krijgt een herinnering op {date} als niemand antwoordt.",
+ "Waiting for a reply: {subject}": "Wacht op antwoord: {subject}",
+ "Sent to {names}": "Verstuurd aan {names}",
+ "It is ticked off by itself when an answer arrives.": "Wordt vanzelf afgevinkt als er een antwoord komt.",
+ "Suggestions from email": "Suggesties uit e-mail",
+ "Suggestions from email ({n})": "Suggesties uit e-mail ({n})",
+ "Suggest reminders from new email in the inbox": "Herinneringen voorstellen uit nieuwe e-mail in het Postvak IN",
+ "Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.": "E-mails worden alleen op deze computer gelezen en er wordt niets toegevoegd tot u het zegt. Nieuwsbrieven worden overgeslagen.",
+ "To pay": "Te betalen",
+ "Deadline": "Deadline",
+ "Expires": "Verloopt",
+ "Booking": "Boeking",
+ "Invitation": "Uitnodiging",
+ "Ignore": "Negeren",
+ "Ignore all": "Alles negeren",
+ "Ignored": "Genegeerd"
 }

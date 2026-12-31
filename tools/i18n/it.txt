@@ -1092,3 +1092,29 @@
 1091| Terminal {n}
 1092| Gate {n}
 1093| Ora locale lì: {time}
+1094| Dopo averlo fatto
+1095| Dopo averlo fatto: {time}
+1096| one={n} settimana | other={n} settimane
+1097| La data successiva si conta dal giorno in cui lo spunti.
+1098| Fatto l'ultima volta: {date}
+1099| Ricordamelo se nessuno risponde…
+1100| Nessun promemoria
+1101| Aggiungi un promemoria dopo l'invio
+1102| Se nessuno risponde: {when}
+1103| Dopo l'invio: un promemoria per questa email, o uno se nessuno risponde
+1104| Promemoria: {date}, se nessuno risponde.
+1105| In attesa di risposta: {subject}
+1106| Inviata a {names}
+1107| Si spunta da solo quando arriva una risposta.
+1108| Suggerimenti dalle email
+1109| Suggerimenti dalle email ({n})
+1110| Suggerisci promemoria dalle nuove email nella posta in arrivo
+1111| Le email vengono lette solo su questo computer e non viene aggiunto nulla senza la tua conferma. Le newsletter sono escluse.
+1112| Da pagare
+1113| Scadenza
+1114| Scade
+1115| Prenotazione
+1116| Invito
+1117| Ignora
+1118| Ignora tutto
+1119| Ignorato

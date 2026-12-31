@@ -69,12 +69,15 @@
   if (tray && !$('stTbTags')) {
     const box = document.createElement('div');
     window.RF.setHTML(box, '<label class="inline-chk"><input type="checkbox" class="chk" id="stTbTags"> Tag emails that have a reminder or list item</label>' +
+      '<label class="inline-chk"><input type="checkbox" class="chk" id="stTbSug"> Suggest reminders from new email in the inbox</label>' +
+      '<div class="note st-under">Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.</div>' +
       '<label class="inline-chk"><input type="checkbox" class="chk" id="stTbBdays"> Birthday reminders from your address books</label>');
     (tray.closest('label') || tray).after(...box.children);
-    const show = (s) => { if (!s) return; $('stTbTags').checked = s.tbTagEmails !== false; $('stTbBdays').checked = !!s.tbBirthdays; };
+    const show = (s) => { if (!s) return; $('stTbSug').checked = s.tbSuggest !== false; $('stTbTags').checked = s.tbTagEmails !== false; $('stTbBdays').checked = !!s.tbBirthdays; };
     window.rf.on('settings:changed', show);
     window.rf.meta().then((m) => show(m && m.settings)).catch(() => {});
     $('stTbTags').addEventListener('change', () => window.rf.setSettings({ tbTagEmails: $('stTbTags').checked }));
+    $('stTbSug').addEventListener('change', () => window.rf.setSettings({ tbSuggest: $('stTbSug').checked }));
     $('stTbBdays').addEventListener('change', () => window.rf.setSettings({ tbBirthdays: $('stTbBdays').checked }));
   }
 
@@ -176,6 +179,88 @@
     found.showModal();
     ($('tbFoundGo') || $('tbFoundCancel')).focus();
   });
+  // ---------------------------------------------------------------- suggestions from new email (0.9.10): a line above the
+  // list says how many there are; its click shows them as cards. Nothing is added before "Add", or saving the editor.
+  const bar = document.createElement('button');
+  bar.type = 'button'; bar.id = 'tbSugBar'; bar.className = 'sug-bar hidden';
+  $('listView').before(bar);
+  const sug = document.createElement('dialog');
+  sug.id = 'tbSuggest';
+  sug.setAttribute('aria-labelledby', 'tbSugTitle');
+  document.body.appendChild(sug);
+  const KINDS = { pay: 'To pay', deadline: 'Deadline', renew: 'Expires', meet: 'Appointment', booking: 'Booking', invite: 'Invitation' };
+  const nameOf = (from) => (/^\s*"?([^"<]*?)"?\s*<[^>]*>\s*$/.exec(from || '') || [])[1] || String(from || '').replace(/[<>]/g, '');
+  const startMs = (s) => { const d = window.RF.parseKey(s.date); const [h, m] = (s.time || '0:0').split(':').map(Number); d.setHours(h, m); return d.getTime(); };
+  const endMs = (s) => { if (!s.endTime) return null; const d = window.RF.parseKey(s.endDate || s.date); const [h, m] = s.endTime.split(':').map(Number); d.setHours(h, m); return d.getTime(); };
+  function cardOf(s) {
+    const start = startMs(s);
+    const when = whenOf({ start, end: s.time ? endMs(s) : null, allDay: !s.time, endDate: s.time ? null : s.endDate });
+    const rings = (s.alarms || []).map((a) => start - a.minutes * 60000).sort((a, b) => a - b).map((t) => `${fmt.date(t)}, ${fmt.time(t)}`);
+    const more = [s.repeatText, s.location].filter(Boolean);
+    return `<div class="sug" data-id="${esc(s.id)}"><div class="sug-top"><span class="chip">${esc(T(KINDS[s.kind] || 'Reminder'))}</span><span class="note" translate="no">${esc(T('From {name}', { name: nameOf(s.from) }))}</span><span class="spacer"></span>` +
+      '<button type="button" class="btn ghost sm" data-sug="mail" title="Open the email this came from">✉ Open email</button></div>' +
+      `<b translate="no" dir="auto">${esc(s.summary)}</b><span translate="no">${esc(when)}</span>${more.map((x) => `<span class="note" translate="no" dir="auto">${esc(x)}</span>`).join('')}` +
+      (s.quote ? `<blockquote translate="no" dir="auto">${esc(s.quote)}</blockquote>` : '') +
+      (rings.length ? `<span class="note" translate="no">🔔 ${esc([rings.join('  ·  '), s.untilDone ? T('Until done') : ''].filter(Boolean).join('  ·  '))}</span>` : '') +
+      `<div class="sug-acts"><button type="button" class="btn primary sm" data-sug="add">Add</button>${s.kind === 'invite' ? '' : '<button type="button" class="btn sm" data-sug="edit">Edit…</button>'}<button type="button" class="btn ghost sm" data-sug="drop">Ignore</button></div></div>`;
+  }
+  let cards = [];
+  async function countSuggestions() {
+    const n = (await window.rf.suggestions().catch(() => [])).length;
+    bar.classList.toggle('hidden', !n);
+    bar.textContent = `✉ ${T('Suggestions from email ({n})', { n })}`;
+  }
+  async function showSuggestions() {
+    cards = (await RF().guard(window.rf.suggestions())) || [];
+    countSuggestions();
+    if (!cards.length) { if (sug.open) sug.close(); return; }
+    const ed = $('editor');
+    if (ed.open && !(await RF().leaveEditor())) return;
+    if (ed.open) ed.close();
+    window.RF.setHTML(sug, '<div class="dlg small"><div class="dlg-head"><h2 id="tbSugTitle">Suggestions from email</h2></div>' +
+      `<div class="dlg-body">${cards.map(cardOf).join('')}</div>` +
+      `<div class="dlg-foot">${cards.length > 1 ? '<button type="button" class="btn ghost" id="tbSugNone">Ignore all</button>' : ''}<span class="spacer"></span><button type="button" class="btn" id="tbSugClose">Close</button></div></div>`);
+    if (!sug.open) sug.showModal();
+    sug.querySelector('[data-sug=add]').focus();
+  }
+  const leftOver = () => [...sug.querySelectorAll('.sug:not(.done)')];
+  // a card that was dealt with says so, with Undo; after the last one the window closes and the page says it
+  async function dealt(s, what, uid) {
+    const step = uid ? (await window.rf.undoable(true).catch(() => null)) : null;
+    const back = async () => { if (step) await RF().guard(window.rf.undo(step.id)); await RF().guard(window.rf.backSuggestion(s.id)); };
+    const open = uid ? { label: 'Open', fn: () => { if (sug.open) sug.close(); RF().openEditor({ uid }); } } : null;
+    const card = sug.querySelector(`.sug[data-id="${CSS.escape(s.id)}"]`);
+    card.classList.add('done');
+    if (!leftOver().length) { sug.close(); RF().toast(what, 8000, open, { label: 'Undo', fn: back }); return; }
+    window.RF.setHTML(card, `<span class="grow"><b translate="no">${esc(s.summary)}</b><span class="note">${what}</span></span>${open ? '<button type="button" class="btn ghost sm" data-u="open">Open</button>' : ''}<button type="button" class="btn ghost sm" data-u="undo">Undo</button>`);
+    if (open) card.querySelector('[data-u=open]').addEventListener('click', open.fn);
+    card.querySelector('[data-u=undo]').addEventListener('click', async () => { await back(); showSuggestions(); });
+    RF().say(what);
+    leftOver()[0].querySelector('[data-sug=add]').focus();
+  }
+  sug.addEventListener('click', async (e) => {
+    if (e.target.id === 'tbSugClose') { sug.close(); return; }
+    if (e.target.id === 'tbSugNone') { await RF().guard(window.rf.dropSuggestions(leftOver().map((c) => c.dataset.id))); sug.close(); return; }
+    const b = e.target.closest('[data-sug]');
+    const s = b && cards.find((x) => x.id === b.closest('.sug').dataset.id);
+    if (!s) return;
+    const act = b.dataset.sug;
+    if (act === 'mail') { await RF().guard(window.rf.openEmail(s.messageId)); return; }
+    if (act === 'edit') {
+      sug.close();
+      const { id, date, summary, time, endDate, endTime, location, notes, url, messageId, alarms, untilDone } = s;
+      RF().openEditor({ kind: 'event', date, prefill: { summary, time, endDate, endTime, location, notes, url, messageId, alarms, untilDone, suggestion: id } });
+      return;
+    }
+    b.closest('.sug').querySelectorAll('button').forEach((x) => { x.disabled = true; }); // (once)
+    if (act === 'add') { const uid = await RF().guard(window.rf.takeSuggestion(s.id, { summary: s.summary })); if (uid) await dealt(s, 'Added to your reminders', uid); else showSuggestions(); }
+    if (act === 'drop') { if (await RF().guard(window.rf.dropSuggestions([s.id]))) await dealt(s, 'Ignored'); }
+  });
+  bar.addEventListener('click', showSuggestions);
+  window.rf.on('ui:suggestions', showSuggestions);
+  window.rf.on('sug:changed', countSuggestions);
+  countSuggestions();
+
   window.RFTB = {
     openInvite: async (uid) => {
       invUid = uid;

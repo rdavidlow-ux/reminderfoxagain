@@ -1356,5 +1356,40 @@
  "Tracking number: {n}": "Număr de urmărire: {n}",
  "Terminal {n}": "Terminal {n}",
  "Gate {n}": "Poarta {n}",
- "Local time there: {time}": "Ora locală acolo: {time}"
+ "Local time there: {time}": "Ora locală acolo: {time}",
+ "After it's done": "După ce e gata",
+ "After it's done: {time}": "După ce e gata: {time}",
+ "{n} week": {
+  "one": "{n} săptămână",
+  "few": "{n} săptămâni",
+  "other": "{n} de săptămâni"
+ },
+ "{n} weeks": {
+  "one": "{n} săptămână",
+  "few": "{n} săptămâni",
+  "other": "{n} de săptămâni"
+ },
+ "The next date is counted from the day you tick it.": "Următoarea dată se numără din ziua în care îl bifați.",
+ "Last done: {date}": "Făcut ultima dată: {date}",
+ "Remind me if nobody replies…": "Amintește-mi dacă nu răspunde nimeni…",
+ "No reminder": "Fără memento",
+ "Add a reminder after sending": "Adaugă un memento după trimitere",
+ "If nobody replies: {when}": "Dacă nu răspunde nimeni: {when}",
+ "After sending: a reminder for this email, or one if nobody replies": "După trimitere: un memento pentru acest e-mail, sau unul dacă nu răspunde nimeni",
+ "You will be reminded on {date} if nobody replies.": "Memento: {date}, dacă nu răspunde nimeni.",
+ "Waiting for a reply: {subject}": "Se așteaptă răspuns: {subject}",
+ "Sent to {names}": "Trimis către {names}",
+ "It is ticked off by itself when an answer arrives.": "Se bifează singur când sosește un răspuns.",
+ "Suggestions from email": "Sugestii din e-mail",
+ "Suggestions from email ({n})": "Sugestii din e-mail ({n})",
+ "Suggest reminders from new email in the inbox": "Sugerează mementouri din e-mailurile noi din inbox",
+ "Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.": "E-mailurile sunt citite doar pe acest computer și nu se adaugă nimic până nu confirmați. Buletinele informative sunt omise.",
+ "To pay": "De plătit",
+ "Deadline": "Termen limită",
+ "Expires": "Expiră",
+ "Booking": "Rezervare",
+ "Invitation": "Invitație",
+ "Ignore": "Ignoră",
+ "Ignore all": "Ignoră tot",
+ "Ignored": "Ignorat"
 }

@@ -1298,5 +1298,38 @@
  "Tracking number: {n}": "Número de seguiment: {n}",
  "Terminal {n}": "Terminal {n}",
  "Gate {n}": "Porta {n}",
- "Local time there: {time}": "Hora local allà: {time}"
+ "Local time there: {time}": "Hora local allà: {time}",
+ "After it's done": "Quan estigui fet",
+ "After it's done: {time}": "Quan estigui fet: {time}",
+ "{n} week": {
+  "one": "{n} setmana",
+  "other": "{n} setmanes"
+ },
+ "{n} weeks": {
+  "one": "{n} setmana",
+  "other": "{n} setmanes"
+ },
+ "The next date is counted from the day you tick it.": "La data següent es compta des del dia que el marqueu.",
+ "Last done: {date}": "Fet per última vegada: {date}",
+ "Remind me if nobody replies…": "Recorda-m'ho si ningú no respon…",
+ "No reminder": "Sense recordatori",
+ "Add a reminder after sending": "Afegeix un recordatori després d'enviar",
+ "If nobody replies: {when}": "Si ningú no respon: {when}",
+ "After sending: a reminder for this email, or one if nobody replies": "Després d'enviar: un recordatori per a aquest correu, o un si ningú no respon",
+ "You will be reminded on {date} if nobody replies.": "Se us recordarà: {date}, si ningú no respon.",
+ "Waiting for a reply: {subject}": "Esperant resposta: {subject}",
+ "Sent to {names}": "Enviat a {names}",
+ "It is ticked off by itself when an answer arrives.": "Es marca sol quan arriba una resposta.",
+ "Suggestions from email": "Suggeriments del correu",
+ "Suggestions from email ({n})": "Suggeriments del correu ({n})",
+ "Suggest reminders from new email in the inbox": "Suggereix recordatoris a partir del correu nou de la safata d'entrada",
+ "Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.": "Els correus només es llegeixen en aquest ordinador i no s'afegeix res fins que ho digueu. Els butlletins s'ometen.",
+ "To pay": "Per pagar",
+ "Deadline": "Data límit",
+ "Expires": "Caduca",
+ "Booking": "Reserva",
+ "Invitation": "Invitació",
+ "Ignore": "Ignora",
+ "Ignore all": "Ignora-ho tot",
+ "Ignored": "Ignorat"
 }
