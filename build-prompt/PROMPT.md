@@ -1,9 +1,9 @@
-# Build ReminderFoxAgain 0.9.9
+# Build ReminderFoxAgain 0.9.10
 
 > **TARGET PLATFORM:** `thunderbird` ← change this word to `thunderbird`, `windows`, `linux`, `macos`, `android` or `ios` before sending.
 > If it is missing or unclear, ask the user which one, once, before doing anything else.
 
-Build **ReminderFoxAgain 0.9.9** for the target platform above: a Thunderbird add-on (the main platform) or a desktop or phone app for reminders, to-dos and pop-up alarms that
+Build **ReminderFoxAgain 0.9.10** for the target platform above: a Thunderbird add-on (the main platform) or a desktop or phone app for reminders, to-dos and pop-up alarms that
 is a tribute to the original **ReminderFox** add-on for Firefox and Thunderbird (https://github.com/tommut/reminderfox),
 created by Tom Mutdosch and Daniel Lee with Guenter Wahl. Honour its work: it must read and write ReminderFox's own
 iCalendar file so its users keep everything they built up, refer to it warmly in the UI and docs ("the original
@@ -19,8 +19,8 @@ Where both are silent, the reference source (below) decides.
 
 | Path | Use |
 | --- | --- |
-| `reference/source/` | The complete source of ReminderFoxAgain 0.9.9 (the Thunderbird add-on, Windows, macOS and Linux from one source): `src/` (store, time zones by name, alarm list, opening the files, subscriptions, Undo, the settings in a backup, host core, files on disk, main process, preload, UI), `thunderbird/` (the add-on's adapter, bridge, overlay, shortcuts, build and tests), `test/` (169 unit tests: the Store, translations, host core, the email date finder, damaged and locked files, missed alarms, time zones, remembered dates, files from other programs, invitations, one date of a repeating reminder, several alarms, Undo; two add-on fixtures and an add-on profile's `prefs.js`), `tools/` (sample data, UI checks, screenshot scripts, installer tests, and `tools/i18n/`: the string catalog, the 33 translation sources and the locale builder), `installer/`, `build.sh`, `package.json`, `package-lock.json`, `README.md` and `CHANGELOG.md` (every release). **This is the behavioural reference.** Reuse it: the Store (`src/core/store.js`) and the UI (`src/ui/*`) are platform-neutral and must be shared unchanged where possible; the host layer (`src/main.js`, `src/preload.js`) is what changes per platform. |
-| `reference/screenshots/*.png` | 83 screenshots of every screen, dialog, theme and the alarm and pop-up windows, made from `tools/sample-data.js` with a 1180×760 main window. The target look on desktop. Mobile layouts follow `platforms/mobile-common.md`. |
+| `reference/source/` | The complete source of ReminderFoxAgain 0.9.10 (the Thunderbird add-on, Windows, macOS and Linux from one source): `src/` (store, time zones by name, alarm list, opening the files, subscriptions, Undo, the settings in a backup, host core, files on disk, main process, preload, UI), `thunderbird/` (the add-on's adapter, bridge, overlay, shortcuts, build and tests), `test/` (186 unit tests: the Store, translations, host core, the email date finder, damaged and locked files, missed alarms, time zones, remembered dates, files from other programs, invitations, one date of a repeating reminder, several alarms, Undo; two add-on fixtures and an add-on profile's `prefs.js`), `tools/` (sample data, UI checks, screenshot scripts, installer tests, and `tools/i18n/`: the string catalog, the 33 translation sources and the locale builder), `installer/`, `build.sh`, `package.json`, `package-lock.json`, `README.md` and `CHANGELOG.md` (every release). **This is the behavioural reference.** Reuse it: the Store (`src/core/store.js`) and the UI (`src/ui/*`) are platform-neutral and must be shared unchanged where possible; the host layer (`src/main.js`, `src/preload.js`) is what changes per platform. |
+| `reference/screenshots/*.png` | 84 screenshots of every screen, dialog, theme and the alarm and pop-up windows, made from `tools/sample-data.js` with a 1180×760 main window. The target look on desktop. Mobile layouts follow `platforms/mobile-common.md`. |
 | `reference/assets/` | App icon (`icon.png` 256 px, `icon.ico` 16–256 px, `tray.png` 32 px), vector masters (`svg/`), and every platform's icon set already made: `png/` (16–1024 px), `linux/hicolor/…`, `macos/icon.icns` + `trayTemplate.png`/`@2x`, `ios/AppIcon-1024.png` (opaque, full bleed), `android/` (adaptive foreground/background, legacy mipmaps, white notification icons, Play Store 512 px). `sounds/<id>.wav` and `<id>.caf` are the five built-in sounds (chime, bell, marimba, beeps, clock) as files, rendered by `tools/sounds.js` (for notification sounds). |
 | `reference/fixtures/` | `reminderfox-addon-sample.ics` and `reminderfox-addon-full.ics`, plus `reminderfox-addon-prefs.js` (the add-on's list names, as its profile's `prefs.js` holds them; the UI checks put it beside a copy of the full file) and `archive-sample.ics` (an archive.ics as 0.2.6–0.5.0 left it, for the archive-to-list check): files written the way the add-on writes `reminderfox.ics`. Unit-test fixtures and the compatibility benchmark. |
 
@@ -115,8 +115,12 @@ re-design: same element ids, classes, wording, colours and behaviour.
   before that time. New modules `src/core/merge.js`, `src/host/datafile.js`, `src/host/invites.js`,
   `src/host/bookings.js`, `src/ui/print.js`; new tests `outside.test.js`, `mailcal.test.js`, `tools/ui/print.js`,
   `menu-keys.js`, `outside.js`, `tb-mail.js`.
-- **Email (Thunderbird only)**: reminders and list items from an email (date, time and place found), Open email,
-  Remind me after sending, tags, Send by email…, birthdays from address books, selected text and .ics links,
+- **0.9.10**: **repeats counted from the day it's done** (§3.7, §6.4); in Thunderbird **suggestions from new email** as
+  cards (Add, Edit…, Ignore) and **Remind me if nobody replies** (`platforms/thunderbird.md`). The date finder reads
+  ranges ("from 9:00 am to noon") and dates in tables. New module `src/host/suggest.js`; new tests `after-done.test.js`,
+  `suggest.test.js`, `mail-suggest.test.js`, `tools/ui/after-done.js`, `tb-suggest.js`.
+- **Email (Thunderbird only)**: reminders and list items from an email (date, time and place found), suggestions from new
+  email, Open email, Remind me after sending or if nobody replies, tags, Send by email…, birthdays from address books, selected text and .ics links,
   invitations and replies. See `platforms/thunderbird.md`.
 
 ## 2. Architecture (all platforms)
@@ -197,6 +201,8 @@ Store the current language's text function and date formatters, so `describeRecu
 | One date changed on its own | a component with the same UID and a RECURRENCE-ID (§3.6, 0.9.8) |
 | Alarms | one VALARM each, up to ten in the editor (0.9.8; `alarms` has them all, `alarm` is the first); on one date, a VALARM with ACTION:NONE = no alarm for that date. Relative TRIGGER → `{minutes}` (minutes before start; all-day "9:00 on the day" = −540, "the day before at 9:00" = 900); RELATED=END or absolute → `{keep:true, text}` (left untouched on save). On a to-do with both dates, always as minutes before it is due (0.9.7) |
 | To-do reminder plan | X-REMINDERFOXAGAIN-REMIND:`start=before;days=7;at=09:00;every=day;overdue=0` or `start=date;date=YYYY-MM-DD;…`; steps once, day, 2days, week, 2weeks, month; written only for **repeating** plans, beside a standard VALARM (absolute first trigger, REPEAT/DURATION for day/week steps up to the due date or 30). A one-time "N days before" plan is written as an ordinary relative VALARM with no plan property, so add-on files stay in add-on form |
+| Repeat after it's done | X-REMINDERFOXAGAIN-AFTER-DONE:`freq=MONTHLY;interval=3` and X-REMINDERFOXAGAIN-LAST-DONE:`20270101`; no RRULE (§3.7, 0.9.10) |
+| Waits for a reply | X-REMINDERFOXAGAIN-WAITING: JSON `{"to":[addresses],"since":ms,"subject":"…"}`; the email's Message-ID is in X-REMINDERFOX-MESSAGEID (0.9.10) |
 | Archive marks (archive.ics only) | X-REMINDERFOXAGAIN-ARCHIVED (UTC), X-REMINDERFOXAGAIN-ARCHIVE-REASON |
 | Settings (backups only) | X-REMINDERFOXAGAIN-SETTINGS on the calendar: `{"v":1,"settings":{…},"ticks":{…}}` (§4.1, 0.9.8) |
 
@@ -271,6 +277,17 @@ add-on profile's `prefs.js` two folders up from the file: `user_pref("extensions
 - Of two dates at the same moment, opening, changing and deleting mean the one that was changed on its own.
 - A file whose change counts for a date and all later ones (RANGE=THISANDFUTURE) keeps every date; such a date is edited
   with the whole reminder.
+
+### 3.7 Repeats counted from the day it's done (0.9.10)
+
+DTO `repeatAfter: {freq, interval} | null` (with it `repeat` is null and `repeating` false) and, read-only, `lastDone`.
+`repeatText`: "After it's done: 3 months". The item has one date. `setCompleted(uid, true)` moves it to the day it is
+done plus the interval (the last day of a month without that day): start, due date, end, a to-do's plan and alarms at a
+fixed moment all go along by the same number of days; it is open again, LAST-DONE is noted, and the call returns
+`'advanced'`. Chosen for an item that is done already, or in place of a rule, it counts from the last day it was done. A
+DTO without `repeatAfter` leaves it as it is; `repeat` or null removes it. `finishedBefore` never lists such an item; a
+copy starts without LAST-DONE and WAITING. `waiting(uid?)` lists the open items that wait for a reply, `answered(uid)`
+completes one and removes the property.
 
 ## 4. Host responsibilities (platform-neutral; desktop reference: `src/main.js`)
 
@@ -448,7 +465,8 @@ whole reminder with what was changed on that date, not saved), `undoable(now)`, 
 **Events** (`on(channel, fn)` → unsubscribe): `data:changed`, `settings:changed`, `alarms:update`, `alarms:ring`,
 `ui:new {kind}`, `ui:edit {uid,start}`, `ui:quick`, `ui:suspend`, `ui:alarms`, `slider:update`, `save:state` (true: a
 change couldn't be written; false: all is saved again, 0.9.6), `ui:leave` (desktop, about to quit with something typed,
-0.9.8), `ui:print`, `data:outside` (desktop, §4.7), `ui:found` (add-on: what an email brought) (0.9.9).
+0.9.8), `ui:print`, `data:outside` (desktop, §4.7), `ui:found` (add-on: what an email brought) (0.9.9), `sug:changed {n}` and `ui:suggestions` (add-on, 0.9.10). Only the
+add-on's bridge has `suggestions()`, `takeSuggestion(id)`, `dropSuggestions(ids)` and `backSuggestion(id)` (0.9.10).
 
 ### 5.1 `meta()`
 
@@ -525,10 +543,12 @@ Repeat box with live summary (the menu `#edFreq` has the original ReminderFox's 
 it means from the item's date, as "{name}: {detail}": Does not repeat, **Yearly** ("On November 10"), **Yearly by day**
 ("On the 2nd Tuesday of November"; a 5th week = the last), **Monthly** ("On day 10"; when the date is the last of its month also "On the last
 day", 0.9.8; for the 29th, 30th and 31st a note: "Months without that day are skipped."), **Monthly by day** ("On the 2nd
-Tuesday"), **Weekly** ("Tuesday"), **Biweekly** ("Every 2 weeks on Tuesday"), **Daily**, and **More repeat options…**,
+Tuesday"), **Weekly** ("Tuesday"), **Biweekly** ("Every 2 weeks on Tuesday"), **Daily**, **After it's done** (0.9.10), and **More repeat options…**,
 which shows every N `#edInterval` with a unit select `#edUnitSel` (days, weeks, months, years), the week days, by date
 or by week day, and Ends; it starts from the choice it replaces. An item opens on the choice it is exactly, else on
-More repeat options…, or on "Custom (…)" for a kept rule), Alarm (reminders; a row for each, with ✕ "Remove this alarm" from the second on, and "＋ Another alarm" up to ten, 0.9.8) or **Remind me** box (to-dos: start choice, date, at, then …, "until
+More repeat options…, or on "Custom (…)" for a kept rule. After it's done shows only the number and the unit, "↻ After
+it's done: 3 months · Last done: Jan 1" and "The next date is counted from the day you tick it."; choosing it for a
+reminder ticks remind-until-completed), Alarm (reminders; a row for each, with ✕ "Remove this alarm" from the second on, and "＋ Another alarm" up to ten, 0.9.8) or **Remind me** box (to-dos: start choice, date, at, then …, "until
 it's done", "also after the due date", a summary line such as "Every day at 9:00 AM, from Tuesday, October 27, 2026,
 until it's done or due (Nov 3)."). Then remind-until-completed (reminders) or show-in-tooltip (to-dos), Category (▾
 picker), List, Location (🗺 map), Link (↗), Notes. Footer: Delete…, **Schedule as a reminder…**
@@ -740,7 +760,7 @@ Enter and Space on a button press that button only. `tools/ui/names.js` checks i
 
 ## 7. Tests (shared)
 
-- **Unit** (169 tests, `node --test test/`: `store` 31, `changes` 31, `mailcal` 11, `outside` 8, `other-programs` 26, `reliability` 24, `host-core` 20, `maildate` 11, `i18n` 5, `remember` 2), passing in TZ America/Toronto, UTC,
+- **Unit** (186 tests, `node --test test/`: `store` 31, `changes` 31, `after-done` 6, `suggest` 6, `mail-suggest` 4, `mailcal` 11, `outside` 8, `other-programs` 26, `reliability` 24, `host-core` 20, `maildate` 12, `i18n` 5, `remember` 2), passing in TZ America/Toronto, UTC,
   America/Los_Angeles, Asia/Kolkata, Australia/Sydney, Pacific/Auckland and Pacific/Honolulu: field mapping, repeat
   summaries, Thanksgiving dates, completed-through, alarm timing, edit round trip, exclusive DTEND, advancing to-dos,
   import/export, zones, unknown properties, nextOccurrences, the non-calendar error, history, ages, remind-until-
@@ -766,7 +786,7 @@ Enter and Space on a button press that button only. `tools/ui/names.js` checks i
   question asked when the files can't be opened); `typed-text.js`, `long-events.js` and, in German, `own-names.js` (0.9.7; a
   page that logs `KEY Escape` makes its runner press that key for real); `one-date.js`, `several-alarms.js`, `undo.js`,
   `restore-settings.js`, `sub-alarms.js` (then `alarm-sub.js` in the alarm window), `names.js` and, on the desktop,
-  `quit-typed.js` (0.9.8; `QUIT window` and `QUIT app` make the runner close the window or quit). The reference `main.js`
+  `quit-typed.js` (0.9.8) and `after-done.js` (0.9.10; `QUIT window` and `QUIT app` make the runner close the window or quit). The reference `main.js`
   shows exactly how each works.
 - **Screenshots** (`tools/shots.sh`): compare with `reference/screenshots/` (same layout, colours and wording; dates
   differ).
@@ -776,7 +796,7 @@ Enter and Space on a button press that button only. `tools/ui/names.js` checks i
 
 ## 8. Done when (all platforms)
 
-- All 169 unit tests pass in the seven time zones. The compatibility benchmark is identical.
+- All 186 unit tests pass in the seven time zones. The compatibility benchmark is identical.
 - The UI checks print no WRONG or ERROR. Screenshots match. The platform file's own checks pass.
 - The platform file's deliverables exist, two builds in a row are identical where the platform file says they can be,
   and a `README.md` for the build says how to install, update and uninstall on that platform.

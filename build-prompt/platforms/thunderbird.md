@@ -30,7 +30,9 @@ main process. `browser_specific_settings.gecko`: id `reminderfoxagain@rdavidlow-
 | --- | --- |
 | Add reminder… / Add list item… on an email or selected text, in a ReminderFoxAgain submenu | `menus` (`message_list`, `selection`), `messages.getFull`; `src/host/maildate.js` finds the first date to come, the time and the place (quoted replies left out; relative words from the sent date) |
 | Open email | The Message-ID in `X-REMINDERFOX-MESSAGEID` (as the original add-on), `messages.query({headerMessageId})`, `messageDisplay.open` |
-| Remind me after sending (Send++) | `compose_action` toggle, `compose.onAfterSend` |
+| Remind me after sending (Send++) | `compose_action` of `type: menu` with radio items (`compose_action_menu`): No reminder, Add a reminder after sending, If nobody replies: in 1, 2, 3, 7 or 14 days; each window has its own choice, set right in `menus.onShown`; `compose.onAfterSend` (0.9.10) |
+| Remind me if nobody replies (0.9.10) | After sending, `mail:waitFor` makes an all-day reminder "Waiting for a reply: <subject>" with an alarm at 9:00 and a notification; on an email of the person's own in the message list, **Remind me if nobody replies…** opens the editor (`mail:wait`, three days after it was sent). Every new email in any folder goes to `mail:answer`: `isAnswer()` takes one whose In-Reply-To or References name the email, or, when it names none, one with "Re:", the same subject and an author it was sent to; never the person's own or automatic ones. The item is then done and no step of Undo. Before its alarm rings, `findReply` searches with `messages.query` (45 s after the start at the earliest; after 90 s it rings anyway). |
+| Suggestions from new email (0.9.10) | `messages.onNewMailReceived` in the inbox → `mail:suggest` (not junk, the person's own, or older than three days). Calendar files: only new events ahead; then booking details; then `suggestionOf()` of `src/host/suggest.js` unless the headers say mailing list or automatic. Rules: every date ahead with the sentence around it, words for pay, expire, ask and meet in English and the app's language, and "by" words beside the date; a lone weekday needs a time or "by". Kept in `state.json` (`suggestions`, 30 at most, until their day is over; `suggested`, the last 500 Message-IDs); nothing the person has already. The line `#tbSugBar` above the list opens the cards (`#tbSuggest`: kind, sender, title, when, place, the quoted words, alarms; Add, Edit…, Ignore, Undo, Ignore all). Alarms: pay 2 days before and on the day, deadline the day before and on the day, expiry 2 weeks and 2 days before, all at 9:00 and until completed; an appointment the usual alarm or an hour. `settings.tbSuggest`, on at first. |
 | Tags | `messages.tags.create` (orange "ReminderFoxAgain"), `messages.update`; removed when the item is done or deleted |
 | Send by email…, Invite people… | `compose.beginNew` with the item as text and an `.ics` (`METHOD:REQUEST`, ORGANIZER from `accounts`/`identities`, ATTENDEEs; `Store.invite`); `messages.onNewMailReceived` reads `METHOD:REPLY` and records PARTSTAT by UID. A repeating meeting is in the computer's time zone, which the file describes, so it keeps its time of day after a clock change; the dates deleted, listed or changed one by one go along (each changed one with ORGANIZER, ATTENDEE, SEQUENCE and DTSTAMP), and the repeat's UNTIL is in UTC. A single meeting is in UTC (0.9.7) |
 | Birthdays | `addressBooks.contacts`, the vCard BDAY → yearly items in the Birthday category, followed on change. When the address books can't be read, or give no contact at all, none is removed (0.9.6) |
@@ -46,7 +48,7 @@ a compose window.
 ## Build (`build-thunderbird.sh`, `thunderbird/build.js`)
 
 1. Run the unit tests (seven time zones as the desktop build).
-2. Bundle the core, the store, `zones.js`, `startup.js`, `alarmlist.js`, `subscriptions.js`, `undo.js`, `settingsfile.js`, `maildate.js`, ical.js and the locales into `host.js`.
+2. Bundle the core, the store, `zones.js`, `startup.js`, `alarmlist.js`, `subscriptions.js`, `undo.js`, `settingsfile.js`, `maildate.js`, `invites.js`, `bookings.js`, `suggest.js`, ical.js and the locales into `host.js`.
 3. Copy `src/ui` into the add-on with `bridge.js`, `tb.js` and `tb.css` added to each page.
 4. Write `manifest.json` (version from `package.json`) and zip `dist/release-thunderbird/ReminderFoxAgain-<ver>-thunderbird.xpi`
    with sorted entries and fixed dates (`SOURCE_DATE_EPOCH=1767225600`), so two builds give the same file.
@@ -55,12 +57,12 @@ a compose window.
 
 - **Unit:** `test/host-core.test.js` and `test/reliability.test.js` run the core with the in-memory adapter of
   `test/fake-host.js`, whose clock the test moves and whose storage can refuse; `test/maildate.test.js` the date, time and
-  place finder; `test/other-programs.test.js` the invitations sent, `test/mailcal.test.js` those received and the booking details. All are in `npm test`.
+  place finder; `test/other-programs.test.js` the invitations sent, `test/mailcal.test.js` those received and the booking details; `test/suggest.test.js` and `test/mail-suggest.test.js` suggestions and answers. All are in `npm test`.
 - **UI:** `thunderbird/test/e2e.sh` serves the built add-on, opens its background page in Chromium with
   `mock-browser.js` (storage, tabs, windows, browserAction, menus, notifications, commands, permissions, messages and
   tags, compose, addressBooks, accounts), clicks the toolbar button, and runs the desktop's `tools/ui/*.js` scripts in
-  the tab and the alarm window, plus `tb-smoke.js`, `tb-welcome.js` and `tb-close.js` for what the add-on does its own way. Last line:
-  `0 problem(s)` (about 1,210 checks). Thunderbird has Firefox's engine, so run them there too:
+  the tab and the alarm window, plus `tb-smoke.js`, `tb-welcome.js`, `tb-close.js`, `tb-mail.js` and `tb-suggest.js` for what the add-on does its own way. Last line:
+  `0 problem(s)` (about 1,335 checks). Thunderbird has Firefox's engine, so run them there too:
   `RF_FIREFOX=/path/to/firefox` (0.9.7, with `puppeteer-core`).
 - **Lint:** `web-ext lint -s dist/thunderbird`: 0 errors. Its warnings name only Thunderbird-only APIs and permissions (since 0.9.4 the pages use `RF.setHTML` instead of `innerHTML`).
 - **Real Thunderbird:** install the .xpi (Add-ons and Themes → ⚙ → Install Add-on From File…) or load

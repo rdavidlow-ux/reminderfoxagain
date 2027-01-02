@@ -1,8 +1,8 @@
-# ReminderFoxAgain 0.9.9 — Developer's Guide
+# ReminderFoxAgain 0.9.10 — Developer's Guide
 
-Dec 30, 2026 · David
+Jan 1, 2027 · David
 
-This guide is the reference for working on the ReminderFoxAgain 0.9.9 code. ReminderFoxAgain ships as a Thunderbird add-on (the main platform) and as an Electron desktop app; both run the same pages in `src/ui` and the same modules in `src/core`. This guide covers the add-on's host, the Store's data API, the desktop main process, every `window.rf` call, the renderer components and the test tools. The Technical System Design document explains why things are built this way; this guide says how to change them.
+This guide is the reference for working on the ReminderFoxAgain 0.9.10 code. ReminderFoxAgain ships as a Thunderbird add-on (the main platform) and as an Electron desktop app; both run the same pages in `src/ui` and the same modules in `src/core`. This guide covers the add-on's host, the Store's data API, the desktop main process, every `window.rf` call, the renderer components and the test tools. The Technical System Design document explains why things are built this way; this guide says how to change them.
 
 ## 1. Setup and layout
 
@@ -24,10 +24,11 @@ node tools/sample-data.js /tmp/rf basic   # or: bills
 | `src/host/core.js` | The host core: data, backups, settings, alarms, quick alarms, suspend, pop-up data, import and export, subscriptions, and every `window.rf` channel. It takes an adapter ({storage, timers, windows, notify, files, fetch, …}) and has no Electron or Node imports. |
 | `src/host/maildate.js` | Finds the date, time and place in an email (tested in `test/maildate.test.js`). |
 | `src/host/invites.js`, `src/host/bookings.js` | Calendar files and booking details (schema.org) that come with an email (0.9.9, tested in `test/mailcal.test.js`). |
+| `src/host/suggest.js` | What a new email suggests (`suggestionOf`), by rules and with the words of every language (`WORDS`), and whether an email is the answer that is waited for (`isAnswer`) (0.9.10, tested in `test/suggest.test.js` and `test/mail-suggest.test.js`). |
 | `src/host/datafile.js`, `src/core/merge.js` | Desktop only: the reminders file while other programs may change it (0.9.9, tested in `test/outside.test.js`). |
 | `thunderbird/background.js` | The adapter: runs the core in the background page and wires Thunderbird's APIs (storage.local, tabs, windows, browserAction, menus, notifications, commands, permissions, messages, compose, addressBooks, accounts). |
 | `thunderbird/bridge.js` | `window.rf` in each page, as runtime messages to the background page; file pickers and downloads run in the page. |
-| `thunderbird/tb.js`, `tb.css` | The add-on's overlay on the shared pages: hidden desktop settings, the welcome page's ReminderFox import instructions, Settings → General's tags and birthdays, the Invite people dialog. |
+| `thunderbird/tb.js`, `tb.css` | The add-on's overlay on the shared pages: hidden desktop settings, the welcome page's ReminderFox import instructions, Settings → General's tags, suggestions and birthdays, the Invite people dialog, the suggestion cards (0.9.10). |
 | `thunderbird/shortcuts.json` | The Alt+Shift commands and the key each presses in the page. |
 | `thunderbird/build.js` | Bundles `host.js`, copies `src/ui` with the bridge, writes `manifest.json` (author David Low, permissions, optional_permissions `*://*/*` for subscriptions and .ics links, commands, compose_action) and zips a deterministic .xpi. |
 
@@ -52,8 +53,8 @@ Both build on Linux and give the same SHA-256 hashes on every run.
 ```sh
 ./build-linux.sh   # dist/release-linux/: .tar.gz and .deb for x64 and arm64 (ARCHS=x64 for one)
 ./build-macos.sh   # dist/release-macos/: one universal .zip (Apple silicon + Intel)
-tools/test-linux-install.sh dist/release-linux/ReminderFoxAgain-0.9.9-linux-x64.tar.gz
-python3 tools/check-macos-app.py dist/macos/universal/ReminderFoxAgain.app 0.9.9
+tools/test-linux-install.sh dist/release-linux/ReminderFoxAgain-0.9.10-linux-x64.tar.gz
+python3 tools/check-macos-app.py dist/macos/universal/ReminderFoxAgain.app 0.9.10
 ```
 
 - **Linux:** `build/linux/` holds `install.sh`, `uninstall.sh`, the menu entry, the icons and the .deb's `postinst`, `postrm` and AppArmor profile. The .deb installs to `/opt/ReminderFoxAgain`, links `/usr/bin/reminderfoxagain` and makes `chrome-sandbox` setuid root. The tarball installs per user under `~/.local`, and its launcher adds `--no-sandbox` only where unprivileged user namespaces are off.
@@ -128,6 +129,8 @@ The rule that matters most: **edit components, never rebuild them.** `upsert()` 
 | `repeat` | object \| null | `{freq: 'DAILY'\|'WEEKLY'\|'MONTHLY'\|'YEARLY', interval, byday[], mode: 'date'\|'weekday'\|'lastday' (the last day of the month, 0.9.8), nth, wd, end: 'never'\|'until'\|'count', until, count}`, or `{custom: true}` for rules the editor can't show (kept as is) |
 | `repeatText` | string | Read-only, e.g. “Every 2 weeks on Thu” |
 | `repeating` | boolean | Read-only: it has more dates than one, by a rule or listed one by one (0.9.8) |
+| `repeatAfter`, `lastDone` | object \| null, key \| null | `{freq, interval}`: the next date is so long after the day it is done. `repeat` is null then, and `repeating` false. `lastDone` is read-only. `upsert` keeps it when the DTO doesn't name it (0.9.10) |
+| `waiting` | object \| null | `{to: [addresses], since: ms, subject}`: it waits for an answer to the email in `messageId` (0.9.10) |
 | `occ` | object \| absent | Read-only, only from `get(uid, occ)`: `{start, changed}`, the date these fields are about, and whether it was changed on its own (0.9.8) |
 | `alarms` | object\[\] | All alarms, each as in `alarm` below; one with `at` (ms) rings once, at that moment. `upsert` writes this list (0.9.8) |
 | `alarm` | object \| null | The first of `alarms`, for code that knows only one: changing it alone changes the first. `{minutes}`: minutes before the start (negative = after; all-day −540 = 9:00 on the day, 900 = 9:00 the day before), or `{keep: true}` to leave an alarm the editor can't show |
@@ -159,7 +162,7 @@ They may also carry `past`, `history`, `carried`, `overdueSince` and `occStart`.
 | `upsertOne(dto, occ)` / `upsertAll(dto, occ)` | uid | Save one date of a series: for that date only, or for all of them (0.9.8) |
 | `seriesWith(dto, occ)` | DTO | The whole reminder with what was changed on one date, not saved (0.9.8) |
 | `copyOf(uid)` / `zones()` / `putBack(entries, zones)` | data | An item as it is, and putting items back as they were; Undo uses these (0.9.8) |
-| `setCompleted(uid, done, occStart?)` | true \| `'advanced'` | Tick one occurrence; a repeating to-do advances to its next date |
+| `setCompleted(uid, done, occStart?)` | true \| `'advanced'` | Tick one occurrence; a repeating to-do, or an item that repeats after it's done (0.9.10), advances to its next date |
 | `remove(uid, occStart?)` | true \| `'occurrence'` \| false | Delete an item, or one occurrence of a repeating one (EXDATE). The item goes with its last date (0.9.7) |
 | `occurrences(from, to, {includeTodos=true, now})` | rows | Everything overlapping \[from, to), with carried rows on today |
 | `nextOccurrences(from, {count=1, now})` | rows | The next `count` occurrences per item that start before `until` (default 366 days ahead; the next one is always kept), plus past one-offs marked `past` |
@@ -182,6 +185,7 @@ They may also carry `past`, `history`, `carried`, `overdueSince` and `occStart`.
 | `export({kinds, uids})` / `toString()` | string | iCalendar text, CRLF line ends. `export()` describes every time zone it uses (0.9.7) |
 | `invite(uid, organizer, emails)` | `{text, attendees}` | An invitation (METHOD:REQUEST) for Thunderbird to send. A repeating meeting is in this computer's time zone, with the dates that were deleted, listed or changed one by one; a single one is in UTC (0.9.7) |
 | `applyReply(text)` | `[{uid, summary, email, name, status}]` \| null | Notes the answers of an invitation reply on the item |
+| `waiting(uid?)` / `answered(uid)` | `[{uid, messageId, to, since, subject}]` / boolean | The open items that wait for an answer to their email / the answer is there: the item is done and waits no more (0.9.10) |
 
 *Example — a repeating reminder in a test:*
 
@@ -351,6 +355,16 @@ Calls that take a file path (`importPath`, `importPaths`, `previewImport`, `back
 
 Every write channel calls `guardReadOnly(uid)` first, so a subscribed item can't be changed or deleted. Ticking is the exception (0.9.5): `data:complete` with a subscribed uid calls `subs.markDone(uid, done, occ)`, which keeps the tick in `state.subsDone` (not in the calendar's copy, which each refresh replaces) and lays it over the rows; a refresh drops ticks of items the calendar no longer has. A subscription's `autoDone` (set with `subsUpdate`) makes occurrences that are over count as completed; an explicit untick is stored as `0`.
 
+### Suggestions and answers (add-on, 0.9.10)
+
+| Method | Channel | Arguments → returns |
+| --- | --- | --- |
+| `suggestions()` | `sug:list` | → `[{id, kind, summary, date, time, endDate, endTime, location, notes, url, quote, alarms, untilDone, from, messageId}]`; kind is pay, deadline, renew, meet, booking or invite |
+| `takeSuggestion(id, {summary})` | `sug:take` | Adds it as it is → uid; one step of Undo |
+| `dropSuggestions(ids)` / `backSuggestion(id)` | `sug:drop` / `sug:back` | Puts suggestions away / brings one back that was added or put away since the start |
+
+The background page calls these channels itself: `mail:suggest` (what a new email suggests), `mail:waitFor` and `mail:wait` (a reminder that waits for an answer, made at once or for the editor), `mail:waiting` and `mail:answer`. A DTO with `suggestion: id` takes that suggestion away when it is saved. The adapter's optional `findReply(waiting)` searches for an answer before such a reminder rings. Whatever reads emails in place of the rules has to return what `suggestionOf()` does, with words that are in the email; the date is worked out by the app.
+
 ### Events (main → windows)
 
 `window.rf.on(channel, fn)` returns an unsubscribe function. Only these channels are allowed:
@@ -369,6 +383,7 @@ Every write channel calls `guardReadOnly(uid)` first, so a subscribed item can't
 | `ui:leave` | — | Desktop: about to quit while something typed isn't saved. The page answers with `leave()` (0.9.8) |
 | `data:outside` | `{uids, twice, unusable, damaged}` | Desktop: another program changed the reminders file; `twice` and `damaged` name the copy kept in the backups folder (0.9.9) |
 | `ui:found` | `{kind, date, prefill, ask: {token, from, events}}` | Add-on: an email brought an invitation or several bookings. The page answers with `takeFound(token, uids)` (0.9.9) |
+| `sug:changed` / `ui:suggestions` | n / — | Add-on: how many suggestions there are now / show them (the fox button's menu) (0.9.10) |
 
 ### Adding a call
 
@@ -411,7 +426,7 @@ The state object `S` holds `tab` (`reminders`, `todos` for the List dropdown, `m
 | Views | `viewOf`, `viewRange`, `viewMatches` |
 | Calendar | `renderCal` (`applyCalMode`, then `renderMonth` or `renderDays` for the Day and Week views, 0.9.5), `moveCal`, `renderMonth`, `renderSide` (1–3 months via `monthHtml`, overdue marks), `renderAgenda`, `selectDay`, `goToDate`, `toggleSide` |
 | Interaction | `showCtx` (context menu), `selectTr`, keyboard handler, `openMap`, `mapUrl` |
-| Editor | `openEditor({uid, start} \| {kind, date})`, `fillEditor`, `renderRepeat`, `readRepeat`, `renderAlarms(list)` and `currentAlarms()` (a row for each alarm, 0.9.8), `saveEditor`. A date of a series opens as that date: its repeat is one line with **Edit…**, and Save asks which dates are meant (`askWhich(dto)`, 0.9.8). Repeat (0.9.5.2): `#edFreq` holds the original ReminderFox's choices (`YEARLY YEARLY_DAY MONTHLY MONTHLY_DAY MONTHLY_LAST WEEKLY BIWEEKLY DAILY`, `MORE` = More repeat options…, hidden `CUSTOM`); `presetLabels()` names each one's day, `dayNth()` gives the week (−1 = last for a 5th), `repFreq()` the real frequency, `presetFor(rp, d)` the choice an item opens on (exact match, else `MORE`) |
+| Editor | `openEditor({uid, start} \| {kind, date})`, `fillEditor`, `renderRepeat`, `readRepeat`, `renderAlarms(list)` and `currentAlarms()` (a row for each alarm, 0.9.8), `saveEditor`. A date of a series opens as that date: its repeat is one line with **Edit…**, and Save asks which dates are meant (`askWhich(dto)`, 0.9.8). Repeat (0.9.5.2): `#edFreq` holds the original ReminderFox's choices (`YEARLY YEARLY_DAY MONTHLY MONTHLY_DAY MONTHLY_LAST WEEKLY BIWEEKLY DAILY`, `MORE` = More repeat options…, `AFTER` = After it's done, read by `readAfter()` (0.9.10), hidden `CUSTOM`); `presetLabels()` names each one's day, `dayNth()` gives the week (−1 = last for a 5th), `repFreq()` the real frequency, `presetFor(rp, d)` the choice an item opens on (exact match, else `MORE`) |
 | Settings | `openSettings` (General controls), `setSetting(patch)`, then `FX('fillSettings')` |
 | Refresh | `refresh()` coalesces: `loadMeta` + `renderMain` + `renderSide` + `updateCounts`; it runs on `data:changed` and `settings:changed` |
 | Files (0.9.6) | `renderSaveState()` (the `#notSaved` bar with **Save a copy…**), `tellAboutFiles()` (the message about damaged or closed files, with **Restore from a backup…** when the reminders were lost) |
@@ -497,11 +512,11 @@ The UI speaks the original add-on's 34 languages. English text is the key everyw
 
 | Suite | Command | Passes when |
 | --- | --- | --- |
-| Add-on UI | `thunderbird/test/e2e.sh` (options for `run.js`: `--sample empty\|bills`, `--break`, `--lang`, `--size`) | Last line `0 problem(s)` (about 1,275 checks in 0.9.9) |
+| Add-on UI | `thunderbird/test/e2e.sh` (options for `run.js`: `--sample empty\|bills`, `--break`, `--lang`, `--size`) | Last line `0 problem(s)` (about 1,335 checks in 0.9.10) |
 | Add-on lint | `web-ext lint -s dist/thunderbird` | 0 errors (the warnings are Thunderbird-only APIs) |
-| Unit | `for tz in America/Toronto UTC America/Los_Angeles Asia/Kolkata Australia/Sydney Pacific/Auckland Pacific/Honolulu; do TZ=$tz npm test; done` | 169/169 in every zone (`build.sh` runs this too) |
-| UI | `tools/e2e.sh` | Last line `== done: 0 problem(s)` (about 1,185 checks in 0.9.9) |
-| Screens | `tools/shots.sh <outDir>` | 82 PNGs; compare by eye |
+| Unit | `for tz in America/Toronto UTC America/Los_Angeles Asia/Kolkata Australia/Sydney Pacific/Auckland Pacific/Honolulu; do TZ=$tz npm test; done` | 186/186 in every zone (`build.sh` runs this too) |
+| UI | `tools/e2e.sh` | Last line `== done: 0 problem(s)` (about 1,200 checks in 0.9.10) |
+| Screens | `tools/shots.sh <outDir>` | 84 PNGs; compare by eye |
 | Installer | `tools/test-setup.sh [pwsh]` | 22/22 |
 
 ### Unit tests
@@ -515,6 +530,8 @@ The UI speaks the original add-on's 34 languages. English text is the key everyw
 `test/changes.test.js` covers what came with 0.9.8: the last day of the month, one date of a series, several alarms, Undo, settings in backups and the alarms of subscriptions. One test changes, moves and deletes dates of many made-up series at random, and counts them a second way.
 
 `test/outside.test.js` and `test/mailcal.test.js` cover what came with 0.9.9: another program changing the reminders file, and calendar files and booking details in emails, all made up.
+
+What came with 0.9.10 is in `test/after-done.test.js` (repeats counted from the day it's done), `test/suggest.test.js` (made-up emails and what they suggest, in 13 languages, and which email is an answer) and `test/mail-suggest.test.js` (both in the host core, across restarts and with the clock moved). When an email is read wrongly, add it there first, with made-up names.
 
 ### UI checks
 
@@ -552,6 +569,7 @@ const check = (name, got, want) => console.log(`E2E ${name}: ${got} (expected ${
 | `quit-typed.js` (desktop), `thunderbird/test/tb-close.js` (add-on) (0.9.8) | The question before the app quits, or the tab closes, with something typed |
 | `print.js`, `menu-keys.js` (0.9.9) | What is printed, for every choice, and the right-click menu by keyboard. `SAVE list.pdf` answers the next save window |
 | `outside.js` (desktop), `tb-mail.js` with `thunderbird/test/mail-checks.js` (add-on) (0.9.9) | Another program changing the file (`OUTSIDE {from, to}` or `OUTSIDE remove`), and emails with invitations, bookings or a wrong weekday |
+| `after-done.js`, `tb-suggest.js` with `thunderbird/test/suggest-checks.js` (add-on) (0.9.10) | The choice After it's done, ticked and undone; new emails that give suggestions and those that don't, the cards, the compose button's menu, and answers that arrive or are found before the alarm |
 | `no-connections` in `tools/e2e.sh` (0.9.6) | The app contacts no address by itself (from Chromium's network log) |
 
 To run one script, comment out the other `run` lines in `tools/e2e.sh`, or copy its `run()` function. It starts Electron through `tools/console-wrapper.js`, which is what copies the page's `console.log` lines to the output. Rules that keep scripts reliable: wait (`await sleep(300)`) after actions that re-render; look rows up by title, never by position; look a dialog up again each time it opens, because `dlg()` makes a new one; and accept a minute of rounding for times.
@@ -589,7 +607,7 @@ else if (a === 'dupTomorrow') {
 4. Commit, then run `tools/release.sh` twice and compare the hashes; every one must match. It runs `./build.sh`, `./build-linux.sh`, `./build-macos.sh`, `./build-thunderbird.sh` and `tools/build-prompt-pack.sh`, and puts all 17 files, with `SHA256SUMS.txt`, in `dist/all/`.
 5. Publish them as a GitHub release: the tag `v<version>` on `main`, every file of `dist/all/`, and notes that say what is new and which files each system needs.
 
-A change to the Electron version is a full release: the installer reuses an installed runtime only when its version matches, so users then need the runtime parts. 0.9.6 (44.10.2 → 44.13.3) was one; 0.9.7, 0.9.8 and 0.9.9 have the same Electron, so an update from 0.9.6 or later needs only the .bat, the .ps1 and the .asar.
+A change to the Electron version is a full release: the installer reuses an installed runtime only when its version matches, so users then need the runtime parts. 0.9.6 (44.10.2 → 44.13.3) was one; 0.9.7 to 0.9.10 have the same Electron, so an update from 0.9.6 or later needs only the .bat, the .ps1 and the .asar.
 
 ### Conventions
 

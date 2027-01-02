@@ -1,6 +1,6 @@
-# ReminderFoxAgain 0.9.9 — Quick Start
+# ReminderFoxAgain 0.9.10 — Quick Start
 
-Dec 30, 2026 · David
+Jan 1, 2027 · David
 
 Install the Thunderbird add-on (or, without Thunderbird, the desktop app), bring in your old reminders or start empty, then add your first one-time and repeating reminders. Ten minutes covers it all.
 
@@ -8,13 +8,13 @@ Install the Thunderbird add-on (or, without Thunderbird, the desktop app), bring
 
 **In Thunderbird** (128 or later, on Windows, macOS or Linux):
 
-1.  Download ReminderFoxAgain-0.9.9-thunderbird.xpi.
+1.  Download ReminderFoxAgain-0.9.10-thunderbird.xpi.
 
 2.  In Thunderbird, open **≡ → Add-ons and Themes → ⚙ → Install Add-on From File…** and pick the .xpi.
 
 3.  Thunderbird asks you to confirm and lists what the add-on may do. Click **Add**. The fox button appears in the toolbar at the top right, and ReminderFoxAgain opens in a tab.
 
-**Without Thunderbird**, use the desktop app. It has the same features, except those that need email. **On Windows**, put the .bat, the .ps1, the .asar and the six runtime parts in one folder and double-click **Install or Update ReminderFoxAgain.bat** (no administrator rights needed). **On a Mac**, unzip ReminderFoxAgain-0.9.9-macos-universal.zip, drag the app into Applications, and open it once with System Settings → Privacy & Security → **Open Anyway** (macOS 15 and later), or Control-click → **Open** (macOS 13–14). **On Linux**, run sudo apt install ./reminderfoxagain_0.9.9_amd64.deb, or unpack the .tar.gz and run ./install.sh.
+**Without Thunderbird**, use the desktop app. It has the same features, except those that need email. **On Windows**, put the .bat, the .ps1, the .asar and the six runtime parts in one folder and double-click **Install or Update ReminderFoxAgain.bat** (no administrator rights needed). **On a Mac**, unzip ReminderFoxAgain-0.9.10-macos-universal.zip, drag the app into Applications, and open it once with System Settings → Privacy & Security → **Open Anyway** (macOS 15 and later), or Control-click → **Open** (macOS 13–14). **On Linux**, run sudo apt install ./reminderfoxagain_0.9.10_amd64.deb, or unpack the .tar.gz and run ./install.sh.
 
 Updating? Install the newer .xpi the same way, or, for the desktop app on Windows, run the .bat with the new .ps1 and .asar (coming from 0.9.5.2 or earlier, with the six runtime parts too). Your data is never touched by an update.
 
@@ -108,14 +108,15 @@ The list shows the next payment with “↻ Monthly on day 5”, and the 5th of 
 
 Other common repeats work the same way:
 
-| Reminder                               | Repeat settings                                              |
-|----------------------------------------|--------------------------------------------------------------|
-| Recycling every second Thursday        | Date on a Thursday; Biweekly                                 |
-| Team meeting every weekday             | More repeat options…: every week, tick Mo Tu We Th Fr        |
-| Book club on the last Tuesday          | Date on a last Tuesday; Monthly by day: On the last Tuesday  |
-| The rent on the last day of each month | Date on a last day, such as Jan 31; Monthly: On the last day |
-| A birthday with the age shown          | Yearly; type the title as Sarah's \<1985\> birthday          |
-| A course with 10 sessions              | More repeat options…: every week, Ends after 10 times        |
+| Reminder                                               | Repeat settings                                                 |
+|--------------------------------------------------------|-----------------------------------------------------------------|
+| Recycling every second Thursday                        | Date on a Thursday; Biweekly                                    |
+| Team meeting every weekday                             | More repeat options…: every week, tick Mo Tu We Th Fr           |
+| Book club on the last Tuesday                          | Date on a last Tuesday; Monthly by day: On the last Tuesday     |
+| The rent on the last day of each month                 | Date on a last day, such as Jan 31; Monthly: On the last day    |
+| A birthday with the age shown                          | Yearly; type the title as Sarah's \<1985\> birthday             |
+| A course with 10 sessions                              | More repeat options…: every week, Ends after 10 times           |
+| The furnace filter, 3 months after you last changed it | After it’s done: 3 months. The next date comes when you tick it |
 
 <img src="media/quick-start/image5.png" style="width:6in;height:3.86441in" alt="Both reminders in the Upcoming list" />
 
@@ -141,7 +142,8 @@ Alarms ring while Thunderbird is running. An alarm stays until you answer it, an
 | Print a list or an agenda, or save it as PDF                                               | 🖨 Print in the status bar (Ctrl+P)                                                            |
 | Turn an email into a reminder or a list item (add-on)                                      | Right-click the email → **ReminderFoxAgain → Add reminder…**                                  |
 | Add an invitation or a booking from an email, or take over its change (add-on)             | The same: Add reminder… shows exactly what it says                                            |
-| Be reminded about an email you send (add-on)                                               | **Remind me** in the message's toolbar, then send                                             |
+| See what your new email asks of you: bills, deadlines, appointments (add-on)               | Click the line ✉ Suggestions from email above the list, then Add, Edit… or Ignore             |
+| Be reminded about an email you send, or only if nobody replies (add-on)                    | **Remind me** in the message's toolbar: choose one, then send                                 |
 | Add a to-do with a due-by date and reminders until it's done                               | **＋ List Item** (Alt+Shift+O)                                                                |
 | Keep lists of your own (Groceries, Movies to see…)                                         | The **List dropdown** in the tab bar → **＋ New list…**                                       |
 | Set a one-off “in 20 minutes” alarm                                                        | **⏰ Quick alarm** (Alt+Shift+Q)                                                              |
