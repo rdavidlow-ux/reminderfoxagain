@@ -1092,3 +1092,29 @@
 1091| Terminal {n}
 1092| Gate {n}
 1093| Lokal tid der: {time}
+1094| Når det er gjort
+1095| Når det er gjort: {time}
+1096| one={n} uke | other={n} uker
+1097| Neste dato regnes fra dagen du huker av.
+1098| Sist gjort: {date}
+1099| Påminn meg hvis ingen svarer…
+1100| Ingen påminnelse
+1101| Legg til en påminnelse etter sending
+1102| Hvis ingen svarer: {when}
+1103| Etter sending: en påminnelse for denne e-posten, eller en hvis ingen svarer
+1104| Du blir påminnet {date} hvis ingen svarer.
+1105| Venter på svar: {subject}
+1106| Sendt til {names}
+1107| Hukes av av seg selv når et svar kommer.
+1108| Forslag fra e-post
+1109| Forslag fra e-post ({n})
+1110| Foreslå påminnelser fra ny e-post i innboksen
+1111| E-post leses bare på denne datamaskinen, og ingenting legges til før du sier fra. Nyhetsbrev hoppes over.
+1112| Å betale
+1113| Frist
+1114| Utløper
+1115| Bestilling
+1116| Invitasjon
+1117| Ignorer
+1118| Ignorer alle
+1119| Ignorert

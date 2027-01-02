@@ -47,6 +47,7 @@ run safe-html basic safe-html.js
 run injection basic injection.js
 run keep-place bills keep-place.js
 run repeat-choices basic repeat-choices.js
+run after-done basic after-done.js
 run shortcuts basic shortcuts.js
 run import-month basic import-month.js
 run view-options basic view-options.js

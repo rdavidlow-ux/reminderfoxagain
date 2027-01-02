@@ -1413,5 +1413,42 @@
  "Tracking number: {n}": "Нумар для адсочвання: {n}",
  "Terminal {n}": "Тэрмінал {n}",
  "Gate {n}": "Выхад {n}",
- "Local time there: {time}": "Мясцовы час там: {time}"
+ "Local time there: {time}": "Мясцовы час там: {time}",
+ "After it's done": "Пасля выканання",
+ "After it's done: {time}": "Пасля выканання: {time}",
+ "{n} week": {
+  "one": "{n} тыдзень",
+  "few": "{n} тыдні",
+  "many": "{n} тыдняў",
+  "other": "{n} тыдня"
+ },
+ "{n} weeks": {
+  "one": "{n} тыдзень",
+  "few": "{n} тыдні",
+  "many": "{n} тыдняў",
+  "other": "{n} тыдня"
+ },
+ "The next date is counted from the day you tick it.": "Наступная дата лічыцца ад дня, калі вы паставіце адзнаку.",
+ "Last done: {date}": "Апошні раз зроблена: {date}",
+ "Remind me if nobody replies…": "Нагадаць, калі ніхто не адкажа…",
+ "No reminder": "Без напаміну",
+ "Add a reminder after sending": "Дадаць напамін пасля адпраўкі",
+ "If nobody replies: {when}": "Калі ніхто не адкажа: {when}",
+ "After sending: a reminder for this email, or one if nobody replies": "Пасля адпраўкі: напамін для гэтага ліста або напамін, калі ніхто не адкажа",
+ "You will be reminded on {date} if nobody replies.": "Напамін: {date}, калі ніхто не адкажа.",
+ "Waiting for a reply: {subject}": "Чакаю адказу: {subject}",
+ "Sent to {names}": "Адпраўлена: {names}",
+ "It is ticked off by itself when an answer arrives.": "Адзнака ставіцца сама, калі прыходзіць адказ.",
+ "Suggestions from email": "Прапановы з пошты",
+ "Suggestions from email ({n})": "Прапановы з пошты ({n})",
+ "Suggest reminders from new email in the inbox": "Прапаноўваць напаміны з новых лістоў ва ўваходных",
+ "Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.": "Лісты чытаюцца толькі на гэтым камп'ютары, і нічога не дадаецца без вашай згоды. Рассылкі прапускаюцца.",
+ "To pay": "Да аплаты",
+ "Deadline": "Крайні тэрмін",
+ "Expires": "Заканчваецца",
+ "Booking": "Браніраванне",
+ "Invitation": "Запрашэнне",
+ "Ignore": "Ігнараваць",
+ "Ignore all": "Ігнараваць усе",
+ "Ignored": "Праігнаравана"
 }

@@ -80,8 +80,24 @@ function hm(m, lead) {
   if (h > 23 || min > 59) return null;
   return `${pad(h)}:${pad(min)}`;
 }
+// from when to when, just after a date: "from 9:00 am to noon", "between 8 and 10 am", "2–3:30 pm" → when it starts (0.9.10)
+const RANGE = /^[\s,;|]*(?:[-–]\s*)?(from|between|at|@|von|zwischen|ab|de|entre|dalle|tra|van|tussen)?\s*(\d{1,2})(?:[:.h](\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?)?\s*(?:[-–]|to|and|until|till|bis|und|à|a|y|alle|e|tot|en)\s*(?:(noon|midday)|(\d{1,2})(?:[:.h](\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?|uhr|h)?)(?![\p{L}\p{M}\d/.:-]*\d)/iu;
+function rangeStart(after) {
+  const m = RANGE.exec(after);
+  if (!m) return null;
+  const half = (x) => (x || '').toLowerCase().replace(/[\s.]/g, '');
+  const [h, end] = [Number(m[2]), m[5] ? 12 : Number(m[6])];
+  // some of it has to say that these are times
+  if (!m[3] && !m[4] && !m[7] && !m[8] && !m[5]) return null;
+  let ap = half(m[4]); const last = m[5] ? 'pm' : half(m[8]);
+  if (!ap && (last === 'am' || last === 'pm')) ap = last === 'pm' && h % 12 > end % 12 ? 'am' : last; // 11 to 1 pm starts in the morning
+  if (h > 23 || Number(m[3] || 0) > 59 || (ap && h > 12)) return null;
+  return `${pad(ap === 'pm' && h < 12 ? h + 12 : ap === 'am' && h === 12 ? 0 : h)}:${m[3] || '00'}`;
+}
 function timeNear(text, start, end) {
   const after = text.slice(end, end + 48);
+  const range = rangeStart(after);
+  if (range) return range;
   const before = text.slice(Math.max(0, start - 24), start);
   for (const [chunk, anchored] of [[after, true], [before, false]]) {
     const re = new RegExp(anchored ? `^[\\s,;|]*(?:[-–]\\s*)?(${TIME_LABEL}\\s*[:\\-]?\\s*)?(?:${TIME})` : `(?:${TIME})[\\s,]*(?:on\\s+|am\\s+|le\\s+|el\\s+)?$`, 'i');
@@ -192,19 +208,28 @@ function nearest(d, w, from) {
   return at(n) < from ? at(n + 7) : at(n);
 }
 function findDate(text, opts = {}) {
+  const body = ownText(text);
+  const [c] = datesAhead(body, opts, true);
+  if (!c) return null;
+  const { index: _i, length: _l, word: _w, ...out } = c;
+  return { ...out, time: c.time || labelledTime(body) };
+}
+// every date in a text (its own text: ownText) that is today or later and not years away, in order, with where it is
+// (index, length) and word: it was written as "tomorrow" or a weekday. first: only the first one
+function datesAhead(body, opts = {}, first) {
   const now = opts.now != null ? opts.now : Date.now();
   const ref = opts.ref != null ? opts.ref : now;
-  const body = ownText(text);
+  const all = [];
   const today = new Date(now); today.setHours(0, 0, 0, 0);
   const limit = new Date(today.getTime() + 3 * 366 * DAY);
-  // the first date in the text that is today or later, and not years away
   for (const c of candidates(body, { ref, locale: opts.locale })) {
     if (c.date < today || c.date > limit) continue;
-    const out = { date: key(c.date), time: timeNear(body, c.index, c.index + c.length) || labelledTime(body), text: body.substr(c.index, c.length).trim() };
+    const out = { date: key(c.date), time: timeNear(body, c.index, c.index + c.length), text: body.substr(c.index, c.length).trim(), index: c.index, length: c.length, word: !!c.word };
     if (c.said != null && c.said !== c.date.getDay()) out.weekday = { said: c.said, other: key(nearest(c.date, c.said, today)) };
-    return out;
+    all.push(out);
+    if (first) break;
   }
-  return null;
+  return all;
 }
 
 // the reminder for an email: the subject as its description, the first date ahead in the subject, else in the text
@@ -250,12 +275,15 @@ function findLocation(text) {
   return null;
 }
 
+// a subject without what answering and forwarding put in front of it ("Re:", "AW:", "Fwd:")
+const PREFIX = /^\s*((re|fwd?|aw|wg|tr|sv|vs|r|rv|res|enc|rif|ynt|odp|antw|vá|回复|回覆|答复|转发|轉寄)\s*(\[\d+\])?\s*[:：]\s*)+/i;
+const bareSubject = (s) => String(s || '').slice(0, 2000).replace(PREFIX, '').trim();
 function reminderFromEmail(mail, opts = {}) {
-  const subject = String((mail && mail.subject) || '').slice(0, 2000).replace(/^\s*((re|fwd?|aw|wg|tr|sv|vs|r|rif|odp|antw)\s*(\[\d+\])?\s*:\s*)+/i, '').trim();
+  const subject = bareSubject(mail && mail.subject);
   const o = { ...opts, ref: mail && mail.date ? Number(mail.date) : opts.ref };
   const hit = findDate(subject, o) || findDate(String((mail && mail.body) || '').slice(0, 20000), o);
   const location = findLocation(String((mail && mail.body) || '').slice(0, 20000));
   return { summary: subject, date: hit ? hit.date : null, time: hit ? hit.time : null, location, found: hit ? hit.text : null, ...(hit && hit.weekday ? { weekday: hit.weekday } : {}) };
 }
 
-module.exports = { findDate, findLocation, reminderFromEmail };
+module.exports = { findDate, datesAhead, ownText, findLocation, reminderFromEmail, bareSubject, PREFIX };

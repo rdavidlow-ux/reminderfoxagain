@@ -1293,5 +1293,38 @@
  "Tracking number: {n}": "Número de seguimento: {n}",
  "Terminal {n}": "Terminal {n}",
  "Gate {n}": "Porta {n}",
- "Local time there: {time}": "Hora local alí: {time}"
+ "Local time there: {time}": "Hora local alí: {time}",
+ "After it's done": "Cando estea feito",
+ "After it's done: {time}": "Cando estea feito: {time}",
+ "{n} week": {
+  "one": "{n} semana",
+  "other": "{n} semanas"
+ },
+ "{n} weeks": {
+  "one": "{n} semana",
+  "other": "{n} semanas"
+ },
+ "The next date is counted from the day you tick it.": "A seguinte data cóntase desde o día en que o marque.",
+ "Last done: {date}": "Feito por última vez: {date}",
+ "Remind me if nobody replies…": "Lembrádemo se ninguén responde…",
+ "No reminder": "Sen lembrete",
+ "Add a reminder after sending": "Engadir un lembrete despois de enviar",
+ "If nobody replies: {when}": "Se ninguén responde: {when}",
+ "After sending: a reminder for this email, or one if nobody replies": "Despois de enviar: un lembrete para este correo, ou un se ninguén responde",
+ "You will be reminded on {date} if nobody replies.": "Lembraráselle o {date} se ninguén responde.",
+ "Waiting for a reply: {subject}": "Agardando resposta: {subject}",
+ "Sent to {names}": "Enviado a {names}",
+ "It is ticked off by itself when an answer arrives.": "Márcase só cando chega unha resposta.",
+ "Suggestions from email": "Suxestións do correo",
+ "Suggestions from email ({n})": "Suxestións do correo ({n})",
+ "Suggest reminders from new email in the inbox": "Suxerir lembretes a partir do correo novo da caixa de entrada",
+ "Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.": "Os correos lense só neste ordenador e non se engade nada ata que vostede o diga. Os boletíns omítense.",
+ "To pay": "Por pagar",
+ "Deadline": "Data límite",
+ "Expires": "Caduca",
+ "Booking": "Reserva",
+ "Invitation": "Invitación",
+ "Ignore": "Ignorar",
+ "Ignore all": "Ignorar todo",
+ "Ignored": "Ignorado"
 }

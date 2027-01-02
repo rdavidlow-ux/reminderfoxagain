@@ -27,6 +27,7 @@ const STEPS = {
   'ics:importPaths': () => ({ what: 'Import', title: '', uids: null }),
   'ics:importPath': () => ({ what: 'Import', title: '', uids: null }),
   'mail:take': () => ({ what: 'Import', title: '', uids: null }), // from an email (0.9.9)
+  'sug:take': (id, s) => ({ what: 'New reminder', title: word(s && s.summary), uids: null }), // a suggestion (0.9.10)
   // Done in the alarm window
   'alarm:complete': (key) => { const { uid } = keyParts(key); return uid.startsWith('quick') ? null : { what: 'Completed', uids: [uid] }; },
 };

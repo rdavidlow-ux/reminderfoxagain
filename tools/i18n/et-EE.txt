@@ -1092,3 +1092,29 @@
 1091| Terminal {n}
 1092| Värav {n}
 1093| Sealne kohalik aeg: {time}
+1094| Pärast tegemist
+1095| Pärast tegemist: {time}
+1096| one={n} nädal | other={n} nädalat
+1097| Järgmist kuupäeva arvestatakse päevast, mil selle tehtuks märgid.
+1098| Viimati tehtud: {date}
+1099| Tuleta meelde, kui keegi ei vasta…
+1100| Meeldetuletuseta
+1101| Lisa pärast saatmist meeldetuletus
+1102| Kui keegi ei vasta: {when}
+1103| Pärast saatmist: meeldetuletus selle e-kirja jaoks või siis, kui keegi ei vasta
+1104| Meeldetuletus: {date}, kui keegi ei vasta.
+1105| Ootan vastust: {subject}
+1106| Saadetud: {names}
+1107| Märgitakse ise tehtuks, kui vastus saabub.
+1108| Soovitused e-kirjadest
+1109| Soovitused e-kirjadest ({n})
+1110| Soovita meeldetuletusi postkasti saabunud uutest e-kirjadest
+1111| E-kirju loetakse ainult selles arvutis ja midagi ei lisata enne, kui sa nõustud. Uudiskirjad jäetakse vahele.
+1112| Maksta
+1113| Tähtaeg
+1114| Aegub
+1115| Broneering
+1116| Kutse
+1117| Eira
+1118| Eira kõiki
+1119| Eiratud

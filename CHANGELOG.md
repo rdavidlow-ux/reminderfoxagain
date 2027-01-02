@@ -3,6 +3,31 @@
 Every ReminderFoxAgain release, newest first. Release files are on the
 [Releases](https://github.com/rdavidlow-ux/reminderfoxagain/releases) page.
 
+## 0.9.10 — suggestions from email, reminders for unanswered email, and repeats counted from the day it's done
+
+New, in the add-on and the desktop app:
+
+- **Repeat after it's done.** `After it's done` in the Repeat menu, with a number of days, weeks, months or years: "change the
+  filter 3 months after I last did it". When you tick it, it moves on to its next date, counted from that day, and the editor
+  says when it was last done. For a reminder, "Remind me daily until completed" is ticked with it, so a day you miss isn't
+  lost. Reminders and list items both have it. Other calendar programs see the next date.
+
+New in the Thunderbird add-on:
+
+- **Suggestions from new email.** Email arriving in the inbox is read for bills, deadlines, things that expire, appointments,
+  invitations and bookings. A line above the list says how many there are; its click shows them as cards, with the words of
+  the email each is from: `Add`, `Edit…` or `Ignore`. Nothing is added until you say so. Newsletters, automatic answers and
+  your own emails are left out. The emails are read on your computer only, by fixed rules, in the app's language and English. Settings →
+  General turns it off.
+- **Remind me if nobody replies.** The `Remind me` button in the compose window is now a menu: after sending, add a reminder
+  as before, or be reminded in 1, 2, 3, 7 or 14 days if nobody replies. For an email sent earlier, right-click it. The reminder
+  is ticked off by itself when an answer arrives, also one you read on another device; an automatic answer doesn't count.
+
+Changed:
+
+- "Add reminder…" on an email understands times such as "from 9:00 am to noon" and "between 8 and 10 am", and dates in tables.
+- The add-on's menus can no longer show an entry twice when two changes come at the same moment.
+
 ## 0.9.9 — print and PDF, invitations and bookings read exactly, and changes by other programs
 
 New, in the add-on and the desktop app:

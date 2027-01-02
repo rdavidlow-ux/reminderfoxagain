@@ -1092,3 +1092,29 @@
 1091| Terminal {n}
 1092| Bramka {n}
 1093| Czas lokalny tam: {time}
+1094| Po wykonaniu
+1095| Po wykonaniu: {time}
+1096| one={n} tydzień | few={n} tygodnie | many={n} tygodni | other={n} tygodnia
+1097| Następna data jest liczona od dnia, w którym to odhaczysz.
+1098| Ostatnio zrobione: {date}
+1099| Przypomnij, jeśli nikt nie odpowie…
+1100| Bez przypomnienia
+1101| Dodaj przypomnienie po wysłaniu
+1102| Jeśli nikt nie odpowie: {when}
+1103| Po wysłaniu: przypomnienie dla tego e-maila albo przypomnienie, jeśli nikt nie odpowie
+1104| Przypomnienie: {date}, jeśli nikt nie odpowie.
+1105| Czekam na odpowiedź: {subject}
+1106| Wysłano do: {names}
+1107| Odhacza się samo, gdy przyjdzie odpowiedź.
+1108| Propozycje z e-maili
+1109| Propozycje z e-maili ({n})
+1110| Proponuj przypomnienia z nowych e-maili w skrzynce odbiorczej
+1111| E-maile są czytane tylko na tym komputerze i nic nie jest dodawane bez Twojej zgody. Newslettery są pomijane.
+1112| Do zapłaty
+1113| Termin
+1114| Wygasa
+1115| Rezerwacja
+1116| Zaproszenie
+1117| Ignoruj
+1118| Ignoruj wszystkie
+1119| Zignorowano

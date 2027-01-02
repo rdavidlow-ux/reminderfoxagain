@@ -1413,5 +1413,42 @@
  "Tracking number: {n}": "Numer przesyłki: {n}",
  "Terminal {n}": "Terminal {n}",
  "Gate {n}": "Bramka {n}",
- "Local time there: {time}": "Czas lokalny tam: {time}"
+ "Local time there: {time}": "Czas lokalny tam: {time}",
+ "After it's done": "Po wykonaniu",
+ "After it's done: {time}": "Po wykonaniu: {time}",
+ "{n} week": {
+  "one": "{n} tydzień",
+  "few": "{n} tygodnie",
+  "many": "{n} tygodni",
+  "other": "{n} tygodnia"
+ },
+ "{n} weeks": {
+  "one": "{n} tydzień",
+  "few": "{n} tygodnie",
+  "many": "{n} tygodni",
+  "other": "{n} tygodnia"
+ },
+ "The next date is counted from the day you tick it.": "Następna data jest liczona od dnia, w którym to odhaczysz.",
+ "Last done: {date}": "Ostatnio zrobione: {date}",
+ "Remind me if nobody replies…": "Przypomnij, jeśli nikt nie odpowie…",
+ "No reminder": "Bez przypomnienia",
+ "Add a reminder after sending": "Dodaj przypomnienie po wysłaniu",
+ "If nobody replies: {when}": "Jeśli nikt nie odpowie: {when}",
+ "After sending: a reminder for this email, or one if nobody replies": "Po wysłaniu: przypomnienie dla tego e-maila albo przypomnienie, jeśli nikt nie odpowie",
+ "You will be reminded on {date} if nobody replies.": "Przypomnienie: {date}, jeśli nikt nie odpowie.",
+ "Waiting for a reply: {subject}": "Czekam na odpowiedź: {subject}",
+ "Sent to {names}": "Wysłano do: {names}",
+ "It is ticked off by itself when an answer arrives.": "Odhacza się samo, gdy przyjdzie odpowiedź.",
+ "Suggestions from email": "Propozycje z e-maili",
+ "Suggestions from email ({n})": "Propozycje z e-maili ({n})",
+ "Suggest reminders from new email in the inbox": "Proponuj przypomnienia z nowych e-maili w skrzynce odbiorczej",
+ "Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.": "E-maile są czytane tylko na tym komputerze i nic nie jest dodawane bez Twojej zgody. Newslettery są pomijane.",
+ "To pay": "Do zapłaty",
+ "Deadline": "Termin",
+ "Expires": "Wygasa",
+ "Booking": "Rezerwacja",
+ "Invitation": "Zaproszenie",
+ "Ignore": "Ignoruj",
+ "Ignore all": "Ignoruj wszystkie",
+ "Ignored": "Zignorowano"
 }

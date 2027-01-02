@@ -1092,3 +1092,29 @@
 1091| Terminal {n}
 1092| Gate {n}
 1093| Plaatselijke tijd daar: {time}
+1094| Nadat het klaar is
+1095| Nadat het klaar is: {time}
+1096| one={n} week | other={n} weken
+1097| De volgende datum telt vanaf de dag waarop u het afvinkt.
+1098| Laatst gedaan: {date}
+1099| Herinner me als niemand antwoordt…
+1100| Geen herinnering
+1101| Na het versturen een herinnering toevoegen
+1102| Als niemand antwoordt: {when}
+1103| Na het versturen: een herinnering voor deze e-mail, of een als niemand antwoordt
+1104| U krijgt een herinnering op {date} als niemand antwoordt.
+1105| Wacht op antwoord: {subject}
+1106| Verstuurd aan {names}
+1107| Wordt vanzelf afgevinkt als er een antwoord komt.
+1108| Suggesties uit e-mail
+1109| Suggesties uit e-mail ({n})
+1110| Herinneringen voorstellen uit nieuwe e-mail in het Postvak IN
+1111| E-mails worden alleen op deze computer gelezen en er wordt niets toegevoegd tot u het zegt. Nieuwsbrieven worden overgeslagen.
+1112| Te betalen
+1113| Deadline
+1114| Verloopt
+1115| Boeking
+1116| Uitnodiging
+1117| Negeren
+1118| Alles negeren
+1119| Genegeerd

@@ -1515,6 +1515,9 @@
       for (const k of ['notes', 'url']) if (typeof pf[k] === 'string') dto[k] = pf[k];
       if (kind === 'event' && /^\d{4}-\d{2}-\d{2}$/.test(pf.endDate || '')) dto.endDate = pf.endDate;
       if (kind === 'event' && !dto.allDay && /^\d{2}:\d{2}$/.test(pf.endTime || '')) dto.endTime = pf.endTime;
+      // a suggestion from an email, or a reminder that waits for its answer (0.9.10)
+      if (Array.isArray(pf.alarms) && kind === 'event') dto.alarms = pf.alarms;
+      for (const k of ['untilDone', 'waiting', 'suggestion']) if (pf[k]) dto[k] = pf[k];
       E.isNew = true;
     }
     showWeekdayNote(dto.date, !opts.uid && opts.prefill && opts.prefill.weekday);
@@ -1562,15 +1565,17 @@
     E.prevDate = $('edDate').value;
     $('edTz').textContent = d.timezone ? `This item keeps the ${d.timezone} time zone. The times shown here are your local time.` : '';
     $('edTz').classList.toggle('hidden', !d.timezone);
+    $('edWaitNote').classList.toggle('hidden', !(d.waiting && window.rf.takeSuggestion)); // (only Thunderbird sees the answer)
     // repeat
     const rp = d.repeat;
     const freq = $('edFreq');
     const customOpt = freq.querySelector('option[value=CUSTOM]');
     customOpt.hidden = !(rp && rp.custom);
     if (rp && rp.custom) customOpt.textContent = d.repeatText || 'Custom (imported)';
-    freq.value = presetFor(rp, parseKey($('edDate').value || S.today));
-    $('edUnitSel').value = rp && !rp.custom ? rp.freq : 'WEEKLY';
-    $('edInterval').value = rp && !rp.custom ? (rp.interval || 1) : 1;
+    const after = d.repeatAfter; // so long after it is done (0.9.10)
+    freq.value = after ? 'AFTER' : presetFor(rp, parseKey($('edDate').value || S.today));
+    $('edUnitSel').value = after ? after.freq : rp && !rp.custom ? rp.freq : 'WEEKLY';
+    $('edInterval').value = after ? after.interval : rp && !rp.custom ? (rp.interval || 1) : 1;
     $('edEnds').value = rp && rp.end ? rp.end : 'never';
     $('edUntil').value = rp && rp.until ? rp.until : '';
     $('edCount').value = rp && rp.count ? rp.count : 10;
@@ -1726,18 +1731,21 @@
   function renderRepeat() {
     presetLabels();
     if (E.occ != null) { // one date: how it repeats isn't changed here
-      for (const id of ['edEveryRow', 'edWeekRow', 'edMonthRow', 'edEndsRow', 'edRepeatSkips']) $(id).classList.add('hidden');
+      for (const id of ['edEveryRow', 'edWeekRow', 'edMonthRow', 'edEndsRow', 'edRepeatSkips', 'edAfterNote']) $(id).classList.add('hidden');
       $('edRepeatSummary').textContent = '';
       updateDateState();
       return;
     }
     const more = $('edFreq').value === 'MORE';
+    const after = $('edFreq').value === 'AFTER';
     const f = repFreq();
     const custom = f === 'CUSTOM';
     const n = Math.max(1, parseInt($('edInterval').value, 10) || 1);
     // the units say "day" or "days" as the number asks
     for (const o of $('edUnitSel').options) o.textContent = T(unitWord(o.value, n));
-    $('edEveryRow').classList.toggle('hidden', !more);
+    $('edEveryRow').classList.toggle('hidden', !more && !after);
+    $('edEveryWord').classList.toggle('hidden', after);
+    $('edAfterNote').classList.toggle('hidden', !after);
     $('edWeekRow').classList.toggle('hidden', !more || f !== 'WEEKLY');
     $('edMonthRow').classList.toggle('hidden', !more || (f !== 'MONTHLY' && f !== 'YEARLY'));
     $('edEndsRow').classList.toggle('hidden', !more);
@@ -1773,17 +1781,27 @@
       sel.value = opts.some(([v]) => v === E.mode) ? E.mode : 'date';
       E.mode = sel.value;
     }
-    $('edRepeatSummary').textContent = f ? `↻ ${editorSummary()}` : '';
+    $('edRepeatSummary').textContent = after ? `↻ ${afterSummary()}` : f ? `↻ ${editorSummary()}` : '';
     // the 29th, 30th or 31st of every month: not every month has one
     const rep = f === 'MONTHLY' ? readRepeat() : null;
     $('edRepeatSkips').classList.toggle('hidden', !(rep && rep.mode === 'date' && parseKey($('edDate').value || S.today).getDate() > 28));
     updateDateState();
   }
+  // "After it's done": how long after the day it is ticked
+  function readAfter() {
+    if (E.occ != null || $('edFreq').value !== 'AFTER') return null;
+    return { freq: $('edUnitSel').value, interval: Math.max(1, parseInt($('edInterval').value, 10) || 1) };
+  }
+  function afterSummary() {
+    const a = readAfter(); const w = unitWord(a.freq, a.interval);
+    const last = E.dto && E.dto.lastDone ? `  ·  ${T('Last done: {date}', { date: fmt.date(E.dto.lastDone) })}` : '';
+    return T("After it's done: {time}", { time: T(`{n} ${w}`, { n: a.interval }) }) + last;
+  }
   function readRepeat() {
     if (E.occ != null) return E.dto.repeat;
     const v = $('edFreq').value;
     const f = repFreq();
-    if (!f) return null;
+    if (!f || f === 'AFTER') return null;
     if (f === 'CUSTOM') return E.origRepeat && E.origRepeat.custom ? { custom: true, rrule: E.origRepeat.rrule } : null;
     if (v !== 'MORE') { // one of the original's choices, on the item's date
       const d = parseKey($('edDate').value || S.today);
@@ -1937,7 +1955,7 @@
   function updateAgeNote() {
     const raw = $('edSummary').value;
     // a repeating item (a birthday from 1960) shows this year's age; a one-off, or one of its dates, uses its own date
-    const year = ($('edDate').value && (!$('edFreq').value || E.occ != null) ? parseKey($('edDate').value) : new Date()).getFullYear();
+    const year = ($('edDate').value && (!$('edFreq').value || $('edFreq').value === 'AFTER' || E.occ != null) ? parseKey($('edDate').value) : new Date()).getFullYear();
     const shown = RF.expandAges(raw, year);
     const on = shown !== raw;
     $('edAgeNote').textContent = on ? `Shows as: ${shown} (in ${year}). <year> counts the years since then; <year#> shows just the number.` : '';
@@ -2075,6 +2093,10 @@
       E.mode = lastPreset === 'MONTHLY_LAST' ? 'lastday' : /_DAY$/.test(lastPreset) ? (dayNth(d) > 0 ? 'nth' : 'last') : 'date';
       $('edEnds').value = 'never';
     }
+    if (v === 'AFTER') {
+      if (PRESETS[lastPreset]) { $('edUnitSel').value = PRESETS[lastPreset]; $('edInterval').value = lastPreset === 'BIWEEKLY' ? 2 : 1; } else if (!lastPreset) $('edUnitSel').value = 'MONTHLY';
+      if (E.kind === 'event') $('edRuc').checked = true; // it waits for its tick: a day missed would be lost in the past
+    }
     if (repFreq() === 'WEEKLY' && !E.days.length) E.days = [WD[d.getDay()]];
     lastPreset = v;
     renderRepeat();
@@ -2174,6 +2196,7 @@
       important: $('edImportant').getAttribute('aria-pressed') === 'true',
       allDay: !noDate && allDay, date, time, endDate, endTime,
       repeat: noDate ? null : readRepeat(),
+      repeatAfter: noDate ? null : readAfter(),
       // (a list item has its plan, or the alarm it came with)
       ...(kind === 'event' ? { alarms, alarm: undefined } : { alarms: undefined, alarm: !remind && E.keepAlarm ? { keep: true } : null }),
       remind,

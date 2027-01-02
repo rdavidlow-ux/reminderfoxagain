@@ -1295,5 +1295,38 @@
  "Tracking number: {n}": "Sendungsnummer: {n}",
  "Terminal {n}": "Terminal {n}",
  "Gate {n}": "Gate {n}",
- "Local time there: {time}": "Ortszeit dort: {time}"
+ "Local time there: {time}": "Ortszeit dort: {time}",
+ "After it's done": "Nach dem Erledigen",
+ "After it's done: {time}": "Nach dem Erledigen: {time}",
+ "{n} week": {
+  "one": "{n} Woche",
+  "other": "{n} Wochen"
+ },
+ "{n} weeks": {
+  "one": "{n} Woche",
+  "other": "{n} Wochen"
+ },
+ "The next date is counted from the day you tick it.": "Der nächste Termin zählt ab dem Tag, an dem Sie abhaken.",
+ "Last done: {date}": "Zuletzt erledigt: {date}",
+ "Remind me if nobody replies…": "Erinnern, wenn niemand antwortet…",
+ "No reminder": "Keine Erinnerung",
+ "Add a reminder after sending": "Nach dem Senden eine Erinnerung hinzufügen",
+ "If nobody replies: {when}": "Wenn niemand antwortet: {when}",
+ "After sending: a reminder for this email, or one if nobody replies": "Nach dem Senden: eine Erinnerung für diese E-Mail oder eine, wenn niemand antwortet",
+ "You will be reminded on {date} if nobody replies.": "Sie werden erinnert, wenn niemand antwortet: {date}.",
+ "Waiting for a reply: {subject}": "Warten auf Antwort: {subject}",
+ "Sent to {names}": "Gesendet an {names}",
+ "It is ticked off by itself when an answer arrives.": "Wird von selbst abgehakt, wenn eine Antwort kommt.",
+ "Suggestions from email": "Vorschläge aus E-Mails",
+ "Suggestions from email ({n})": "Vorschläge aus E-Mails ({n})",
+ "Suggest reminders from new email in the inbox": "Erinnerungen aus neuen E-Mails im Posteingang vorschlagen",
+ "Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.": "E-Mails werden nur auf diesem Computer gelesen, und nichts wird ohne Ihre Zustimmung hinzugefügt. Newsletter werden ausgelassen.",
+ "To pay": "Zu zahlen",
+ "Deadline": "Frist",
+ "Expires": "Läuft ab",
+ "Booking": "Buchung",
+ "Invitation": "Einladung",
+ "Ignore": "Ignorieren",
+ "Ignore all": "Alle ignorieren",
+ "Ignored": "Ignoriert"
 }

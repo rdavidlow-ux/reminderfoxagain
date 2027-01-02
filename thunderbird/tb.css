@@ -15,3 +15,19 @@ html[data-host="thunderbird"] #stPath { display: none !important; }
 .found-row b { font-size: 15px; }
 .found-row.off b { color: var(--ink-2); }
 .found-state { font-weight: 600; }
+
+/* suggestions from new email (0.9.10) */
+.st-under { margin: -4px 0 4px 26px; }
+[dir="rtl"] .st-under { margin: -4px 26px 4px 0; }
+.sug-bar { margin: 0 14px 8px; padding: 8px 12px; border: 1px solid var(--fox); border-radius: 8px; background: var(--fox-softer); color: var(--ink); font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
+.sug { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow-wrap: anywhere; }
+.sug + .sug { margin-top: 10px; }
+.sug > b { font-size: 15px; }
+[dir="rtl"] .sug > [dir="auto"] { text-align: right; }
+.sug-top, .sug-acts { display: flex; align-items: center; gap: 8px; }
+.sug-top .chip { margin: 0; }
+.sug-top .spacer { flex: 1; }
+.sug-acts { margin-top: 6px; }
+.sug blockquote { margin: 4px 0; padding: 2px 10px; border-inline-start: 3px solid var(--line-strong); color: var(--ink-2); font-size: 13px; }
+.sug.done { flex-direction: row; align-items: center; gap: 8px; background: var(--surface-2); }
+.sug.done .grow { flex: 1; display: flex; flex-direction: column; }

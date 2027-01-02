@@ -1092,3 +1092,29 @@
 1091| Terminál: {n}
 1092| Kapu: {n}
 1093| Ottani helyi idő: {time}
+1094| Miután elkészült
+1095| Miután elkészült: {time}
+1096| {n} hét
+1097| A következő dátum attól a naptól számít, amikor kipipálja.
+1098| Utoljára kész: {date}
+1099| Emlékeztess, ha senki sem válaszol…
+1100| Nincs emlékeztető
+1101| Emlékeztető hozzáadása küldés után
+1102| Ha senki sem válaszol: {when}
+1103| Küldés után: emlékeztető ehhez az e-mailhez, vagy ha senki sem válaszol
+1104| Emlékeztető: {date}, ha senki sem válaszol.
+1105| Válaszra vár: {subject}
+1106| Címzettek: {names}
+1107| Magától kipipálódik, amikor válasz érkezik.
+1108| Javaslatok az e-mailekből
+1109| Javaslatok az e-mailekből ({n})
+1110| Emlékeztetők javaslása a beérkező levelek új e-mailjeiből
+1111| Az e-maileket csak ez a számítógép olvassa, és semmi sem kerül be az Ön jóváhagyása nélkül. A hírlevelek kimaradnak.
+1112| Fizetendő
+1113| Határidő
+1114| Lejár
+1115| Foglalás
+1116| Meghívó
+1117| Mellőzés
+1118| Összes mellőzése
+1119| Mellőzve

@@ -88,7 +88,7 @@
   // load the page afresh, but not while something typed isn't saved yet
   const reload = () => { if (window.__rf && window.__rf.unsaved && window.__rf.unsaved()) setTimeout(reload, 1000); else location.reload(); };
   const CHANNELS = ['data:changed', 'data:outside', 'ui:found', 'ui:print', 'settings:changed', 'alarms:update', 'alarms:ring', 'ui:new', 'ui:edit', 'ui:quick', 'ui:suspend', 'slider:update',
-    'ui:import', 'ui:export', 'ui:settings', 'ui:goto', 'ui:side', 'ui:find', 'ui:importFiles', 'ui:alarms', 'save:state'];
+    'ui:import', 'ui:export', 'ui:settings', 'ui:goto', 'ui:side', 'ui:find', 'ui:importFiles', 'ui:alarms', 'save:state', 'sug:changed', 'ui:suggestions'];
   browser.runtime.onMessage.addListener((msg) => {
     if (!msg || msg.rf !== 'emit') return;
     if (msg.target && msg.target !== PAGE) return;
@@ -171,6 +171,11 @@
     sendByEmail: (uid) => tb('sendItem', uid),
     // what was picked of an email's calendar file or bookings (0.9.9)
     takeFound: (token, uids) => call('mail:take', token, uids),
+    // suggestions from new email (0.9.10)
+    suggestions: () => call('sug:list'),
+    takeSuggestion: (id, s) => call('sug:take', id, s),
+    dropSuggestions: (ids) => call('sug:drop', ids),
+    backSuggestion: (id) => call('sug:back', id),
     invite: (uid) => (window.RFTB && window.RFTB.openInvite ? window.RFTB.openInvite(uid) : null),
     inviteSend: (uid, emails) => tb('invite', uid, emails),
     contacts: (text) => tb('contacts', text),

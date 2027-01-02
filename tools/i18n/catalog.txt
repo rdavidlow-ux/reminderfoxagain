@@ -1143,3 +1143,30 @@ Tracking number: {n}
 Terminal {n}
 Gate {n}
 Local time there: {time}
+# 0.9.10: repeats counted from the day it is done, reminders that wait for a reply, suggestions from new email
+After it's done
+After it's done: {time}
+{n} week || {n} weeks
+The next date is counted from the day you tick it.
+Last done: {date}
+Remind me if nobody replies…
+No reminder
+Add a reminder after sending
+If nobody replies: {when}
+After sending: a reminder for this email, or one if nobody replies
+You will be reminded on {date} if nobody replies.
+Waiting for a reply: {subject}
+Sent to {names}
+It is ticked off by itself when an answer arrives.
+Suggestions from email
+Suggestions from email ({n})
+Suggest reminders from new email in the inbox
+Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.
+To pay
+Deadline
+Expires
+Booking
+Invitation
+Ignore
+Ignore all
+Ignored

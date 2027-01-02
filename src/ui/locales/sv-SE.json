@@ -1297,5 +1297,38 @@
  "Tracking number: {n}": "Spårningsnummer: {n}",
  "Terminal {n}": "Terminal {n}",
  "Gate {n}": "Gate {n}",
- "Local time there: {time}": "Lokal tid där: {time}"
+ "Local time there: {time}": "Lokal tid där: {time}",
+ "After it's done": "När det är gjort",
+ "After it's done: {time}": "När det är gjort: {time}",
+ "{n} week": {
+  "one": "{n} vecka",
+  "other": "{n} veckor"
+ },
+ "{n} weeks": {
+  "one": "{n} vecka",
+  "other": "{n} veckor"
+ },
+ "The next date is counted from the day you tick it.": "Nästa datum räknas från dagen då du bockar av det.",
+ "Last done: {date}": "Senast gjort: {date}",
+ "Remind me if nobody replies…": "Påminn mig om ingen svarar…",
+ "No reminder": "Ingen påminnelse",
+ "Add a reminder after sending": "Lägg till en påminnelse efter att ha skickat",
+ "If nobody replies: {when}": "Om ingen svarar: {when}",
+ "After sending: a reminder for this email, or one if nobody replies": "Efter att ha skickat: en påminnelse för det här mejlet, eller en om ingen svarar",
+ "You will be reminded on {date} if nobody replies.": "Du blir påmind {date} om ingen svarar.",
+ "Waiting for a reply: {subject}": "Väntar på svar: {subject}",
+ "Sent to {names}": "Skickat till {names}",
+ "It is ticked off by itself when an answer arrives.": "Bockas av av sig själv när ett svar kommer.",
+ "Suggestions from email": "Förslag från e-post",
+ "Suggestions from email ({n})": "Förslag från e-post ({n})",
+ "Suggest reminders from new email in the inbox": "Föreslå påminnelser från ny e-post i inkorgen",
+ "Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.": "E-post läses bara på den här datorn, och inget läggs till förrän du säger till. Nyhetsbrev hoppas över.",
+ "To pay": "Att betala",
+ "Deadline": "Sista dag",
+ "Expires": "Går ut",
+ "Booking": "Bokning",
+ "Invitation": "Inbjudan",
+ "Ignore": "Ignorera",
+ "Ignore all": "Ignorera alla",
+ "Ignored": "Ignorerat"
 }

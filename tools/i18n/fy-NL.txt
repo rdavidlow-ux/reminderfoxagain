@@ -1092,3 +1092,29 @@
 1091| Terminal {n}
 1092| Gate {n}
 1093| Pleatslike tiid dêr: {time}
+1094| Nei it dwaan
+1095| Nei it dwaan: {time}
+1096| one={n} wike | other={n} wiken
+1097| De folgjende datum telt fan de dei ôf dat jo it ôffinke.
+1098| Lêst dien: {date}
+1099| Herinnerje my as nimmen antwurdet…
+1100| Gjin herinnering
+1101| Nei it ferstjoeren in herinnering tafoegje
+1102| As nimmen antwurdet: {when}
+1103| Nei it ferstjoeren: in herinnering foar dizze e-mail, of ien as nimmen antwurdet
+1104| Jo krije in herinnering op {date} as nimmen antwurdet.
+1105| Wachtsje op antwurd: {subject}
+1106| Ferstjoerd oan {names}
+1107| Wurdt fansels ôffinke as der in antwurd komt.
+1108| Foarstellen út e-mail
+1109| Foarstellen út e-mail ({n})
+1110| Herinneringen foarstelle út nije e-mail yn it Postfek YN
+1111| E-mails wurde allinnich op dizze kompjûter lêzen, en neat wurdt tafoege oant jo dat sizze. Nijsbrieven wurde oerslein.
+1112| Te beteljen
+1113| Deadline
+1114| Ferrint
+1115| Reservearring
+1116| Utnoeging
+1117| Negearje
+1118| Alles negearje
+1119| Negearre

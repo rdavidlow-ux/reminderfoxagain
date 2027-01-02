@@ -1092,3 +1092,29 @@
 1091| Terminal {n}
 1092| Poarta {n}
 1093| Ora locală acolo: {time}
+1094| După ce e gata
+1095| După ce e gata: {time}
+1096| one={n} săptămână | few={n} săptămâni | other={n} de săptămâni
+1097| Următoarea dată se numără din ziua în care îl bifați.
+1098| Făcut ultima dată: {date}
+1099| Amintește-mi dacă nu răspunde nimeni…
+1100| Fără memento
+1101| Adaugă un memento după trimitere
+1102| Dacă nu răspunde nimeni: {when}
+1103| După trimitere: un memento pentru acest e-mail, sau unul dacă nu răspunde nimeni
+1104| Memento: {date}, dacă nu răspunde nimeni.
+1105| Se așteaptă răspuns: {subject}
+1106| Trimis către {names}
+1107| Se bifează singur când sosește un răspuns.
+1108| Sugestii din e-mail
+1109| Sugestii din e-mail ({n})
+1110| Sugerează mementouri din e-mailurile noi din inbox
+1111| E-mailurile sunt citite doar pe acest computer și nu se adaugă nimic până nu confirmați. Buletinele informative sunt omise.
+1112| De plătit
+1113| Termen limită
+1114| Expiră
+1115| Rezervare
+1116| Invitație
+1117| Ignoră
+1118| Ignoră tot
+1119| Ignorat

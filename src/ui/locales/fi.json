@@ -1293,5 +1293,38 @@
  "Tracking number: {n}": "Seurantanumero: {n}",
  "Terminal {n}": "Terminaali {n}",
  "Gate {n}": "Portti {n}",
- "Local time there: {time}": "Paikallinen aika siellä: {time}"
+ "Local time there: {time}": "Paikallinen aika siellä: {time}",
+ "After it's done": "Kun se on tehty",
+ "After it's done: {time}": "Kun se on tehty: {time}",
+ "{n} week": {
+  "one": "{n} viikko",
+  "other": "{n} viikkoa"
+ },
+ "{n} weeks": {
+  "one": "{n} viikko",
+  "other": "{n} viikkoa"
+ },
+ "The next date is counted from the day you tick it.": "Seuraava päivä lasketaan siitä päivästä, jona merkitset sen tehdyksi.",
+ "Last done: {date}": "Viimeksi tehty: {date}",
+ "Remind me if nobody replies…": "Muistuta, jos kukaan ei vastaa…",
+ "No reminder": "Ei muistutusta",
+ "Add a reminder after sending": "Lisää muistutus lähettämisen jälkeen",
+ "If nobody replies: {when}": "Jos kukaan ei vastaa: {when}",
+ "After sending: a reminder for this email, or one if nobody replies": "Lähettämisen jälkeen: muistutus tästä sähköpostista tai muistutus, jos kukaan ei vastaa",
+ "You will be reminded on {date} if nobody replies.": "Muistutus: {date}, jos kukaan ei vastaa.",
+ "Waiting for a reply: {subject}": "Odottaa vastausta: {subject}",
+ "Sent to {names}": "Lähetetty: {names}",
+ "It is ticked off by itself when an answer arrives.": "Merkitään itsestään tehdyksi, kun vastaus saapuu.",
+ "Suggestions from email": "Ehdotukset sähköpostista",
+ "Suggestions from email ({n})": "Ehdotukset sähköpostista ({n})",
+ "Suggest reminders from new email in the inbox": "Ehdota muistutuksia Saapuneet-kansion uusista viesteistä",
+ "Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.": "Viestit luetaan vain tällä tietokoneella, eikä mitään lisätä ennen kuin hyväksyt sen. Uutiskirjeet ohitetaan.",
+ "To pay": "Maksettava",
+ "Deadline": "Määräaika",
+ "Expires": "Vanhenee",
+ "Booking": "Varaus",
+ "Invitation": "Kutsu",
+ "Ignore": "Ohita",
+ "Ignore all": "Ohita kaikki",
+ "Ignored": "Ohitettu"
 }

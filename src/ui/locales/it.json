@@ -1293,5 +1293,38 @@
  "Tracking number: {n}": "Numero di tracciamento: {n}",
  "Terminal {n}": "Terminal {n}",
  "Gate {n}": "Gate {n}",
- "Local time there: {time}": "Ora locale lì: {time}"
+ "Local time there: {time}": "Ora locale lì: {time}",
+ "After it's done": "Dopo averlo fatto",
+ "After it's done: {time}": "Dopo averlo fatto: {time}",
+ "{n} week": {
+  "one": "{n} settimana",
+  "other": "{n} settimane"
+ },
+ "{n} weeks": {
+  "one": "{n} settimana",
+  "other": "{n} settimane"
+ },
+ "The next date is counted from the day you tick it.": "La data successiva si conta dal giorno in cui lo spunti.",
+ "Last done: {date}": "Fatto l'ultima volta: {date}",
+ "Remind me if nobody replies…": "Ricordamelo se nessuno risponde…",
+ "No reminder": "Nessun promemoria",
+ "Add a reminder after sending": "Aggiungi un promemoria dopo l'invio",
+ "If nobody replies: {when}": "Se nessuno risponde: {when}",
+ "After sending: a reminder for this email, or one if nobody replies": "Dopo l'invio: un promemoria per questa email, o uno se nessuno risponde",
+ "You will be reminded on {date} if nobody replies.": "Promemoria: {date}, se nessuno risponde.",
+ "Waiting for a reply: {subject}": "In attesa di risposta: {subject}",
+ "Sent to {names}": "Inviata a {names}",
+ "It is ticked off by itself when an answer arrives.": "Si spunta da solo quando arriva una risposta.",
+ "Suggestions from email": "Suggerimenti dalle email",
+ "Suggestions from email ({n})": "Suggerimenti dalle email ({n})",
+ "Suggest reminders from new email in the inbox": "Suggerisci promemoria dalle nuove email nella posta in arrivo",
+ "Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.": "Le email vengono lette solo su questo computer e non viene aggiunto nulla senza la tua conferma. Le newsletter sono escluse.",
+ "To pay": "Da pagare",
+ "Deadline": "Scadenza",
+ "Expires": "Scade",
+ "Booking": "Prenotazione",
+ "Invitation": "Invito",
+ "Ignore": "Ignora",
+ "Ignore all": "Ignora tutto",
+ "Ignored": "Ignorato"
 }

@@ -22,6 +22,7 @@
 //   notify(title, body),      // a desktop notification for new alarms
 //   badge(n), tooltip(text), menu(items),   // the toolbar button: count, tooltip and its menu
 //   openUrl(url), systemLocale() → 'en-CA', loadDict(lang) → Promise<object>, languageChanged(info),
+//   findReply(waiting) → Promise<[emails]>   // what may be the answer that a reminder waits for (Thunderbird; 0.9.10)
 //   now() → ms (optional, for tests), setTimeout / clearTimeout / setInterval / clearInterval (optional)
 // }
 const { Store, dayKey, timeKey, setPhrases } = require('../core/store');
@@ -29,6 +30,7 @@ const I18N = require('../ui/i18n.js');
 const { reminderFromEmail } = require('./maildate');
 const { readInvitation, applyInvitation } = require('./invites');
 const { bookingsOf } = require('./bookings');
+const { suggestionOf, isBulk, isAuto, answers, isAnswer, alarmsFor } = require('./suggest');
 const { listAlarms, dueAlarms, dismissAlarm, snoozeAlarm, upgradeKeys, keyParts } = require('../core/alarmlist');
 const { openFiles, noteTexts } = require('../core/startup');
 const { alarmSource, createSubscriptions, subscriptionChannels, guardReadOnly, isSubUid } = require('../core/subscriptions');
@@ -80,7 +82,7 @@ function createHost(ad) {
 
   let store = new Store('');
   let archive = new Store('');
-  let state = { settings: { ...DEFAULT_SETTINGS }, dismissed: {}, snoozed: {}, quickAlarms: [], suspend: null };
+  let state = { settings: { ...DEFAULT_SETTINGS }, dismissed: {}, snoozed: {}, quickAlarms: [], suspend: null, suggestions: [], suggested: [] };
   let loadError = null;   // what the person should know about the files read at the start
   let loadFiles = [];     // which ones it is about: 'reminders', 'settings', 'archive'
   let closed = 'starting'; // why the files can't be opened yet: until they are, nothing is changed or saved
@@ -89,6 +91,7 @@ function createHost(ad) {
   let currentAlarms = [];
   let shownKeys = new Set();
   let alarmOpen = false;
+  const looked = new Map(); // alarms of reminders that wait for an answer: false while it is looked for, true after
   const timers = { snooze: null, quick: null, resume: null, slider: null, check: null, state: null };
 
   // ------------------------------------------------------------ calendar subscriptions (src/core/subscriptions.js)
@@ -195,6 +198,8 @@ function createHost(ad) {
     state.settings = { ...DEFAULT_SETTINGS, ...set };
     state.dismissed = state.dismissed || {};
     state.snoozed = state.snoozed || {};
+    state.suggestions = Array.isArray(state.suggestions) ? state.suggestions : []; // from new email (0.9.10)
+    state.suggested = Array.isArray(state.suggested) ? state.suggested : [];       // the emails they came from, so none comes twice
     state.quickAlarms = Array.isArray(state.quickAlarms) ? state.quickAlarms : [];
     state.suspend = state.suspend && typeof state.suspend === 'object' ? state.suspend : null;
     for (const k of ['lists', 'categories', 'views', 'remColumnsHidden', 'todoColumnsHidden', 'customThemes']) if (!Array.isArray(state.settings[k])) state.settings[k] = [];
@@ -319,10 +324,17 @@ function createHost(ad) {
       sus ? { id: 'resume', title: tr('Resume alarms') } : { id: 'suspend', title: tr('Suspend alarms…') },
       { id: 'slider', title: tr("Show today's reminders") },
       { id: 'alarms', title: tr('Alarms…') },
+      ...(suggestions().length ? [{ id: 'suggestions', title: tr('Suggestions from email ({n})', { n: suggestions().length }) }] : []),
       // right-click on an email (the Thunderbird add-on): a new reminder with its subject and the date it mentions
       { id: 'mail-reminder', title: tr('Add reminder…'), contexts: ['message_list'] },
       // … or a list item, the date and time found being its "due by"
       { id: 'mail-todo', title: tr('Add list item…'), contexts: ['message_list'] },
+      // … or one that is there if nobody answers it (0.9.10): on an email of the person's own (background.js shows it then)
+      { id: 'mail-wait', title: tr('Remind me if nobody replies…'), contexts: ['message_list'], visible: false },
+      // in the menu of the compose window's button: after sending. One of them is chosen, for that window
+      { id: 'cmp-off', title: tr('No reminder'), contexts: ['compose_action_menu'], type: 'radio' },
+      { id: 'cmp-after', title: tr('Add a reminder after sending'), contexts: ['compose_action_menu'], type: 'radio' },
+      ...[1, 2, 3, 7, 14].map((n) => ({ id: `cmp-${n}`, title: tr('If nobody replies: {when}', { when: tr(n === 1 ? 'in {n} day' : 'in {n} days', { n }) }), contexts: ['compose_action_menu'], type: 'radio' })),
       // text selected in an email, and an .ics link in an email (or on any page)
       { id: 'sel-reminder', title: tr('Add reminder…'), contexts: ['selection'] },
       { id: 'sel-todo', title: tr('Add list item…'), contexts: ['selection'] },
@@ -339,6 +351,7 @@ function createHost(ad) {
     else if (id === 'resume') setSuspend(0);
     else if (id === 'slider') showSlider(true);
     else if (id === 'alarms') await ui('ui:alarms');
+    else if (id === 'suggestions') await ui('ui:suggestions');
   }
   let lastTip = '';
   function updateTray() {
@@ -355,7 +368,7 @@ function createHost(ad) {
     if ([store.checkZone(), subs.checkZone()].includes(true)) broadcast('data:changed'); // travelled to another time zone
     try { if (store.syncUntilDone(at)) { saveData(); broadcast('data:changed'); } } catch (e) { console.error('until-done', e.message); }
     let stateChanged = false;
-    try { const r = dueAlarms({ store: ringing, state, at, quickRow }); currentAlarms = r.due; stateChanged = r.changed; } catch (e) { console.error('alarms', e.message); }
+    try { const r = dueAlarms({ store: ringing, state, at, quickRow }); currentAlarms = r.due.filter((a) => !lookedFor(a)); stateChanged = r.changed; } catch (e) { console.error('alarms', e.message); }
     const due = currentAlarms;
     const seen = new Set(due.map((a) => a.key));
     const sus = suspendedUntil(at);
@@ -379,6 +392,76 @@ function createHost(ad) {
     updateTray();
     if (stateChanged) saveState(); // (only then: this runs every 15 seconds)
   }
+  // A reminder that waits for an answer is about to ring: look first whether the answer is here (0.9.10). It may have been
+  // read on another device, or come while Thunderbird was closed. → true while that takes; a minute and a half at most.
+  function lookedFor(a) {
+    if (!ad.findReply || a.quick || looked.get(a.key)) return false;
+    const w = store.waiting(a.uid)[0];
+    if (!w) return false;
+    if (!looked.has(a.key)) {
+      looked.set(a.key, false);
+      let limit;
+      Promise.race([Promise.resolve().then(() => ad.findReply(w)), new Promise((r) => { limit = T.set(() => r([]), 90000); })]).catch(() => []).then((mails) => {
+        T.clear(limit);
+        looked.set(a.key, true);
+        if ((mails || []).some((m) => isAnswer(w, m))) answered([a.uid]); else checkAlarms();
+      });
+    }
+    return true;
+  }
+  // the answers are here: these reminders are done
+  function answered(uids) {
+    const done = uids.filter((u) => store.answered(u));
+    if (!done.length) return done;
+    history.drop(done); // (not something the person did)
+    changed();
+    return done;
+  }
+
+  // ------------------------------------------------------------ suggestions from new email (0.9.10)
+  // Kept in state.json until the person adds or ignores them, or their day is over.
+  const suggestions = () => state.suggestions.filter((s) => (s.endDate || s.date) >= today());
+  function setSuggestions(list) {
+    state.suggestions = list.slice(-30);
+    saveState();
+    broadcast('sug:changed', suggestions().length);
+    refreshTrayMenu();
+  }
+  const dealtWith = new Map(); // suggestions added or ignored since the start, to take that back
+  function takeAway(s) { dealtWith.set(s.id, s); setSuggestions(suggestions().filter((x) => x.id !== s.id)); }
+  const usualAlarm = () => { const a = state.settings.defaultAlarm; return a == null || a === '' ? null : Number(a); };
+  const sameThing = (title, date) => `${String(title).trim().replace(/\s+/g, ' ').toLowerCase()}|${date || ''}`;
+  // what a new email { subject, body, date, from, messageId, calendars, data, headers } suggests
+  function suggest(mail) {
+    const mid = String(mail.messageId || '').trim().replace(/^<|>$/g, '');
+    if (state.settings.tbSuggest === false || !mid || state.suggested.includes(mid)) return [];
+    const link = `<${mid}>`;
+    const at = now(); const alarm = usualAlarm();
+    let found = [];
+    const texts = (mail.calendars || []).filter((x) => x.length < 200000);
+    if (texts.length) {
+      for (const text of texts.slice(0, 5)) {
+        for (const e of readInvitation(store, text)) {
+          if (e.state !== 'new' || e.double || !(e.start >= at) || found.some((x) => x.uid === e.uid)) continue;
+          found.push({ kind: 'invite', summary: e.title || tr('(no description)'), date: dayKey(e.start), time: e.allDay ? null : timeKey(e.start), endDate: e.endDate || null, location: e.location || '', repeatText: e.repeatText || '', uid: e.uid, ics: text });
+        }
+      }
+    } else {
+      found = bookingsOf(mail.data || [], { now: at, tr, time: fmtTime }).map(({ start: _s, bill, ...b }) => {
+        const kind = bill ? 'pay' : 'booking';
+        return { kind, ...b, alarms: alarmsFor(bill ? 'pay' : 'meet', b.date, b.time, { now: at, alarm }), untilDone: !!bill };
+      });
+      if (!found.length && !isBulk(mail.headers) && !isAuto(mail.headers)) { const s = suggestionOf(mail, { now: at, locale: dateLocale(), alarm }); if (s) found = [s]; }
+    }
+    if (!found.length) return [];
+    const have = new Set([...store.list().map((d) => sameThing(d.summary, d.date)), ...state.suggestions.map((s) => sameThing(s.summary, s.date))]);
+    const from = store.list().some((d) => d.messageId === link);
+    found = from ? [] : found.slice(0, 6).filter((s) => !have.has(sameThing(s.summary, s.date))).map((s) => ({ id: newId(), ...s, from: String(mail.from || '').slice(0, 200), messageId: link }));
+    state.suggested = [...state.suggested, mid].slice(-500);
+    if (found.length) setSuggestions([...suggestions(), ...found]);
+    return found;
+  }
+
   function notifyFresh(fresh) {
     if (!fresh.length || !ad.notify) return;
     const first = fresh[0];
@@ -674,6 +757,7 @@ function createHost(ad) {
       if (dto && dto.uid) guardReadOnly(dto.uid);
       const occ = opts && dto && dto.uid ? opts.occ : null;
       const uid = occ == null ? store.upsert(dto) : opts.only ? store.upsertOne(dto, occ) : store.upsertAll(dto, occ);
+      if (dto.suggestion) setSuggestions(suggestions().filter((s) => s.id !== dto.suggestion)); // it was edited and saved
       changed();
       return uid;
     },
@@ -867,6 +951,40 @@ function createHost(ad) {
       if (booked.length) return { ...fromText, ask: keepFound({ booked, ...link }, 'bookings', booked.map((b, i) => ({ uid: String(i), title: b.summary, state: 'new', start: b.start, end: null, allDay: !b.time, endDate: b.endDate, repeatText: '', location: b.location, organizer: '' }))) };
       return fromText;
     },
+    // ---- suggestions from new email (0.9.10)
+    'mail:suggest': (mail) => suggest(mail || {}).length,
+    'sug:list': () => suggestions().map(({ ics: _ics, ...s }) => s),
+    // added as it is → its uid (s: what the page showed, for Undo's title)
+    'sug:take': (id) => {
+      const s = suggestions().find((x) => x.id === String(id));
+      if (!s) throw new Error('This is no longer available. Open it from the email again.');
+      let uid;
+      if (s.ics) uid = [].concat(...Object.values(applyInvitation(store, s.ics, [s.uid], { alarmMinutes: usualAlarm(), messageId: s.messageId })))[0];
+      else {
+        uid = store.upsert({ kind: 'event', summary: s.summary, date: s.date, time: s.time, allDay: !s.time, endDate: s.endDate || null, endTime: s.endTime || null, location: s.location || '', notes: s.notes || '', url: s.url || '',
+          alarms: s.alarms || [], untilDone: !!s.untilDone, messageId: s.messageId });
+      }
+      takeAway(s);
+      changed();
+      return uid;
+    },
+    'sug:drop': (ids) => { for (const id of [].concat(ids || []).map(String)) { const s = suggestions().find((x) => x.id === id); if (s) takeAway(s); } return true; },
+    'sug:back': (id) => { const s = dealtWith.get(String(id)); if (s && dealtWith.delete(s.id)) setSuggestions([...suggestions(), s]); return !!s; },
+    // ---- "Remind me if nobody replies" (0.9.10). mail: { subject, to: [addresses], names, date, messageId }
+    // after sending: the reminder is made at once, for so many days from now
+    'mail:waitFor': (mail, days) => {
+      const p = waitFor(mail, days);
+      const uid = store.upsert({ kind: 'event', allDay: true, date: p.date, ...p.prefill });
+      changed();
+      const [y, m, d] = p.date.split('-').map(Number);
+      try { ad.notify(tr('You will be reminded on {date} if nobody replies.', { date: new Date(y, m - 1, d).toLocaleDateString(dateLocale(), { weekday: 'long', month: 'long', day: 'numeric' }) }), mail.subject || ''); } catch (e) { /* optional */ }
+      return uid;
+    },
+    // for one sent before: what the editor opens with
+    'mail:wait': (mail) => waitFor(mail, 3),
+    'mail:waiting': () => store.waiting(),
+    // new email: is it an answer that is waited for? → the reminders that are done with it
+    'mail:answer': (m) => answered(store.waiting().filter((w) => isAnswer(w, m)).map((w) => w.uid)),
     // what was picked of it (uids): → { added, changed, removed } (uids)
     'mail:take': (token, uids) => {
       const f = foundInMail.get(String(token));
@@ -908,6 +1026,17 @@ function createHost(ad) {
     const out = new Map();
     for (const x of texts.slice(0, 10)) for (const e of readInvitation(store, x)) if (!out.has(e.uid)) out.set(e.uid, e);
     return [...out.values()];
+  }
+  function waitFor(mail, days) {
+    const mid = String((mail && mail.messageId) || '').trim().replace(/^<|>$/g, '');
+    const sent = Number(mail && mail.date) || now();
+    const [y, m, d] = dayKey(sent).split('-').map(Number);
+    let date = dayKey(new Date(y, m - 1, d + days));
+    if (date <= today()) { const t = new Date(now()); date = dayKey(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1)); }
+    const names = [].concat((mail && (mail.names || mail.to)) || []).slice(0, 5).join(', ');
+    const subject = String((mail && mail.subject) || '').trim();
+    return { kind: 'event', date, prefill: { summary: tr('Waiting for a reply: {subject}', { subject: subject || tr('(no description)') }), notes: names ? tr('Sent to {names}', { names }) : '', alarms: [{ minutes: -540 }],
+      ...(mid ? { messageId: `<${mid}>` } : {}), waiting: { to: (mail && mail.to) || [], since: sent, subject } } };
   }
   // what an email brought, until the person has picked from it (the last few)
   const foundInMail = new Map(); let foundNo = 0;
@@ -1054,4 +1183,4 @@ function createHost(ad) {
   };
 }
 
-module.exports = { createHost, DEFAULT_SETTINGS };
+module.exports = { createHost, DEFAULT_SETTINGS, mail: { answers, isAuto } };

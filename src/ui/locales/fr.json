@@ -1296,5 +1296,38 @@
  "Tracking number: {n}": "Numéro de suivi : {n}",
  "Terminal {n}": "Terminal {n}",
  "Gate {n}": "Porte {n}",
- "Local time there: {time}": "Heure locale là-bas : {time}"
+ "Local time there: {time}": "Heure locale là-bas : {time}",
+ "After it's done": "Une fois fait",
+ "After it's done: {time}": "Une fois fait : {time}",
+ "{n} week": {
+  "one": "{n} semaine",
+  "other": "{n} semaines"
+ },
+ "{n} weeks": {
+  "one": "{n} semaine",
+  "other": "{n} semaines"
+ },
+ "The next date is counted from the day you tick it.": "La date suivante est comptée à partir du jour où vous le cochez.",
+ "Last done: {date}": "Fait la dernière fois : {date}",
+ "Remind me if nobody replies…": "Me le rappeler si personne ne répond…",
+ "No reminder": "Aucun rappel",
+ "Add a reminder after sending": "Ajouter un rappel après l'envoi",
+ "If nobody replies: {when}": "Si personne ne répond : {when}",
+ "After sending: a reminder for this email, or one if nobody replies": "Après l'envoi : un rappel pour ce courriel, ou un rappel si personne ne répond",
+ "You will be reminded on {date} if nobody replies.": "Vous recevrez un rappel le {date} si personne ne répond.",
+ "Waiting for a reply: {subject}": "En attente d'une réponse : {subject}",
+ "Sent to {names}": "Envoyé à {names}",
+ "It is ticked off by itself when an answer arrives.": "Se coche tout seul quand une réponse arrive.",
+ "Suggestions from email": "Suggestions tirées des courriels",
+ "Suggestions from email ({n})": "Suggestions tirées des courriels ({n})",
+ "Suggest reminders from new email in the inbox": "Suggérer des rappels à partir des nouveaux courriels de la boîte de réception",
+ "Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.": "Les courriels ne sont lus que sur cet ordinateur et rien n'est ajouté sans votre accord. Les infolettres sont ignorées.",
+ "To pay": "À payer",
+ "Deadline": "Date limite",
+ "Expires": "Expire",
+ "Booking": "Réservation",
+ "Invitation": "Invitation",
+ "Ignore": "Ignorer",
+ "Ignore all": "Tout ignorer",
+ "Ignored": "Ignoré"
 }

@@ -1092,3 +1092,29 @@
 1091| Teirminéal {n}
 1092| Geata {n}
 1093| Am áitiúil ansin: {time}
+1094| Tar éis é a dhéanamh
+1095| Tar éis é a dhéanamh: {time}
+1096| {n} seachtain
+1097| Áirítear an chéad dáta eile ón lá a gcuireann tú tic leis.
+1098| Déanta go deireanach: {date}
+1099| Cuir i gcuimhne dom mura bhfreagraíonn aon duine…
+1100| Gan mheabhrúchán
+1101| Cuir meabhrúchán leis tar éis seolta
+1102| Mura bhfreagraíonn aon duine: {when}
+1103| Tar éis seolta: meabhrúchán don ríomhphost seo, nó ceann mura bhfreagraíonn aon duine
+1104| Meabhrúchán: {date}, mura bhfreagraíonn aon duine.
+1105| Ag fanacht le freagra: {subject}
+1106| Seolta chuig {names}
+1107| Cuirtear tic leis uaidh féin nuair a thagann freagra.
+1108| Moltaí ó ríomhphost
+1109| Moltaí ó ríomhphost ({n})
+1110| Mol meabhrúcháin ó ríomhphost nua sa bhosca isteach
+1111| Ní léitear ríomhphoist ach ar an ríomhaire seo, agus ní chuirtear aon rud leis go dtí go ndeir tú é. Fágtar nuachtlitreacha ar lár.
+1112| Le híoc
+1113| Spriocdháta
+1114| In éag
+1115| Áirithint
+1116| Cuireadh
+1117| Déan neamhaird
+1118| Déan neamhaird de gach ceann
+1119| Neamhaird déanta

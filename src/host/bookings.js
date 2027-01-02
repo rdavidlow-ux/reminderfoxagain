@@ -100,7 +100,7 @@ const READ = {
   Invoice: (o, tr) => {
     const who = text(obj(o.provider || o.broker).name); const p = obj(o.totalPaymentDue || o.minimumPaymentDue);
     const d = when(o.paymentDueDate || o.paymentDue);
-    return { summary: tr('Bill: {name}', { name: who }), named: who, start: d && { ms: d.ms, day: true }, location: '', notes: [[text(p.price, 20), text(p.priceCurrency, 5)].filter(Boolean).join(' ')], url: link(o.url) };
+    return { summary: tr('Bill: {name}', { name: who }), named: who, start: d && { ms: d.ms, day: true }, location: '', notes: [[text(p.price, 20), text(p.priceCurrency, 5)].filter(Boolean).join(' ')], url: link(o.url), bill: true };
   },
 };
 
@@ -117,7 +117,7 @@ function bookingsOf(data, { now = Date.now(), tr = (s, v = {}) => s.replace(/\{(
     const r = {
       summary: b.summary, date: dayKey(s), time: b.start.day ? null : `${pad(s.getHours())}:${pad(s.getMinutes())}`,
       endDate: e && dayKey(e) !== dayKey(s) ? dayKey(e) : null, endTime: e && !b.start.day ? `${pad(e.getHours())}:${pad(e.getMinutes())}` : null,
-      location: b.location || '', notes: notes.join('\n'), url: b.url || '', start: b.start.ms,
+      location: b.location || '', notes: notes.join('\n'), url: b.url || '', start: b.start.ms, ...(b.bill ? { bill: true } : {}),
     };
     if (b.end && b.end.day && !b.start.day && r.endDate) r.endTime = r.time; // (only the day it ends is known)
     const key = `${r.summary}|${r.start}`; // several travellers, one flight

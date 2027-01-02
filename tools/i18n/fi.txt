@@ -1092,3 +1092,29 @@
 1091| Terminaali {n}
 1092| Portti {n}
 1093| Paikallinen aika siellä: {time}
+1094| Kun se on tehty
+1095| Kun se on tehty: {time}
+1096| one={n} viikko | other={n} viikkoa
+1097| Seuraava päivä lasketaan siitä päivästä, jona merkitset sen tehdyksi.
+1098| Viimeksi tehty: {date}
+1099| Muistuta, jos kukaan ei vastaa…
+1100| Ei muistutusta
+1101| Lisää muistutus lähettämisen jälkeen
+1102| Jos kukaan ei vastaa: {when}
+1103| Lähettämisen jälkeen: muistutus tästä sähköpostista tai muistutus, jos kukaan ei vastaa
+1104| Muistutus: {date}, jos kukaan ei vastaa.
+1105| Odottaa vastausta: {subject}
+1106| Lähetetty: {names}
+1107| Merkitään itsestään tehdyksi, kun vastaus saapuu.
+1108| Ehdotukset sähköpostista
+1109| Ehdotukset sähköpostista ({n})
+1110| Ehdota muistutuksia Saapuneet-kansion uusista viesteistä
+1111| Viestit luetaan vain tällä tietokoneella, eikä mitään lisätä ennen kuin hyväksyt sen. Uutiskirjeet ohitetaan.
+1112| Maksettava
+1113| Määräaika
+1114| Vanhenee
+1115| Varaus
+1116| Kutsu
+1117| Ohita
+1118| Ohita kaikki
+1119| Ohitettu

@@ -30,6 +30,12 @@ const MESSAGEID_PROP = 'x-reminderfox-messageid';
 // A standard VALARM with an absolute first trigger (and REPEAT/DURATION for day and week steps) is written beside
 // it, so other calendar apps still get a reminder; ReminderFoxAgain itself follows the plan.
 const REMIND_PROP = 'x-reminderfoxagain-remind';
+// "3 months after it's done" (0.9.10): freq=MONTHLY;interval=3. Such an item has one date, the next one: when it is
+// ticked, it moves on to so long after that day, and the day is kept. Other programs see an item with one date.
+const AFTER_PROP = 'x-reminderfoxagain-after-done';
+const LAST_DONE_PROP = 'x-reminderfoxagain-last-done';
+// "Remind me if nobody replies" (0.9.10): what an answer to its email looks like, as JSON { to: [addresses], since, subject }
+const WAIT_PROP = 'x-reminderfoxagain-waiting';
 // what belongs to a whole series, not to one of its dates
 const OF_THE_SERIES = ['rrule', 'rdate', 'exdate', 'exrule', 'x-reminderfox-completed', 'x-reminderfox-done', RUC_PROP, MESSAGEID_PROP, ORDER_PROP, ARCHIVED_PROP, ARCHIVE_REASON_PROP];
 const REMIND_STEPS = { once: null, day: [1, 'd'], '2days': [2, 'd'], week: [7, 'd'], '2weeks': [14, 'd'], month: [1, 'm'] };
@@ -409,6 +415,23 @@ function sameRepeat(a, b) {
   return form(a) === form(b);
 }
 
+// a repeat counted from the day it is done, { freq, interval }, or null
+function normAfter(a) {
+  const n = a && parseInt(a.interval, 10);
+  return a && ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].includes(a.freq) && n >= 1 ? { freq: a.freq, interval: Math.min(n, 999) } : null;
+}
+function describeAfter(a) {
+  const unit = { DAILY: 'day', WEEKLY: 'week', MONTHLY: 'month', YEARLY: 'year' }[a.freq];
+  return PH.t("After it's done: {time}", { time: PH.t(a.interval === 1 ? `{n} ${unit}` : `{n} ${unit}s`, { n: a.interval }) });
+}
+// so long after a day; a month without that day gives its last one
+function dayAfter(day, a) {
+  if (a.freq === 'DAILY' || a.freq === 'WEEKLY') return addDaysKey(day, a.interval * (a.freq === 'WEEKLY' ? 7 : 1));
+  const { y, m, d } = parseDay(day);
+  const mo = m - 1 + a.interval * (a.freq === 'YEARLY' ? 12 : 1);
+  return dayKey(new Date(y, mo, Math.min(d, new Date(y, mo + 1, 0).getDate())));
+}
+
 function describeRecur(rep, startDate) {
   if (!rep) return '';
   const T = PH.t;
@@ -542,6 +565,8 @@ class Store {
   _ticks(it) { return it.ticks || (it.ticks = completionState(it.master)); }
   _repeatText(it) {
     const rr = it.master.getFirstPropertyValue('rrule');
+    const after = rr ? null : readAfter(it.master);
+    if (after) return describeAfter(after);
     if (!rr) return '';
     if (!it.words || it.words.set !== phrasesSet) {
       const st = startOf(it.master);
@@ -571,7 +596,7 @@ class Store {
       important: isImportant(c),
       allDay: !!(startT && startT.isDate),
       date: null, time: null, endDate: null, endTime: null,
-      repeat: null, repeatText: '', alarm: null, timezone: tzidOf(startT),
+      repeat: null, repeatText: '', repeatAfter: m.hasProperty('rrule') ? null : readAfter(m), lastDone: null, waiting: readWaiting(m), alarm: null, timezone: tzidOf(startT),
       completed: false, completedDate: null, doneLog: {},
       list: kind === 'todo' ? str(c.getFirstPropertyValue('x-reminderfox-listid')) || DEFAULT_LIST : null,
       untilDone: kind === 'event' && rucValue(m) > 0,
@@ -616,6 +641,11 @@ class Store {
         if (apart && !dto.repeat.custom) dto.repeat = ruleMoved(dto.repeat, daysBetween(apart.start, apart.due)) || { custom: true, rrule: rr.toString() };
         dto.repeatText = describeRecur(dto.repeat, one ? dayKey(jsDate(startOf(m))) : dto.date);
       }
+    }
+    if (dto.repeatAfter) {
+      dto.repeatText = describeAfter(dto.repeatAfter);
+      const t = str(m.getFirstPropertyValue(LAST_DONE_PROP));
+      if (/^\d{8}$/.test(t)) dto.lastDone = expand(t);
     }
     dto.remind = kind === 'todo' ? readRemind(c) : null;
     // every alarm (0.9.8), and the first one for what only knows one
@@ -744,8 +774,14 @@ class Store {
       for (const p of ['dtstart', 'due', 'dtend', 'duration', 'rrule', 'rdate', 'exdate']) c.removeAllProperties(p);
     }
 
+    // so long after it is done: that is no rule, the item has one date
+    const after = start && !dto.repeat ? ('repeatAfter' in dto ? normAfter(dto.repeatAfter) : readAfter(c)) : null;
+    if (after) c.updatePropertyWithValue(AFTER_PROP, `freq=${after.freq};interval=${after.interval}`);
+    else { c.removeAllProperties(AFTER_PROP); c.removeAllProperties(LAST_DONE_PROP); }
+    if ('waiting' in dto) writeWaiting(c, dto.waiting);
+
     // repeat (an item with dates listed one by one, without a rule, shows as not repeating: it keeps them)
-    const listed = !!was && !was.repeat && c.hasProperty('rdate');
+    const listed = !!was && !was.repeat && !after && c.hasProperty('rdate');
     if (!start || (!dto.repeat && !listed)) {
       c.removeAllProperties('rrule'); c.removeAllProperties('exdate'); c.removeAllProperties('rdate');
       this._dropExceptions(it);
@@ -799,6 +835,9 @@ class Store {
       else if (!(sameStart && sameAlarms(dto.alarms, was.alarms))) writeAlarms(c, dto.alarms, dto.summary);
     }
     if (was && it.exceptions.length) this._tellDates(it, was);
+    // done already: the next date is so long after that day
+    const doneOn = after ? this._doneOn(it) : null;
+    if (doneOn) this._moveAfterDone(it, doneOn);
 
     // the add-on's flags
     if (wantName === 'vtodo') c.removeAllProperties(RUC_PROP);
@@ -1003,10 +1042,76 @@ class Store {
     }
   }
 
+  // the day an item that isn't open any more was done (of a series: its last one), else null
+  _doneOn(it) {
+    const c = it.master;
+    const today = dayKey(this._now());
+    let day = null;
+    if (c.name === 'vtodo') {
+      if (!todoDone(c)) return null;
+      const cd = c.getFirstPropertyValue('completed');
+      day = cd ? dayKey(cd.isDate ? jsDate(cd) : cd.toJSDate()) : today;
+    } else {
+      const st = this._ticks(it);
+      if (!st.isDone(dayKey(jsDate(startOf(c))))) return null;
+      day = [st.through, ...st.done.keys()].filter(Boolean).sort().pop();
+      const at = st.done.get(day);
+      if (at != null) day = dayKey(at);
+    }
+    return day > today ? today : day;
+  }
+  // An item that repeats after it is done was done on `day`: it goes to its next date, open again, with its time of day,
+  // its end and its alarms.
+  _moveAfterDone(it, day) {
+    const c = it.master;
+    const days = daysOf(dayKey(jsDate(startOf(c))), dayAfter(day, readAfter(c)));
+    const moved = (t) => (t.isDate ? dateTime(addDaysKey(dayOf(t), days)) : timeLike(t, addDaysKey(dayKey(jsDate(t)), days), timeKey(jsDate(t))));
+    for (const name of ['dtstart', 'due', 'dtend']) { const t = c.getFirstPropertyValue(name); if (t) replaceTime(c, name, moved(t)); }
+    for (const a of c.getAllSubcomponents('valarm')) { // one at a moment of its own
+      const p = a.getFirstProperty('trigger'); const t = p && p.getFirstValue();
+      if (t instanceof ICAL.Time && !isNone(a)) { const n = t.clone(); n.adjust(days, 0, 0, 0); p.setValue(n); }
+    }
+    if (c.name === 'vtodo') clearTodoDone(c); else stripEventCompletion(c);
+    c.updatePropertyWithValue(LAST_DONE_PROP, compact(day));
+    this._forget(it);
+    const plan = readRemind(c);
+    if (plan) {
+      if (plan.date) { plan.date = addDaysKey(plan.date, days); writeRemind(c, plan); }
+      writeRemindAlarm(c, plan, dayKey(jsDate(startOf(c))), str(c.getFirstPropertyValue('summary')));
+    }
+  }
+
+  // ------------------------------------------------------------ waiting for an answer (0.9.10)
+  // the open items that wait for an answer to their email (or this one, if it does)
+  waiting(only) {
+    const out = [];
+    for (const [uid, it] of only == null ? this.items : [[String(only), this.items.get(String(only))]].filter((x) => x[1])) {
+      const w = readWaiting(it.master);
+      if (!w) continue;
+      const d = this.get(uid);
+      if (!d.completed) out.push({ uid, messageId: d.messageId, ...w });
+    }
+    return out;
+  }
+  // the answer is here: the item is done, and waits no more (ticked off again, it is one like any other)
+  answered(uid) {
+    const it = this.items.get(String(uid));
+    if (!it || !it.master.hasProperty(WAIT_PROP)) return false;
+    it.master.removeAllProperties(WAIT_PROP);
+    this.setCompleted(uid, true);
+    return true;
+  }
+
   setCompleted(uid, done, occurrenceStartMs) {
     const it = this.items.get(String(uid));
     if (!it) throw new Error('That item no longer exists.');
     const c = it.master;
+    if (done && !c.hasProperty('rrule') && readAfter(c) && startOf(c)) {
+      this._moveAfterDone(it, dayKey(this._now()));
+      this._syncUntilDone(uid, it, this._now());
+      touch(c, false, this._now());
+      return 'advanced';
+    }
     if (c.name === 'vtodo') {
       if (done && (c.hasProperty('rrule') || c.hasProperty('rdate')) && startOf(c)) {
         const res = this._advanceTodo(it);
@@ -1591,6 +1696,8 @@ class Store {
       if (c.name === 'vtodo') clearTodoDone(c); else stripEventCompletion(c);
       c.removeAllProperties(ARCHIVED_PROP);
       c.removeAllProperties(ARCHIVE_REASON_PROP);
+      c.removeAllProperties(LAST_DONE_PROP);
+      c.removeAllProperties(WAIT_PROP);
       if (rucValue(c) === 2) c.updatePropertyWithValue(RUC_PROP, '1');
       if (opts.suffix && str(c.getFirstPropertyValue('summary')) === title) c.updatePropertyWithValue('summary', title + opts.suffix);
       if (c.hasProperty('created')) c.updatePropertyWithValue('created', ICAL.Time.fromJSDate(new Date(now), true));
@@ -1832,6 +1939,7 @@ class Store {
       }
       if (!startOf(m)) continue;
       const rr = m.getFirstPropertyValue('rrule');
+      if (!rr && readAfter(m)) continue; // it goes on once it is done
       if (rr && !rr.count && !rr.until) continue; // repeats forever
       let last = null; let steps = 0;
       this._iter(it, (o) => { last = o; return ++steps < MAX_STEPS; });
@@ -2076,6 +2184,23 @@ function endOf(c, startT) {
   const dur = c.getFirstPropertyValue('duration');
   if (dur && startT) { const x = startT.clone(); x.addDuration(dur); return x; }
   return null;
+}
+function readAfter(c) {
+  const m = /^freq=(\w+);interval=(\d+)$/i.exec(str(c.getFirstPropertyValue(AFTER_PROP)).trim());
+  return m ? normAfter({ freq: m[1].toUpperCase(), interval: m[2] }) : null;
+}
+function readWaiting(c) {
+  const v = str(c.getFirstPropertyValue(WAIT_PROP));
+  if (!v) return null;
+  try {
+    const o = JSON.parse(v);
+    return { to: [].concat(o.to || []).map(String), since: Number(o.since) || 0, subject: str(o.subject) };
+  } catch (e) { return null; }
+}
+function writeWaiting(c, w) {
+  if (!w) { c.removeAllProperties(WAIT_PROP); return; }
+  const to = [].concat(w.to || []).map((x) => String(x).trim().toLowerCase()).filter(Boolean).slice(0, 50);
+  c.updatePropertyWithValue(WAIT_PROP, JSON.stringify({ to, since: Number(w.since) || 0, subject: str(w.subject).replace(/\s+/g, ' ').slice(0, 300) }));
 }
 function readCategories(c) {
   const out = [];

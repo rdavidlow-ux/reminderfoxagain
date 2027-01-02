@@ -1293,5 +1293,38 @@
  "Tracking number: {n}": "Código de rastreamento: {n}",
  "Terminal {n}": "Terminal {n}",
  "Gate {n}": "Portão {n}",
- "Local time there: {time}": "Hora local lá: {time}"
+ "Local time there: {time}": "Hora local lá: {time}",
+ "After it's done": "Depois de feito",
+ "After it's done: {time}": "Depois de feito: {time}",
+ "{n} week": {
+  "one": "{n} semana",
+  "other": "{n} semanas"
+ },
+ "{n} weeks": {
+  "one": "{n} semana",
+  "other": "{n} semanas"
+ },
+ "The next date is counted from the day you tick it.": "A próxima data é contada a partir do dia em que você marcar como feito.",
+ "Last done: {date}": "Feito pela última vez: {date}",
+ "Remind me if nobody replies…": "Lembrar-me se ninguém responder…",
+ "No reminder": "Sem lembrete",
+ "Add a reminder after sending": "Adicionar um lembrete depois de enviar",
+ "If nobody replies: {when}": "Se ninguém responder: {when}",
+ "After sending: a reminder for this email, or one if nobody replies": "Depois de enviar: um lembrete para este e-mail, ou um se ninguém responder",
+ "You will be reminded on {date} if nobody replies.": "Lembrete: {date}, se ninguém responder.",
+ "Waiting for a reply: {subject}": "Aguardando resposta: {subject}",
+ "Sent to {names}": "Enviado para {names}",
+ "It is ticked off by itself when an answer arrives.": "É marcado como feito sozinho quando chega uma resposta.",
+ "Suggestions from email": "Sugestões do e-mail",
+ "Suggestions from email ({n})": "Sugestões do e-mail ({n})",
+ "Suggest reminders from new email in the inbox": "Sugerir lembretes a partir de novos e-mails da caixa de entrada",
+ "Emails are read on this computer only, and nothing is added until you say so. Newsletters are left out.": "Os e-mails são lidos apenas neste computador, e nada é adicionado sem a sua confirmação. Boletins são ignorados.",
+ "To pay": "A pagar",
+ "Deadline": "Prazo",
+ "Expires": "Expira",
+ "Booking": "Reserva",
+ "Invitation": "Convite",
+ "Ignore": "Ignorar",
+ "Ignore all": "Ignorar tudo",
+ "Ignored": "Ignorado"
 }

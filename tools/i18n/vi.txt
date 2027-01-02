@@ -1092,3 +1092,29 @@
 1091| Nhà ga {n}
 1092| Cổng {n}
 1093| Giờ địa phương ở đó: {time}
+1094| Sau khi xong
+1095| Sau khi xong: {time}
+1096| {n} tuần
+1097| Ngày tiếp theo được tính từ ngày bạn đánh dấu xong.
+1098| Lần xong gần nhất: {date}
+1099| Nhắc tôi nếu không ai trả lời…
+1100| Không nhắc
+1101| Thêm lời nhắc sau khi gửi
+1102| Nếu không ai trả lời: {when}
+1103| Sau khi gửi: lời nhắc cho email này, hoặc lời nhắc nếu không ai trả lời
+1104| Bạn sẽ được nhắc vào {date} nếu không ai trả lời.
+1105| Đang chờ trả lời: {subject}
+1106| Đã gửi đến {names}
+1107| Tự động được đánh dấu xong khi có thư trả lời.
+1108| Gợi ý từ email
+1109| Gợi ý từ email ({n})
+1110| Gợi ý lời nhắc từ email mới trong hộp thư đến
+1111| Email chỉ được đọc trên máy tính này và không có gì được thêm khi bạn chưa đồng ý. Bản tin được bỏ qua.
+1112| Cần thanh toán
+1113| Hạn chót
+1114| Hết hạn
+1115| Đặt chỗ
+1116| Lời mời
+1117| Bỏ qua
+1118| Bỏ qua tất cả
+1119| Đã bỏ qua
